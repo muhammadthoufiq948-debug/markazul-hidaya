@@ -158,7 +158,20 @@ td input,td select{padding:8px 10px;min-width:90px}
   #dust{display:none}
 }
 
-</style>
+
+@media print{
+ body{background:#fff!important;color:#111!important}
+ #app .nav,#app .ahead,#app .demo,#app .printbar,
+ #app form,#app button,#app input,#app select,#app textarea,
+ #app .dots{display:none!important}
+ #app,#app .amain,#app #content{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;background:#fff!important;color:#111!important;overflow:visible!important}
+ #app .stat,#app .tw,#app .card,#app table{break-inside:avoid;box-shadow:none!important}
+ #app .tw{overflow:visible!important;border:1px solid #ccc!important}
+ #app table{width:100%!important;min-width:0!important;border-collapse:collapse!important}
+ #app th,#app td{color:#111!important;border:1px solid #ccc!important;background:#fff!important;font-size:10pt!important}
+ #app h2,#app h3,#app p,#app small,#app span{color:#111!important}
+ @page{size:auto;margin:12mm}
+}</style>
 </head>
 <body>
 
@@ -252,7 +265,7 @@ Rankings:function(){var y=S.month.slice(0,4);return '<h2 class="t">Rankings</h2>
 };
 function render(){var t=TABS[ME.role];if(t.indexOf(S.tab)<0)S.tab=t[0];$('who').textContent=ME.name+' · '+ME.role;
  $('tabs').innerHTML=t.map(function(x){return '<button class="nv'+(x===S.tab?' on':'')+'" data-a="tab" data-id="'+x+'">'+x+'</button>'}).join('');
- $('content').innerHTML=V[S.tab]()}
+ $('content').innerHTML='<div class="printbar"><button type="button" class="b print-all" onclick="window.print()">Print All / Save as PDF</button></div>'+V[S.tab]()}
 
 function show(v){['home','login','app'].forEach(function(i){$(i).hidden=i!==v});window.scrollTo(0,0)}
 function route(){var h=location.hash;if(h==='#app'){if(ME){show('app');render()}else location.hash='#login';return}show(h==='#login'?'login':'home')}
