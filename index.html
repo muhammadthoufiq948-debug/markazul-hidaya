@@ -245,10 +245,10 @@ Finance:function(){var st=DB.students;if(!st.length)return '<h2 class="t">Financ
  return '<h2 class="t">Finance</h2><div class="stats"><div class="stat"><b>'+money(tp)+'</b><small>Total received</small></div><div class="stat"><b>'+money(td)+'</b><small>Total fees charged</small></div><div class="stat"><b>'+money(td-tp)+'</b><small>Amount to receive</small></div></div><form class="fm" data-f="fin"><select name="sid">'+opt(st.map(function(s){return [s.id,s.name]}))+'</select><select name="type"><option value="paid">Credit: money received</option><option value="due">Debit: fee due</option></select><input name="amt" type="number" min="0.01" step="0.01" placeholder="Amount" required><input name="desc" placeholder="Description"><button class="b">Add transaction</button></form><h3>Per student</h3>'+tbl(['Student','Received','Charged','Balance due'],sm)+'<h3>History</h3>'+tbl(['Date','Student','Type','Amount','Description'],h)},
 Rankings:function(){var y=S.month.slice(0,4);return '<h2 class="t">Rankings</h2>'+(DB.students.length?'<form class="fm" data-f="mk"><select name="sid">'+opt(DB.students.map(function(s){return [s.id,s.name]}))+'</select><input name="m" type="month" value="'+S.month+'" required><input name="v" type="number" min="0" max="100" step="0.1" placeholder="Score (0-100)" required><button class="b">Save marks</button></form>':'<p class="mut">Register students first.</p>')+'<div class="fm"><input type="month" data-sel="month" value="'+S.month+'"></div><h3>Monthly ranking ('+S.month+')</h3>'+tbl(['Rank','Student','Score'],rk(mlist(S.month)))+'<h3>Yearly ranking ('+y+', average)</h3>'+tbl(['Rank','Student','Average'],rk(ylist(y)))},
 'My timetable':function(){var r=[];DB.classes.forEach(function(c){(DB.periods[c]||[]).forEach(function(p,i){if(p&&p.t===ME.id)r.push('<tr><td>'+esc(c)+'</td><td>Period '+(i+1)+'</td><td>'+esc(p.sub||'-')+'</td><td>'+esc(p.s||'')+' - '+esc(p.e||'')+'</td></tr>')})});return '<h2 class="t">My timetable</h2>'+tbl(['Class','Period','Subject','Time'],r)},
-'My dashboard':function(){var s=DB.students.find(function(x){return x.id===ME.id});if(!s)return '<p>Account not found.</p>';var d=0,ab=0;Object.keys(DB.att).forEach(function(k){if(k.split('|')[0]===s.cls){d++;if(DB.att[k][s.id]==='A')ab++}});var p=sum(s.id,'paid'),du=sum(s.id,'due');
+'My dashboard':function(){var s=DB.students.find(function(x){return x.id===ME.id});if(!s)return '<p>Account not found.</p>';var d=0,ab=0;Object.keys(DB.att).forEach(function(k){if(k.split('|')[0]===s.cls){d++;if(DB.att[k][s.id]==='A')ab++}});var p=sum(s.id,'paid'),du=(s.feeTotal!==undefined&&s.feeTotal!==null?Math.max(0,Number(s.feeTotal)||0):sum(s.id,'due'));
  var ml=mlist(S.month),mi=ml.findIndex(function(x){return x.sid===s.id}),yl=ylist(S.month.slice(0,4)),yi=yl.findIndex(function(x){return x.sid===s.id});
  var h=DB.fin.filter(function(f){return f.sid===s.id}).reverse().map(function(f){return '<tr><td>'+f.date+'</td><td>'+(f.type==='paid'?'Paid by me':'Fee due')+'</td><td>'+money(f.amt)+'</td><td>'+esc(f.desc)+'</td></tr>'});
- return '<h2 class="t">'+esc(s.name)+'</h2><p class="mut">'+esc(s.cls)+' · Adm. no. '+esc(s.adm)+'</p><div class="stats"><div class="stat"><b>'+(d?Math.round((d-ab)/d*100):0)+'%</b><small>Attendance ('+ab+' absent of '+d+' days)</small></div><div class="stat"><b>'+money(p)+'</b><small>Paid so far</small></div><div class="stat"><b>'+money(du-p)+'</b><small>Balance to pay</small></div><div class="stat"><b>'+(mi>=0?'#'+(mi+1):'-')+'</b><small>Rank in '+S.month+'</small></div><div class="stat"><b>'+(yi>=0?'#'+(yi+1):'-')+'</b><small>Yearly rank</small></div></div><h3>My timetable</h3>'+ptable(s.cls)+'<h3>My payments</h3>'+tbl(['Date','Type','Amount','Description'],h)}
+ return '<h2 class="t">'+esc(s.name)+'</h2><p class="mut">'+esc(s.cls)+' · Adm. no. '+esc(s.adm)+'</p><div class="stats"><div class="stat"><b>'+(d?Math.round((d-ab)/d*100):0)+'%</b><small>Attendance ('+ab+' absent of '+d+' days)</small></div><div class="stat"><b>'+money(du)+'</b><small>Total fees</small></div><div class="stat"><b>'+money(p)+'</b><small>Paid so far</small></div><div class="stat"><b>'+money(Math.max(du-p,0))+'</b><small>Balance to pay</small></div><div class="stat"><b>'+(mi>=0?'#'+(mi+1):'-')+'</b><small>Rank in '+S.month+'</small></div><div class="stat"><b>'+(yi>=0?'#'+(yi+1):'-')+'</b><small>Yearly rank</small></div></div><h3>My timetable</h3>'+ptable(s.cls)+'<h3>My payments</h3>'+tbl(['Date','Type','Amount','Description'],h)}
 };
 function render(){var t=TABS[ME.role];if(t.indexOf(S.tab)<0)S.tab=t[0];$('who').textContent=ME.name+' · '+ME.role;
  $('tabs').innerHTML=t.map(function(x){return '<button class="nv'+(x===S.tab?' on':'')+'" data-a="tab" data-id="'+x+'">'+x+'</button>'}).join('');
@@ -326,7 +326,7 @@ function prof(id){var s=DB.students.find(function(x){return x.id===id});if(!s){S
  var rows=[['Roll no.',s.roll],['Admission no.',s.adm],['Phone',s.phone],['Email',s.email],['Date of birth',s.dob],['Gender',s.gender],['Address',s.address],['Guardian',s.guardian],['Guardian contact',s.gphone],['Class',s.cls],['Batch',s.batch],['Admission date',s.adm2],['Status',s.status||'Active']].map(function(r){return '<tr><td class="mut">'+r[0]+'</td><td>'+esc(r[1]||'-')+'</td></tr>'});
  var ks=Object.keys(DB.att).filter(function(k){return k.split('|')[0]===s.cls&&DB.att[k][s.id]}).sort().reverse(),mo={};
  ks.forEach(function(k){var m=k.split('|')[1].slice(0,7),v=DB.att[k][s.id];mo[m]=mo[m]||[0,0,0];v==='A'?mo[m][1]++:v==='L'?mo[m][2]++:mo[m][0]++});
- var p=sum(s.id,'paid'),du=sum(s.id,'due');
+ var p=sum(s.id,'paid'),du=(s.feeTotal!==undefined&&s.feeTotal!==null?Math.max(0,Number(s.feeTotal)||0):sum(s.id,'due'));
  var av=s.photo?'<img src="'+s.photo+'" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover">':esc(s.name.charAt(0));
  return '<button class="out" data-a="back" style="margin:0 0 14px">Back to students</button><div style="display:flex;gap:16px;align-items:center;margin-bottom:16px"><span class="av" style="width:84px;height:84px;font-size:2.4rem">'+av+'</span><div><h2 class="t" style="margin:0">'+esc(s.name)+'</h2><span class="mut">'+esc(s.cls)+' · '+esc(s.batch)+'</span></div></div><h3>Personal information</h3>'+tbl(['Detail','Value'],rows)+'<h3>Monthly attendance</h3>'+tbl(['Month','Present','Absent','Leave','%'],Object.keys(mo).sort().reverse().map(function(m){var a=mo[m];return '<tr><td>'+m+'</td><td>'+a[0]+'</td><td>'+a[1]+'</td><td>'+a[2]+'</td><td>'+Math.round(a[0]/(a[0]+a[1]+a[2])*100)+'%</td></tr>'}))+'<h3>Attendance history</h3>'+tbl(['Date','Status'],ks.slice(0,40).map(function(k){var v=DB.att[k][s.id];return '<tr><td>'+k.split('|')[1]+(k.split('|')[2]?' · Period '+(+k.split('|')[2].slice(1)+1):'')+'</td><td style="color:'+(v==='A'?'var(--red)':v==='L'?'#b7791f':'inherit')+'">'+(v==='A'?'Absent':v==='L'?'Leave':'Present')+'</td></tr>'}))+'<h3>Exam marks</h3>'+tbl(['Month','Score'],DB.marks.filter(function(x){return x.sid===s.id}).sort(function(a,b){return b.m<a.m?-1:1}).map(function(x){return '<tr><td>'+x.m+'</td><td>'+x.v+'</td></tr>'}))+'<h3>Class timetable</h3>'+ptable(s.cls)+(ME.role==='admin'?'<h3>Finance</h3><div class="stats"><div class="stat"><b>'+money(p)+'</b><small>Received</small></div><div class="stat"><b>'+money(du-p)+'</b><small>Balance to receive</small></div></div><button class="x" data-a="arch" data-id="'+s.id+'">'+(s.status==='Archived'?'Restore student':'Archive student')+'</button>':'')}
 
@@ -554,7 +554,19 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-a=\"
 function canMark(){if(ME.role!=='teacher')return true;if(S.per===''||S.per===undefined)return false;var p=dayP(S.cls,new Date(S.date+'T00:00:00').getDay())[+S.per];return !!(p&&p.t===ME.id)}
 var oat2=V.Attendance;V.Attendance=function(){if(ME.role==='teacher'&&!canMark()){if(!S.cls)S.cls=DB.classes[0];return '<h2 class=\"t\">Attendance</h2><div class=\"fm\"><select data-sel=\"cls\">'+cOpt(S.cls)+'</select><input type=\"date\" data-sel=\"date\" value=\"'+S.date+'\"><select data-sel=\"per\">'+perOpts(S.cls,S.date)+'</select></div><div class=\"demo\">You can take attendance only for periods assigned to you. Open one of your periods from the Dashboard.</div>'}return oat2()};
 
-if(!DB.cls7){var want=['HS1','HS2','BS1','BS2','BS3','BS4','BS5'];var keep=DB.classes.filter(function(c){return want.indexOf(c)<0&&DB.students.some(function(s){return s.cls===c})});DB.classes=want.concat(keep);DB.cls7=1;S.cls='';S.tmp=null;save()}
+if(!DB.cls7){var want=['HS1','HS2','BS1','BS2','BS3','BS5'];var keep=DB.classes.filter(function(c){return want.indexOf(c)<0&&DB.students.some(function(s){return s.cls===c})});DB.classes=want.concat(keep);DB.cls7=1;S.cls='';S.tmp=null;save()}
+/* Remove the unused BS4 class shown with zero students. Keep it only if active students are still assigned. */
+if(!DB.bs4Removed){
+ var bs4Students=DB.students.filter(function(s){return s.cls==='BS4'&&s.status!=='Archived'});
+ if(!bs4Students.length){
+  DB.classes=DB.classes.filter(function(c){return c!=='BS4'});
+  if(DB.periods)delete DB.periods.BS4;
+  if(DB.tt)delete DB.tt.BS4;
+  if(S.cls==='BS4')S.cls=DB.classes[0]||'';
+  if(!S.cls&&DB.classes.length)S.cls=DB.classes[0];
+  DB.bs4Removed=1;S.tmp=null;save();
+ }
+}
 if(ST.name==='Markazul Hidaya Pottamudi'){ST.name='Markazul Hidaya Kottampadi';save()}
 if(!ST.v3){ST.theme='soft';ST.v3=1;save()}applyAll();route();
 })();
@@ -677,5 +689,51 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-mku]
 .hero h1.intro{-webkit-text-fill-color:#fff;color:#fff;background:none}
 .reveal{opacity:1;transform:none}
 </style>
+
+<!-- Per-student fee totals and student-visible balance -->
+<script>
+(function(){
+ if(!window.DB||!window.TABS||!window.V)return;
+ if(TABS.admin.indexOf('Fees')<0){
+  var at=TABS.admin.indexOf('Finance');
+  TABS.admin.splice(at>=0?at+1:TABS.admin.length,0,'Fees');
+ }
+ function feeTotal(s){return s.feeTotal!==undefined&&s.feeTotal!==null?Math.max(0,Number(s.feeTotal)||0):sum(s.id,'due')}
+ function feePaid(s){return sum(s.id,'paid')}
+ function feeBalance(s){return Math.max(0,feeTotal(s)-feePaid(s))}
+ V.Fees=function(){
+  if(ME.role!=='admin')return '<h2 class="t">Fees</h2><p class="mut">Only the admin can set student fee amounts.</p>';
+  var students=DB.students.filter(function(s){return s.status!=='Archived'});
+  var rows=students.map(function(s){return '<tr><td>'+esc(s.name)+'</td><td>'+esc(s.cls)+'</td><td>'+money(feeTotal(s))+'</td><td>'+money(feePaid(s))+'</td><td>'+money(feeBalance(s))+'</td></tr>'});
+  return '<h2 class="t">Student fees</h2><p class="mut">Set the total fee payable for each student. Record received payments in the Finance page; the paid amount and remaining balance will update automatically.</p>'
+   +(students.length?'<form class="fm" data-f="setStudentFee"><select name="sid" required>'+opt(students.map(function(s){return [s.id,s.name+' · '+s.cls]}))+'</select><input name="amount" type="number" min="0" step="0.01" placeholder="Total fee amount (₹)" required><button class="b">Save total fee</button></form>':'<p class="mut">Register students first.</p>')
+   +tbl(['Student','Class','Total fees','Paid','Balance due'],rows);
+ };
+ var oldDash=V['My dashboard'];
+ if(oldDash){
+  V['My dashboard']=function(){
+   var h=oldDash();
+   if(ME.role!=='student')return h;
+   var s=DB.students.find(function(x){return x.id===ME.id});
+   if(!s)return h;
+   var card='<h3>My fee summary</h3><div class="stats"><div class="stat"><b>'+money(feeTotal(s))+'</b><small>Total fees</small></div><div class="stat"><b>'+money(feePaid(s))+'</b><small>Paid</small></div><div class="stat"><b>'+money(feeBalance(s))+'</b><small>Balance due</small></div></div>';
+   return h.indexOf('<h3>My timetable</h3>')>=0?h.replace('<h3>My timetable</h3>',card+'<h3>My timetable</h3>'):card+h;
+  };
+ }
+ document.addEventListener('submit',function(e){
+  var form=e.target;
+  if(!form||form.dataset.f!=='setStudentFee')return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if(ME.role!=='admin'){toast('Only the admin can set fees');return}
+  var data={};new FormData(form).forEach(function(v,k){data[k]=String(v).trim()});
+  var student=DB.students.find(function(s){return s.id===data.sid});
+  var amount=Number(data.amount);
+  if(!student){toast('Select a valid student');return}
+  if(!Number.isFinite(amount)||amount<0){toast('Enter a valid fee amount');return}
+  student.feeTotal=amount;
+  save();toast('Total fee updated');render();
+ },true);
+})();
+</script>
 </body>
 </html>
