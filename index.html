@@ -324,7 +324,7 @@ V.Leave=function(){var adm=ME.role==='admin',m=adm?DB.leaves:DB.leaves.filter(fu
 V.Settings=function(){return '<h2 class="t">Settings</h2><form class="fm" data-f="set">'+F('Institution name','<input name="name" required value="'+esc(ST.name)+'">')+F('Phone','<input name="phone" value="'+esc(ST.phone)+'">')+F('Email','<input name="email" value="'+esc(ST.email)+'">')+F('Address','<input name="address" value="'+esc(ST.address)+'">')+F('Vision','<input name="vision" value="'+esc(ST.vision)+'">')+F('Mission','<input name="mission" value="'+esc(ST.mission)+'">')+F('Campus background image (landing page)','<input type="file" name="bg" accept="image/*">')+'<button class="b" style="align-self:end">Save settings</button></form><p class="mut">Leave vision and mission empty to keep the original text.</p>'};
 
 function prof(id){var s=DB.students.find(function(x){return x.id===id});if(!s){S.view=null;return V.Students()}
- var rows=[['Roll no.',s.roll],['Admission no.',s.adm],['Phone',s.phone],['Email',s.email],['Date of birth',s.dob],['Gender',s.gender],['Address',s.address],['Guardian',s.guardian],['Guardian contact',s.gphone],['Class',s.cls],['Batch',s.batch],['Admission date',s.adm2],['Status',s.status||'Active']].map(function(r){return '<tr><td class="mut">'+r[0]+'</td><td>'+esc(r[1]||'-')+'</td></tr>'});
+ var rows=[['Roll no.',s.roll],['Admission no.',s.adm],['Phone',s.phone],['Email',s.email],['Date of birth',s.dob],['Gender',s.gender],['Address',s.address],...(ME.role==='admin'?[['Father name',s.fatherName||s.guardian],['Father phone',s.fatherPhone||s.gphone],['Mother name',s.motherName],['Mother phone',s.motherPhone]]:[]),['Class',s.cls],['Batch',s.batch],['Admission date',s.adm2],['Status',s.status||'Active']].map(function(r){return '<tr><td class="mut">'+r[0]+'</td><td>'+esc(r[1]||'-')+'</td></tr>'});
  var ks=Object.keys(DB.att).filter(function(k){return k.split('|')[0]===s.cls&&DB.att[k][s.id]}).sort().reverse(),mo={};
  ks.forEach(function(k){var m=k.split('|')[1].slice(0,7),v=DB.att[k][s.id];mo[m]=mo[m]||[0,0,0];v==='A'?mo[m][1]++:v==='L'?mo[m][2]++:mo[m][0]++});
  var p=sum(s.id,'paid'),du=(s.feeTotal!==undefined&&s.feeTotal!==null?Math.max(0,Number(s.feeTotal)||0):sum(s.id,'due'));
@@ -332,7 +332,7 @@ function prof(id){var s=DB.students.find(function(x){return x.id===id});if(!s){S
  return '<button class="out" data-a="back" style="margin:0 0 14px">Back to students</button><div style="display:flex;gap:16px;align-items:center;margin-bottom:16px"><span class="av" style="width:84px;height:84px;font-size:2.4rem">'+av+'</span><div><h2 class="t" style="margin:0">'+esc(s.name)+'</h2><span class="mut">'+esc(s.cls)+' · '+esc(s.batch)+'</span></div></div><h3>Personal information</h3>'+tbl(['Detail','Value'],rows)+'<h3>Monthly attendance</h3>'+tbl(['Month','Present','Absent','Leave','%'],Object.keys(mo).sort().reverse().map(function(m){var a=mo[m];return '<tr><td>'+m+'</td><td>'+a[0]+'</td><td>'+a[1]+'</td><td>'+a[2]+'</td><td>'+Math.round(a[0]/(a[0]+a[1]+a[2])*100)+'%</td></tr>'}))+'<h3>Attendance history</h3>'+tbl(['Date','Status'],ks.slice(0,40).map(function(k){var v=DB.att[k][s.id];return '<tr><td>'+k.split('|')[1]+(k.split('|')[2]?' · Period '+(+k.split('|')[2].slice(1)+1):'')+'</td><td style="color:'+(v==='A'?'var(--red)':v==='L'?'#b7791f':'inherit')+'">'+(v==='A'?'Absent':v==='L'?'Leave':'Present')+'</td></tr>'}))+'<h3>Exam marks</h3>'+tbl(['Month','Score'],DB.marks.filter(function(x){return x.sid===s.id}).sort(function(a,b){return b.m<a.m?-1:1}).map(function(x){return '<tr><td>'+x.m+'</td><td>'+x.v+'</td></tr>'}))+'<h3>Class timetable</h3>'+ptable(s.cls)+(ME.role==='admin'?'<h3>Fees</h3><div class="stats"><div class="stat"><b>'+money(p)+'</b><small>Received</small></div><div class="stat"><b>'+money(du-p)+'</b><small>Balance to receive</small></div></div><button class="x" data-a="arch" data-id="'+s.id+'">'+(s.status==='Archived'?'Restore student':'Archive student')+'</button>':'')}
 
 V.Students=function(){if(S.view)return prof(S.view);var q=(S.q||'').toLowerCase(),adm=ME.role==='admin';
- var form=adm?'<form class="fm" data-f="stu2">'+F('Student name',I('name','',1))+F('Student photo (choose from gallery or camera)','<input type="file" name="photo" accept="image/*">')+F('Roll number',I('roll'))+F('Admission number',I('adm'))+F('Phone (login ID)',I('phone','',1))+F('Email (login ID)',I('email','email',1))+F('Date of birth',I('dob','date'))+F('Gender','<select name="gender"><option>Male</option><option>Female</option></select>')+F('Address',I('address'))+F('Parent/guardian name',I('guardian'))+F('Guardian contact',I('gphone'))+F('Class','<select name="cls">'+cOpt()+'</select>')+F('Batch','<select name="batch">'+bOpt()+'</select>')+F('Admission date',I('adm2','date'))+F('Total fees (₹)','<input name="feeTotal" type="number" min="0" step="0.01" placeholder="Enter total fees" required>')+F('Login password',I('pw','',1))+'<button class="b" style="align-self:end">Register student</button></form>':'';
+ var form=adm?'<form class="fm" data-f="stu2">'+F('Student name',I('name','',1))+F('Student photo (choose from gallery or camera)','<input type="file" name="photo" accept="image/*">')+F('Roll number',I('roll'))+F('Admission number',I('adm'))+F('Phone (login ID)',I('phone','',1))+F('Email (login ID)',I('email','email',1))+F('Date of birth',I('dob','date'))+F('Gender','<select name="gender"><option>Male</option><option>Female</option></select>')+F('Address',I('address'))+F('Father name',I('fatherName','',1))+F('Father phone number',I('fatherPhone','tel',1))+F('Mother name',I('motherName','',1))+F('Mother phone number',I('motherPhone','tel',1))+F('Class','<select name="cls">'+cOpt()+'</select>')+F('Batch','<select name="batch">'+bOpt()+'</select>')+F('Admission date',I('adm2','date'))+F('Total fees (₹)','<input name="feeTotal" type="number" min="0" step="0.01" placeholder="Enter total fees" required>')+F('Login password',I('pw','',1))+'<button class="b" style="align-self:end">Register student</button></form>':'';
  var list=DB.students.filter(function(s){return !q||[s.name,s.adm,s.phone,s.cls].join(' ').toLowerCase().indexOf(q)>=0});
  return '<h2 class="t">Students</h2>'+form+'<div class="fm"><input data-sel="q" placeholder="Search by name, admission no., phone or class, then press Enter" value="'+esc(S.q||'')+'"></div>'+tbl(['Name','Adm. no.','Phone','Class','Batch','Status',''],list.map(function(s){return '<tr><td>'+esc(s.name)+'</td><td>'+esc(s.adm)+'</td><td>'+esc(s.phone)+'</td><td>'+esc(s.cls)+'</td><td>'+esc(s.batch||'-')+'</td><td>'+(s.status||'Active')+'</td><td><button class="b" data-a="view" data-id="'+s.id+'">View profile</button></td></tr>'}))};
 
@@ -355,7 +355,7 @@ document.addEventListener('submit',function(e){var f=e.target,k=f.dataset.f;if([
  var d={};new FormData(f).forEach(function(v,n){if(typeof v==='string')d[n]=v.trim()});var done=function(m){save();toast(m);render()};
  if(k==='stu2'){if(DB.students.some(function(s){return s.phone===d.phone})){toast('This phone number is already registered');return}
   if(DB.students.some(function(s){return s.email&&s.email.toLowerCase()===d.email.toLowerCase()})){toast('This email is already registered');return}
-  var o={id:uid(),name:d.name,roll:d.roll,adm:d.adm,phone:d.phone,email:d.email,dob:d.dob,gender:d.gender,address:d.address,guardian:d.guardian,gphone:d.gphone,cls:d.cls,batch:d.batch,adm2:d.adm2,feeTotal:Math.max(0,Number(d.feeTotal)||0),pw:d.pw,status:'Active',photo:''},fl=f.photo.files[0];
+  var o={id:uid(),name:d.name,roll:d.roll,adm:d.adm,phone:d.phone,email:d.email,dob:d.dob,gender:d.gender,address:d.address,fatherName:d.fatherName,fatherPhone:d.fatherPhone,motherName:d.motherName,motherPhone:d.motherPhone,guardian:d.fatherName||'',gphone:d.fatherPhone||'',cls:d.cls,batch:d.batch,adm2:d.adm2,feeTotal:Math.max(0,Number(d.feeTotal)||0),pw:d.pw,status:'Active',photo:''},fl=f.photo.files[0];
   var fin=function(){DB.students.push(o);done('Student registered')};fl?img(fl,160,.7,function(u){o.photo=u;fin()}):fin()}
  else if(k==='not'){DB.notices.push({id:uid(),t:d.t,b:d.b,date:td()});done('Notice published')}
  else if(k==='lv'){if(d.to<d.from){toast('End date is before start date');return}DB.leaves.push({id:uid(),uid:ME.id,name:ME.name,role:ME.role,from:d.from,to:d.to,r:d.r,st:'Pending'});done('Leave request sent')}
@@ -827,6 +827,186 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-mku]
    save();toast('Admin login details updated');render();
   }
  },true);
+})();
+</script>
+
+
+<script>
+/* Shared school pages: all roles get the menu; each role only sees its permitted records. */
+(function(){
+ if(typeof DB==='undefined'||typeof ME==='undefined'||typeof TABS==='undefined'||typeof V==='undefined')return;
+
+ function addTabs(arr,names){names.forEach(function(n){if(arr.indexOf(n)<0)arr.push(n)})}
+ addTabs(TABS.admin,['Holidays','Leave','Attendance','Rankings','Classes and timetable','Fees','Pending Fees','Teacher Attendance']);
+ addTabs(TABS.teacher,['Holidays','Leave','Attendance','Rankings','Classes and timetable','Fees','Pending Fees','My attendance']);
+ addTabs(TABS.student,['Holidays','Leave','Attendance','Rankings','Classes and timetable','Fees','Pending Fees']);
+
+ function safeDate(s){
+  if(!s)return '-';
+  var d=new Date(String(s).slice(0,10)+'T00:00:00');
+  return isNaN(d.getTime())?String(s):d.toLocaleDateString('en-IN',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+ }
+ function currentDateText(){
+  return new Date().toLocaleDateString('en-IN',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+ }
+ function studentFor(id){return DB.students.find(function(s){return s.id===id})||null}
+ function assignedClasses(){
+  if(!ME||ME.role!=='teacher')return [];
+  var found={};
+  (DB.classes||[]).forEach(function(c){
+   var base=DB.periods&&DB.periods[c]||[];
+   base.forEach(function(p){if(p&&p.t===ME.id)found[c]=true});
+   var byDay=DB.tt&&DB.tt[c]||{};
+   Object.keys(byDay).forEach(function(d){(byDay[d]||[]).forEach(function(p){if(p&&p.t===ME.id)found[c]=true})});
+  });
+  return Object.keys(found);
+ }
+ function visibleStudents(){
+  if(ME.role==='admin')return DB.students.filter(function(s){return s.status!=='Archived'});
+  if(ME.role==='teacher'){
+   var cls=assignedClasses();
+   return DB.students.filter(function(s){return s.status!=='Archived'&&cls.indexOf(s.cls)>=0});
+  }
+  var own=studentFor(ME.id);return own?[own]:[];
+ }
+ function feeTotal(s){
+  return s&&s.feeTotal!==undefined&&s.feeTotal!==null?Math.max(0,Number(s.feeTotal)||0):sum(s.id,'due');
+ }
+ function feePaid(s){return sum(s.id,'paid')}
+ function feeBalance(s){return Math.max(0,feeTotal(s)-feePaid(s))}
+ function feeTableRows(list){
+  return list.map(function(s){return '<tr><td>'+esc(s.name)+'</td><td>'+esc(s.cls)+'</td><td>'+money(feeTotal(s))+'</td><td>'+money(feePaid(s))+'</td><td>'+money(feeBalance(s))+'</td></tr>'});
+ }
+
+ /* Show an English weekday, day, month and year on every signed-in page. */
+ var previousRender=render;
+ render=function(){
+  previousRender();
+  var c=$('content');
+  if(c&&!c.querySelector('[data-current-date]')){
+   var dateBar=document.createElement('div');
+   dateBar.className='demo';
+   dateBar.setAttribute('data-current-date','1');
+   dateBar.style.marginBottom='12px';
+   dateBar.innerHTML='<b>Today:</b> '+esc(currentDateText());
+   c.insertBefore(dateBar,c.firstChild);
+  }
+ };
+
+ /* Holiday information is visible to every role; only Admin can add or remove holidays. */
+ var previousHolidays=V.Holidays;
+ V.Holidays=function(){
+  if(ME.role==='admin')return previousHolidays();
+  var list=(DB.hol||[]).slice().sort(function(a,b){return a.from<b.from?1:-1});
+  return '<h2 class="t">Holidays</h2><p class="mut">Published school holidays. The date is shown in English.</p>'
+   +tbl(['From','To','Reason'],list.map(function(h){return '<tr><td>'+safeDate(h.from)+'</td><td>'+safeDate(h.to||h.from)+'</td><td>'+esc(h.r)+'</td></tr>'}));
+ };
+
+ /* Leave: every user can request and view their own leave; Admin can view and approve all requests. */
+ V.Leave=function(){
+  var admin=ME.role==='admin',items=admin?(DB.leaves||[]):(DB.leaves||[]).filter(function(l){return l.uid===ME.id});
+  var form=admin?'':'<form class="fm" data-f="lv">'+F('From date',I('from','date',1))+F('To date',I('to','date',1))+F('Reason',I('r','',1))+'<button class="b" style="align-self:end">Request leave</button></form>';
+  var rows=items.slice().reverse().map(function(l){
+   var actions=admin&&l.st==='Pending'?'<button class="b" data-a="apr" data-id="'+l.id+'">Approve</button> <button class="x" data-a="rej" data-id="'+l.id+'">Reject</button>':'';
+   return '<tr><td>'+esc(l.name)+'</td><td>'+safeDate(l.from)+'</td><td>'+safeDate(l.to)+'</td><td>'+esc(l.r)+'</td><td>'+esc(l.st)+'</td><td>'+actions+'</td></tr>';
+  });
+  return '<h2 class="t">Leave</h2>'+form+tbl(['Name','From','To','Reason','Status',''],rows);
+ };
+
+ /* Fees: Admin manages all payments, Teachers see assigned-class balances, Students see their own account. */
+ V.Fees=function(){
+  var list=visibleStudents();
+  if(ME.role==='admin'){
+   var paidHistory=(DB.fin||[]).filter(function(x){return x.type==='paid'}).slice().reverse().map(function(x){
+    return '<tr><td>'+safeDate(x.date)+'</td><td>'+esc(nm(x.sid))+'</td><td>'+money(x.amt)+'</td><td>'+esc(x.desc||'-')+'</td></tr>';
+   });
+   return '<h2 class="t">Student fees</h2><p class="mut">Admin view: set the total fee at registration or update it here. Record each payment received. The pending amount is calculated automatically.</p>'
+    +'<h3>Set or update total fee</h3><form class="fm" data-f="setStudentFee"><select name="sid" required>'+opt(DB.students.filter(function(s){return s.status!=='Archived'}).map(function(s){return [s.id,s.name+' · '+s.cls]}))+'</select><input name="amount" type="number" min="0" step="0.01" placeholder="Total fee amount (₹)" required><button class="b">Save total fee</button></form>'
+    +'<h3>Record a payment</h3><form class="fm" data-f="feePayment"><select name="sid" required>'+opt(DB.students.filter(function(s){return s.status!=='Archived'}).map(function(s){return [s.id,s.name+' · Balance: '+money(feeBalance(s))]}))+'</select><input name="amount" type="number" min="0.01" step="0.01" placeholder="Amount received (₹)" required><input name="desc" placeholder="Payment note (optional)"><button class="b">Save payment</button></form>'
+    +'<h3>Student fee summary</h3>'+tbl(['Student','Class','Total fees','Paid','Balance due'],feeTableRows(list))
+    +'<h3>Payment history</h3>'+tbl(['Date','Student','Amount received','Note'],paidHistory);
+  }
+  if(ME.role==='teacher'){
+   return '<h2 class="t">Student fees</h2><p class="mut">Read-only fee summary for students in your assigned classes.</p>'
+    +tbl(['Student','Class','Total fees','Paid','Balance due'],feeTableRows(list));
+  }
+  var s=list[0];
+  if(!s)return '<h2 class="t">My fees</h2><p class="mut">Student account not found.</p>';
+  var history=(DB.fin||[]).filter(function(x){return x.sid===s.id}).slice().reverse().map(function(x){
+   return '<tr><td>'+safeDate(x.date)+'</td><td>'+(x.type==='paid'?'Payment received':'Fee charged')+'</td><td>'+money(x.amt)+'</td><td>'+esc(x.desc||'-')+'</td></tr>';
+  });
+  return '<h2 class="t">My fees</h2><div class="stats"><div class="stat"><b>'+money(feeTotal(s))+'</b><small>Total fees</small></div><div class="stat"><b>'+money(feePaid(s))+'</b><small>Paid</small></div><div class="stat"><b>'+money(feeBalance(s))+'</b><small>Pending</small></div></div><h3>My payment history</h3>'+tbl(['Date','Type','Amount','Note'],history);
+ };
+
+ /* Dedicated Pending Fees page: all roles have the option, but the data is role-filtered. */
+ V['Pending Fees']=function(){
+  var list=visibleStudents().filter(function(s){return feeBalance(s)>0});
+  var total=list.reduce(function(n,s){return n+feeBalance(s)},0);
+  var label=ME.role==='admin'?'All students':ME.role==='teacher'?'Your assigned classes':'Your account';
+  return '<h2 class="t">Pending Fees</h2><p class="mut">'+esc(label)+' · outstanding fees only.</p><div class="stats"><div class="stat"><b>'+money(total)+'</b><small>Total pending</small></div><div class="stat"><b>'+list.length+'</b><small>Students with balance</small></div></div>'
+   +tbl(['Student','Class','Total fees','Paid','Balance due'],feeTableRows(list));
+ };
+
+ /* Student attendance is read-only and always limited to the logged-in student's record. */
+ var previousAttendance=V.Attendance;
+ V.Attendance=function(){
+  if(ME.role!=='student')return previousAttendance();
+  var s=studentFor(ME.id);if(!s)return '<h2 class="t">Attendance</h2><p class="mut">Student account not found.</p>';
+  var month=S.attMonth||S.month||new Date().toISOString().slice(0,7),days={};
+  Object.keys(DB.att||{}).forEach(function(k){
+   var p=k.split('|'),date=p[1]||'',status=DB.att[k]&&DB.att[k][s.id];
+   if(p[0]===s.cls&&date.slice(0,7)===month&&status) {
+    if(!days[date])days[date]=status;
+    else if(status==='A'||days[date]==='A')days[date]='A';
+    else if(status==='L'||days[date]==='L')days[date]='L';
+   }
+  });
+  var dates=Object.keys(days).sort().reverse(),present=0,absent=0,leave=0;
+  dates.forEach(function(d){days[d]==='A'?absent++:days[d]==='L'?leave++:present++});
+  var rows=dates.map(function(d){var v=days[d];return '<tr><td>'+safeDate(d)+'</td><td style="color:'+(v==='A'?'var(--red)':v==='L'?'#b7791f':'var(--green-d)')+'">'+(v==='A'?'Absent':v==='L'?'Leave':'Present')+'</td></tr>'});
+  return '<h2 class="t">My Attendance</h2><p class="mut">'+esc(s.name)+' · '+esc(s.cls)+'</p><div class="fm"><input type="month" data-att-month value="'+esc(month)+'"></div><div class="stats"><div class="stat"><b>'+present+'</b><small>Present</small></div><div class="stat"><b>'+absent+'</b><small>Absent</small></div><div class="stat"><b>'+leave+'</b><small>Leave</small></div></div>'+tbl(['Date','Status'],rows);
+ };
+
+ /* Rankings: Admin keeps the existing management page; Teachers see assigned classes; Students see only their own results. */
+ var previousRankings=V.Rankings;
+ V.Rankings=function(){
+  if(ME.role==='admin')return previousRankings();
+  var list=visibleStudents(),ids=list.map(function(s){return s.id}),monthly=(DB.marks||[]).filter(function(x){return ids.indexOf(x.sid)>=0}).slice().sort(function(a,b){return String(b.m).localeCompare(String(a.m))});
+  var detailed=(DB.examMarks||[]).filter(function(x){return ids.indexOf(x.sid)>=0}).slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date))});
+  if(ME.role==='student'){
+   return '<h2 class="t">My Rankings and Results</h2><h3>Monthly scores</h3>'+tbl(['Month','Score'],monthly.map(function(x){return '<tr><td>'+esc(x.m)+'</td><td>'+esc(x.v)+'</td></tr>'}))
+    +'<h3>Exam results</h3>'+tbl(['Subject','Exam','Date','Marks','Percentage'],detailed.map(function(x){var pct=x.maximum?Math.round(x.obtained/x.maximum*100):0;return '<tr><td>'+esc(x.subject)+'</td><td>'+esc(x.exam)+'</td><td>'+safeDate(x.date)+'</td><td>'+esc(x.obtained)+' / '+esc(x.maximum)+'</td><td>'+pct+'%</td></tr>'}));
+  }
+  return '<h2 class="t">Rankings</h2><p class="mut">Results for students in your assigned classes.</p><h3>Monthly scores</h3>'+tbl(['Student','Month','Score'],monthly.map(function(x){var st=studentFor(x.sid);return '<tr><td>'+esc(st?st.name:'-')+'</td><td>'+esc(x.m)+'</td><td>'+esc(x.v)+'</td></tr>'}))
+   +'<h3>Exam results</h3>'+tbl(['Student','Subject','Exam','Date','Marks','Percentage'],detailed.map(function(x){var st=studentFor(x.sid),pct=x.maximum?Math.round(x.obtained/x.maximum*100):0;return '<tr><td>'+esc(st?st.name:'-')+'</td><td>'+esc(x.subject)+'</td><td>'+esc(x.exam)+'</td><td>'+safeDate(x.date)+'</td><td>'+esc(x.obtained)+' / '+esc(x.maximum)+'</td><td>'+pct+'%</td></tr>'}));
+ };
+
+ /* Read-only day-by-day timetable for Teachers and Students; Admin retains the editable Classes page. */
+ V['Classes and timetable']=function(){
+  var classes=[];
+  if(ME.role==='admin')classes=(DB.classes||[]).slice();
+  else if(ME.role==='teacher')classes=assignedClasses();
+  else {var st=studentFor(ME.id);classes=st?[st.cls]:[]}
+  if(!classes.length)return '<h2 class="t">Classes and timetable</h2><p class="mut">No timetable is available for your account yet.</p>';
+  var days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],rows=[];
+  classes.forEach(function(c){
+   for(var d=0;d<7;d++){
+    var schedule=(DB.tt&&DB.tt[c]&&DB.tt[c][d])||(DB.periods&&DB.periods[c])||[];
+    var p=schedule[0];
+    if(!p||(!p.sub&&!p.t&&!p.s&&!p.e))continue;
+    var teacher=DB.teachers.find(function(t){return t.id===p.t});
+    rows.push('<tr><td>'+days[d]+'</td><td>'+esc(c)+'</td><td>'+esc(p.sub||'-')+'</td><td>'+esc(teacher?teacher.name:'-')+'</td><td>'+esc(p.s||'-')+' - '+esc(p.e||'-')+'</td></tr>');
+   }
+  });
+  return '<h2 class="t">Classes and timetable</h2><p class="mut">Timetable in English, from Sunday to Saturday.</p>'+tbl(['Day','Class','Subject','Teacher','Time'],rows);
+ };
+
+ /* Date filter controls are kept in sync with the visible month. */
+ document.addEventListener('change',function(e){
+  if(e.target.matches('[data-att-month]')){S.attMonth=e.target.value||new Date().toISOString().slice(0,7);S.month=S.attMonth;render()}
+ },true);
+
+ if(ME&&location.hash==='#app')render();
 })();
 </script>
 
