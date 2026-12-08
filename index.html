@@ -282,10 +282,11 @@ document.addEventListener('submit',function(e){var f=e.target,k=f.dataset.f;if(!
 $('apply').onclick=function(){$('applyNote').hidden=false};
 $('tg').onclick=function(){var p=$('pw'),s=p.type==='password';p.type=s?'text':'password';this.textContent=s?'Hide':'Show'};
 $('fp').onclick=function(){note('Password reset needs an email or SMS provider. Ask the admin to reset your password for now.')};
-function auth(id,pw){id=id.trim().toLowerCase();
- if(id==='admin@gmail.com'&&pw==='admin123')return{role:'admin',name:'Admin'};
- var t=DB.teachers.find(function(x){return x.email.toLowerCase()===id&&x.pw===pw});if(t)return{role:'teacher',name:t.name,id:t.id};
- var s=DB.students.find(function(x){return x.phone.toLowerCase()===id&&x.pw===pw});if(s)return{role:'student',name:s.name,id:s.id};return null}
+function auth(id,pw){id=String(id||'').trim().toLowerCase();
+ var aset=DB.settings||{},adminEmail=String(aset.adminEmail||'admin@gmail.com').trim().toLowerCase(),adminPassword=String(aset.adminPassword||'admin123');
+ if(id===adminEmail&&pw===adminPassword)return{role:'admin',name:aset.adminName||'Admin'};
+ var t=DB.teachers.find(function(x){return String(x.email||'').toLowerCase()===id&&x.pw===pw});if(t)return{role:'teacher',name:t.name,id:t.id};
+ var s=DB.students.find(function(x){return String(x.phone||'').toLowerCase()===id&&x.pw===pw});if(s)return{role:'student',name:s.name,id:s.id};return null}
 $('f').addEventListener('submit',function(e){e.preventDefault();var i=$('id').value,p=$('pw').value;
  if(!i.trim()||!p){note('Enter your email or phone number and your password.');return}
  var u=auth(i,p);if(!u){note('Email, phone number or password is incorrect.');return}
@@ -737,5 +738,97 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-mku]
  },true);
 })();
 </script>
+
+<script>
+(function(){
+ if(typeof DB==='undefined'||typeof ME==='undefined'||typeof TABS==='undefined'||typeof V==='undefined')return;
+ DB.tatt=DB.tatt||{};
+ DB.settings=DB.settings||{};
+ if(TABS.admin.indexOf('Ustadh Attendance')<0)TABS.admin.splice(TABS.admin.indexOf('Attendance')+1,0,'Ustadh Attendance');
+ if(TABS.teacher.indexOf('My attendance')<0)TABS.teacher.splice(TABS.teacher.indexOf('Attendance')+1,0,'My attendance');
+
+ function todayLocal(){
+  var d=new Date(),z=function(n){return ('0'+n).slice(-2)};
+  return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate());
+ }
+ function monthNow(){return todayLocal().slice(0,7)}
+ function isAdmin(){return !!(ME&&ME.role==='admin')}
+ function teacherRecord(){return ME&&DB.teachers.find(function(t){return t.id===ME.id})}
+
+ V['Ustadh Attendance']=function(){
+  if(!isAdmin())return '<h2 class="t">Ustadh Attendance</h2><p class="mut">Only the admin can manage Ustadh attendance.</p>';
+  var date=S.ustadhDate||todayLocal(),saved=DB.tatt[date]||{};
+  var active=DB.teachers.slice().filter(function(t){return t.status!=='Archived'});
+  var rows=active.map(function(t){
+   var status=saved[t.id]||'P';
+   return '<tr><td>'+esc(t.name)+'</td><td>'+esc(t.email||'-')+'</td><td><select name="status_'+esc(t.id)+'"><option value="P"'+(status==='P'?' selected':'')+'>Present</option><option value="A"'+(status==='A'?' selected':'')+'>Absent</option></select></td></tr>';
+  });
+  var marked=Object.keys(saved).length;
+  return '<h2 class="t">Ustadh Attendance</h2><p class="mut">Admin only: mark every Ustadh present or absent for the selected date.</p>'
+   +'<div class="fm"><input type="date" data-ustadh-date value="'+date+'"></div>'
+   +(active.length?'<form class="fm" style="display:block" data-f="ustadhAtt"><input type="hidden" name="date" value="'+date+'">'+tbl(['Ustadh','Email','Attendance'],rows)+'<button class="b">Save Ustadh attendance</button></form>':'<p class="mut">No Ustadhs registered yet.</p>')
+   +'<p class="mut">'+marked+' attendance record(s) saved for '+date+'.</p>';
+ };
+
+ V['My attendance']=function(){
+  if(!ME||ME.role!=='teacher')return '<h2 class="t">My attendance</h2><p class="mut">This page is available only to Ustadh accounts.</p>';
+  var t=teacherRecord();if(!t)return '<h2 class="t">My attendance</h2><p class="mut">Ustadh account not found.</p>';
+  var month=S.ustadhMonth||monthNow(),days=Object.keys(DB.tatt).filter(function(d){return d.slice(0,7)===month&&DB.tatt[d]&&DB.tatt[d][ME.id]}).sort().reverse();
+  var present=0,absent=0;
+  days.forEach(function(d){DB.tatt[d][ME.id]==='A'?absent++:present++});
+  var rate=days.length?Math.round(present/days.length*100):0;
+  var rows=days.map(function(d){var st=DB.tatt[d][ME.id];return '<tr><td>'+d+'</td><td style="color:'+(st==='A'?'var(--red)':'var(--green-d)')+'">'+(st==='A'?'Absent':'Present')+'</td></tr>'});
+  return '<h2 class="t">My attendance</h2><p class="mut">'+esc(t.name)+' · '+esc(t.email||'')+'</p>'
+   +'<div class="fm"><input type="month" data-ustadh-month value="'+month+'"></div>'
+   +'<div class="stats"><div class="stat"><b>'+present+'</b><small>Present days</small></div><div class="stat"><b>'+absent+'</b><small>Absent days</small></div><div class="stat"><b>'+rate+'%</b><small>Attendance percentage</small></div></div>'
+   +'<h3>Attendance history</h3>'+tbl(['Date','Status'],rows);
+ };
+
+ var originalSettings=V.Settings;
+ V.Settings=function(){
+  var base=originalSettings?originalSettings():'<h2 class="t">Settings</h2>';
+  if(!isAdmin())return base;
+  var email=esc(DB.settings.adminEmail||'admin@gmail.com');
+  return base
+   +'<h3>Admin login details</h3><p class="mut">Only the admin can change the admin login email and password. Enter the current password to confirm this change.</p>'
+   +'<form class="fm" data-f="adminLoginChange">'
+   +'<input name="currentPassword" type="password" placeholder="Current admin password" required autocomplete="current-password">'
+   +'<input name="newEmail" type="email" placeholder="New admin email" value="'+email+'" required autocomplete="username">'
+   +'<input name="newPassword" type="password" placeholder="New admin password (minimum 8 characters)" required minlength="8" autocomplete="new-password">'
+   +'<input name="confirmPassword" type="password" placeholder="Confirm new password" required minlength="8" autocomplete="new-password">'
+   +'<button class="b">Update admin login</button></form>';
+ };
+
+ document.addEventListener('change',function(e){
+  if(e.target.matches('[data-ustadh-date]')){S.ustadhDate=e.target.value||todayLocal();render()}
+  else if(e.target.matches('[data-ustadh-month]')){S.ustadhMonth=e.target.value||monthNow();render()}
+ },true);
+
+ document.addEventListener('submit',function(e){
+  var form=e.target;if(!form||!form.dataset)return;
+  if(form.dataset.f==='ustadhAtt'){
+   e.preventDefault();e.stopImmediatePropagation();
+   if(!isAdmin()){toast('Only the admin can save Ustadh attendance');return}
+   var d=new FormData(form),date=String(d.get('date')||todayLocal()),record={};
+   DB.teachers.filter(function(t){return t.status!=='Archived'}).forEach(function(t){record[t.id]=d.get('status_'+t.id)==='A'?'A':'P'});
+   DB.tatt[date]=record;S.ustadhDate=date;save();toast('Ustadh attendance saved');render();return;
+  }
+  if(form.dataset.f==='adminLoginChange'){
+   e.preventDefault();e.stopImmediatePropagation();
+   if(!isAdmin()){toast('Only the admin can change admin login details');return}
+   var d2=new FormData(form),current=String(d2.get('currentPassword')||''),email=String(d2.get('newEmail')||'').trim().toLowerCase(),password=String(d2.get('newPassword')||''),confirmPassword=String(d2.get('confirmPassword')||'');
+   var currentPassword=String(DB.settings.adminPassword||'admin123');
+   if(current!==currentPassword){toast('Current admin password is incorrect');return}
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){toast('Enter a valid email address');return}
+   if(password.length<8){toast('New password must be at least 8 characters');return}
+   if(password!==confirmPassword){toast('New passwords do not match');return}
+   DB.settings.adminEmail=email;DB.settings.adminPassword=password;
+   try{sessionStorage.setItem('me',JSON.stringify(ME))}catch(x){}
+   save();toast('Admin login details updated');render();
+  }
+ },true);
+})();
+</script>
+
 </body>
 </html>
