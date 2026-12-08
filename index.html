@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1a33">
+<meta name="description" content="Markazul Hidaya Kottampadi: a legacy of knowledge and excellence, blending Islamic values with modern education for tomorrow’s leaders. Login and apply online.">
+<meta property="og:title" content="Markazul Hidaya Kottampadi">
+<meta property="og:description" content="A legacy of knowledge and excellence, blending Islamic values with modern education.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://markazul-hidayaattendance.vercel.app/">
 <title>Markazul Hidaya Kottampadi</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -221,14 +226,14 @@ function sum(sid,type){return DB.fin.filter(function(f){return f.sid===sid&&f.ty
 function mlist(m){return DB.marks.filter(function(x){return x.m===m}).sort(function(a,b){return b.v-a.v})}
 function ylist(y){var o={};DB.marks.forEach(function(x){if(x.m.slice(0,4)===y)(o[x.sid]=o[x.sid]||[]).push(x.v)});return Object.keys(o).map(function(k){var a=o[k];return{sid:k,v:a.reduce(function(p,c){return p+c},0)/a.length}}).sort(function(a,b){return b.v-a.v})}
 function rk(l){return l.map(function(x,i){return '<tr'+(i===0?' class="top"':'')+'><td>'+(i+1)+'</td><td>'+esc(nm(x.sid))+'</td><td>'+(Math.round(x.v*10)/10)+'</td></tr>'})}
-function ptable(cls){var P=DB.periods[cls]||[],r=[];for(var i=0;i<6;i++){var p=P[i]||{};r.push('<tr><td>Period '+(i+1)+'</td><td>'+esc(p.sub||'-')+'</td><td>'+esc(tn(p.t))+'</td><td>'+esc(p.s||'')+' - '+esc(p.e||'')+'</td></tr>')}return tbl(['Period','Subject','Ustad','Time'],r)}
+function ptable(cls){var P=DB.periods[cls]||[],r=[];for(var i=0;i<1;i++){var p=P[i]||{};r.push('<tr><td>Period '+(i+1)+'</td><td>'+esc(p.sub||'-')+'</td><td>'+esc(tn(p.t))+'</td><td>'+esc(p.s||'')+' - '+esc(p.e||'')+'</td></tr>')}return tbl(['Period','Subject','Ustad','Time'],r)}
 
 var TABS={admin:['Students','Teachers','Classes','Attendance','Finance','Rankings'],teacher:['Attendance','My timetable'],student:['My dashboard']};
 var V={
 Students:function(){return '<h2 class="t">Students</h2><form class="fm" data-f="stu"><input name="name" placeholder="Student name" required><input name="adm" placeholder="Admission no."><input name="phone" placeholder="Phone (login ID)" required><select name="cls">'+cOpt()+'</select><input name="pw" placeholder="Password" required><button class="b">Register student</button></form>'+tbl(['Name','Adm. no.','Phone','Class',''],DB.students.map(function(s){return '<tr><td>'+esc(s.name)+'</td><td>'+esc(s.adm)+'</td><td>'+esc(s.phone)+'</td><td>'+esc(s.cls)+'</td><td><button class="x" data-a="delstu" data-id="'+s.id+'">Remove</button></td></tr>'}))},
 Teachers:function(){return '<h2 class="t">Teachers (Ustads)</h2><form class="fm" data-f="tea"><input name="name" placeholder="Teacher name" required><input name="email" type="email" placeholder="Email (login ID)" required><input name="pw" placeholder="Password" required><button class="b">Register teacher</button></form>'+tbl(['Name','Email',''],DB.teachers.map(function(t){return '<tr><td>'+esc(t.name)+'</td><td>'+esc(t.email)+'</td><td><button class="x" data-a="deltea" data-id="'+t.id+'">Remove</button></td></tr>'}))},
-Classes:function(){if(!S.cls)S.cls=DB.classes[0];var P=DB.periods[S.cls]||[],r='';for(var i=0;i<6;i++){var p=P[i]||{};r+='<tr><td>Period '+(i+1)+'</td><td><input data-p="sub" data-i="'+i+'" value="'+esc(p.sub||'')+'" placeholder="Subject"></td><td><select data-p="t" data-i="'+i+'"><option value="">Ustad</option>'+opt(DB.teachers.map(function(t){return [t.id,t.name]}),p.t)+'</select></td><td><input type="time" data-p="s" data-i="'+i+'" value="'+(p.s||'')+'"></td><td><input type="time" data-p="e" data-i="'+i+'" value="'+(p.e||'')+'"></td></tr>'}
- return '<h2 class="t">Classes and timetable</h2><form class="fm" data-f="cls"><input name="n" placeholder="New class name" required><button class="b">Add class</button></form><div class="fm"><select data-sel="cls">'+cOpt(S.cls)+'</select></div><div class="tw"><table><tr><th>Period</th><th>Subject</th><th>Ustad</th><th>Start</th><th>End</th></tr>'+r+'</table></div><button class="b" data-a="savep">Save timetable</button>'},
+Classes:function(){if(!S.cls)S.cls=DB.classes[0];var P=DB.periods[S.cls]||[],r='';for(var i=0;i<1;i++){var p=P[i]||{};r+='<tr><td>Period '+(i+1)+'</td><td><input data-p="sub" data-i="'+i+'" value="'+esc(p.sub||'')+'" placeholder="Subject"></td><td><select data-p="t" data-i="'+i+'"><option value="">Ustad</option>'+opt(DB.teachers.map(function(t){return [t.id,t.name]}),p.t)+'</select></td><td><input type="time" data-p="s" data-i="'+i+'" value="'+(p.s||'')+'"></td><td><input type="time" data-p="e" data-i="'+i+'" value="'+(p.e||'')+'"></td></tr>'}
+ return '<h2 class="t">Classes and timetable</h2><div class="fm"><select data-sel="cls">'+cOpt(S.cls)+'</select></div><div class="tw"><table><tr><th>Period</th><th>Subject</th><th>Ustad</th><th>Start</th><th>End</th></tr>'+r+'</table></div><button class="b" data-a="savep">Save timetable</button>'},
 Attendance:function(){if(!S.cls)S.cls=DB.classes[0];var k=S.cls+'|'+S.date;if(!S.tmp||S.tmp.k!==k){var o={},sv=DB.att[k]||{};for(var x in sv)o[x]=sv[x];S.tmp={k:k,m:o}}
  var st=DB.students.filter(function(s){return s.cls===S.cls});
  var c=st.map(function(s){var a=S.tmp.m[s.id]==='A';return '<button class="sc'+(a?' ab':'')+'" data-a="tog" data-id="'+s.id+'"><span class="av">'+esc(s.name.charAt(0))+'</span><b>'+esc(s.name)+'</b><small>'+(a?'Absent':'Present')+'</small></button>'}).join('');
@@ -263,7 +268,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-go],
  else if(a==='saveatt'){var m={};DB.students.forEach(function(s){if(s.cls===S.cls)m[s.id]=S.tmp.m[s.id]==='A'?'A':'P'});DB.att[S.tmp.k]=m;save();toast('Attendance saved')}
  else if(a==='delstu'&&confirm('Remove this student?')){DB.students=DB.students.filter(function(s){return s.id!==id});save();render()}
  else if(a==='deltea'&&confirm('Remove this teacher?')){DB.teachers=DB.teachers.filter(function(s){return s.id!==id});save();render()}
- else if(a==='savep'){var P=[];for(var i=0;i<6;i++)P.push({});document.querySelectorAll('[data-p]').forEach(function(el){P[el.dataset.i][el.dataset.p]=el.value});DB.periods[S.cls]=P;save();toast('Timetable saved')}
+ else if(a==='savep'){var P=[];for(var i=0;i<1;i++)P.push({});document.querySelectorAll('[data-p]').forEach(function(el){P[el.dataset.i][el.dataset.p]=el.value});DB.periods[S.cls]=P;save();toast('Timetable saved')}
 });
 document.addEventListener('change',function(e){var k=e.target.dataset.sel;if(!k)return;S[k]=e.target.value;if(k==='cls'||k==='date')S.tmp=null;render()});
 document.addEventListener('submit',function(e){var f=e.target,k=f.dataset.f;if(!k)return;e.preventDefault();var d={};new FormData(f).forEach(function(v,n){d[n]=String(v).trim()});
@@ -426,14 +431,34 @@ var DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'
 DB.tt=DB.tt||{};S.day=new Date().getDay();
 if(!DB.nb){DB.batches=DB.batches.filter(function(b){return b!=='Batch A'||DB.students.some(function(x){return x.batch===b})});DB.nb=1;save()}
 if(!DB.tt7){Object.keys(DB.periods||{}).forEach(function(c){DB.tt[c]={};for(var d=0;d<7;d++)DB.tt[c][d]=JSON.parse(JSON.stringify(DB.periods[c]))});DB.tt7=1;save()}
+/* Keep exactly one period for every day, including older schedules that had six periods. */
+(function keepOnePeriodPerDay(){
+ var changed=false;
+ DB.tt=DB.tt||{};
+ DB.classes.forEach(function(c){
+  if(!DB.tt[c])DB.tt[c]={};
+  for(var d=0;d<7;d++){
+   var old=DB.tt[c][d];
+   var one=Array.isArray(old)&&old.length&&old[0]?[old[0]]:[];
+   if(JSON.stringify(old||[])!==JSON.stringify(one))changed=true;
+   DB.tt[c][d]=one;
+  }
+ });
+ Object.keys(DB.periods||{}).forEach(function(c){
+  var old=DB.periods[c],one=Array.isArray(old)&&old.length&&old[0]?[old[0]]:[];
+  if(JSON.stringify(old||[])!==JSON.stringify(one))changed=true;
+  DB.periods[c]=one;
+ });
+ if(changed)save();
+})();
 function dayP(c,d){return (DB.tt[c]&&DB.tt[c][d])||[]}
-function collect(){if(!document.querySelector('[data-p]'))return;var P=[];for(var i=0;i<6;i++)P.push({});document.querySelectorAll('[data-p]').forEach(function(el){P[el.dataset.i][el.dataset.p]=el.value});if(!DB.tt[S.cls])DB.tt[S.cls]={};DB.tt[S.cls][S.day]=P;DB.periods[S.cls]=P}
-ptable=function(cls){var h=['Period'].concat(DAYS.map(function(d){return d.slice(0,3)})),rows=[];for(var i=0;i<6;i++){var c='<td>Period '+(i+1)+'</td>';for(var d=0;d<7;d++){var p=dayP(cls,d)[i]||{};c+='<td>'+(p.sub?esc(p.sub)+'<br><small class=\"mut\">'+esc(tn(p.t))+(p.s?' \u00b7 '+esc(p.s)+'-'+esc(p.e||''):'')+'</small>':'-')+'</td>'}rows.push('<tr>'+c+'</tr>')}return tbl(h,rows)};
+function collect(){if(!document.querySelector('[data-p]'))return;var P=[];for(var i=0;i<1;i++)P.push({});document.querySelectorAll('[data-p]').forEach(function(el){P[el.dataset.i][el.dataset.p]=el.value});if(!DB.tt[S.cls])DB.tt[S.cls]={};DB.tt[S.cls][S.day]=P;DB.periods[S.cls]=P}
+ptable=function(cls){var h=['Period'].concat(DAYS.map(function(d){return d.slice(0,3)})),rows=[];for(var i=0;i<1;i++){var c='<td>Period '+(i+1)+'</td>';for(var d=0;d<7;d++){var p=dayP(cls,d)[i]||{};c+='<td>'+(p.sub?esc(p.sub)+'<br><small class=\"mut\">'+esc(tn(p.t))+(p.s?' \u00b7 '+esc(p.s)+'-'+esc(p.e||''):'')+'</small>':'-')+'</td>'}rows.push('<tr>'+c+'</tr>')}return tbl(h,rows)};
 V.Classes=function(){if(!S.cls)S.cls=DB.classes[0];var P=dayP(S.cls,S.day),r='';
- for(var i=0;i<6;i++){var p=P[i]||{};r+='<tr><td>Period '+(i+1)+'</td><td><input data-p=\"sub\" data-i=\"'+i+'\" value=\"'+esc(p.sub||'')+'\" placeholder=\"Subject\"></td><td><select data-p=\"t\" data-i=\"'+i+'\"><option value=\"\">Ustad</option>'+opt(DB.teachers.map(function(t){return [t.id,t.name]}),p.t)+'</select></td><td><input type=\"time\" data-p=\"s\" data-i=\"'+i+'\" value=\"'+(p.s||'')+'\"></td><td><input type=\"time\" data-p=\"e\" data-i=\"'+i+'\" value=\"'+(p.e||'')+'\"></td></tr>'}
+ for(var i=0;i<1;i++){var p=P[i]||{};r+='<tr><td>Period '+(i+1)+'</td><td><input data-p=\"sub\" data-i=\"'+i+'\" value=\"'+esc(p.sub||'')+'\" placeholder=\"Subject\"></td><td><select data-p=\"t\" data-i=\"'+i+'\"><option value=\"\">Ustad</option>'+opt(DB.teachers.map(function(t){return [t.id,t.name]}),p.t)+'</select></td><td><input type=\"time\" data-p=\"s\" data-i=\"'+i+'\" value=\"'+(p.s||'')+'\"></td><td><input type=\"time\" data-p=\"e\" data-i=\"'+i+'\" value=\"'+(p.e||'')+'\"></td></tr>'}
  var tabs=DAYS.map(function(n,i){return '<button class=\"out\" data-a=\"day\" data-id=\"'+i+'\" style=\"margin:0;flex:0 0 auto;'+(i===S.day?'background:var(--green);color:#fff;border-color:var(--green)':'')+'\">'+n+'</button>'}).join('');
  var ov=DB.classes.map(function(c){var st=DB.students.filter(function(x){return x.cls===c});return '<tr><td>'+esc(c)+'</td><td>'+st.length+'</td><td>'+(DB.batches.length?DB.batches.map(function(b){return esc(b)+': '+st.filter(function(x){return x.batch===b}).length}).join(', '):'-')+'</td><td><button class=\"x\" data-a=\"delcls\" data-id=\"'+esc(c)+'\">Remove</button></td></tr>'});
- return '<h2 class=\"t\">Classes and timetable</h2><form class=\"fm\" data-f=\"cls\"><input name=\"n\" placeholder=\"New class name\" required><button class=\"b\">Add class</button></form><div class=\"fm\"><select data-sel=\"cls\">'+cOpt(S.cls)+'</select></div><div class=\"fm\" style=\"gap:6px\">'+tabs+'</div><div class=\"tw\"><table><tr><th>Period</th><th>Subject</th><th>Ustad</th><th>Start</th><th>End</th></tr>'+r+'</table></div><div class=\"fm\"><button class=\"b\" data-a=\"savett\">Save '+DAYS[S.day]+'</button><button class=\"out\" style=\"margin:0;flex:0 0 auto\" data-a=\"copyday\">Copy this day to all days</button></div><h3>Classes overview</h3>'+tbl(['Class','Students','Per batch',''],ov)+'<h3>Batches (optional)</h3><form class=\"fm\" data-f=\"bat\"><input name=\"n\" placeholder=\"New batch name\" required><button class=\"b\">Add batch</button></form><p>'+(DB.batches.length?DB.batches.map(function(b){return esc(b)+' <button class=\"x\" data-a=\"delbat\" data-id=\"'+esc(b)+'\">Remove</button>'}).join(' &nbsp; '):'<span class=\"mut\">No batches. Add one only if you need batches.</span>')+'</p>'};
+ return '<h2 class=\"t\">Classes and timetable</h2><div class=\"fm\"><select data-sel=\"cls\">'+cOpt(S.cls)+'</select></div><div class=\"fm\" style=\"gap:6px\">'+tabs+'</div><div class=\"tw\"><table><tr><th>Period</th><th>Subject</th><th>Ustad</th><th>Start</th><th>End</th></tr>'+r+'</table></div><div class=\"fm\"><button class=\"b\" data-a=\"savett\">Save '+DAYS[S.day]+'</button><button class=\"out\" style=\"margin:0;flex:0 0 auto\" data-a=\"copyday\">Copy this day to all days</button></div><h3>Classes overview</h3>'+tbl(['Class','Students','Per batch',''],ov)+'<h3>Batches (optional)</h3><form class=\"fm\" data-f=\"bat\"><input name=\"n\" placeholder=\"New batch name\" required><button class=\"b\">Add batch</button></form><p>'+(DB.batches.length?DB.batches.map(function(b){return esc(b)+' <button class=\"x\" data-a=\"delbat\" data-id=\"'+esc(b)+'\">Remove</button>'}).join(' &nbsp; '):'<span class=\"mut\">No batches. Add one only if you need batches.</span>')+'</p>'};
 V['My timetable']=function(){var r=[];DB.classes.forEach(function(c){for(var d=0;d<7;d++)dayP(c,d).forEach(function(p,i){if(p&&p.t===ME.id)r.push([d,i,'<tr><td>'+DAYS[d]+'</td><td>'+esc(c)+'</td><td>Period '+(i+1)+'</td><td>'+esc(p.sub||'-')+'</td><td>'+esc(p.s||'')+' - '+esc(p.e||'')+'</td></tr>'])})});r.sort(function(a,b){return a[0]-b[0]||a[1]-b[1]});return '<h2 class=\"t\">My timetable</h2>'+tbl(['Day','Class','Period','Subject','Time'],r.map(function(x){return x[2]}))};
 document.addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(!b)return;var a=b.dataset.a;
  if(a==='day'){e.stopImmediatePropagation();collect();save();S.day=+b.dataset.id;render()}
@@ -495,7 +520,7 @@ function pcards(admin){var d=new Date(),wd=S.pday,td=wd===d.getDay(),today=lDate
  if(!r.length)return '<p class=\"mut\">'+(admin?'No periods set for ':'No periods for you on ')+DAYS[wd]+'. '+(admin?'Set them in Classes.':'The admin sets periods in Classes, and they will appear here.')+'</p>';
  return r.map(function(x){var p=x.p,now=td&&p.s&&p.e&&hm>=p.s&&hm<=p.e,done=!!DB.att[x.c+'|'+today];
   return '<div class=\"pcard\"'+(td?' data-a=\"goatt\" data-cls=\"'+esc(x.c)+'\" role=\"button\" tabindex=\"0\"':'')+'><div class=\"pn\">'+(x.i+1)+'</div><div class=\"pi\"><b>'+esc(x.c)+(p.sub?' \u00b7 '+esc(p.sub):'')+'</b><small>'+(p.s?esc(p.s)+' - '+esc(p.e||''):'Time not set')+(admin?' \u00b7 '+esc(tn(p.t)):'')+'</small></div><span class=\"pb'+(now?' now':'')+'\">'+(now?'Now \u00b7 ':'')+(!td?'Scheduled':done?'Attendance marked':'Take attendance')+'</span></div>'}).join('')}
-ptable=function(cls){var P=dayP(cls,S.pday),r=[];for(var i=0;i<6;i++){var p=P[i]||{};r.push('<tr><td>Period '+(i+1)+'</td><td>'+esc(p.sub||'-')+'</td><td>'+esc(tn(p.t))+'</td><td>'+(p.s?esc(p.s)+' - '+esc(p.e||''):'-')+'</td></tr>')}return dayTabs()+tbl(['Period','Subject','Ustad','Time'],r)};
+ptable=function(cls){var P=dayP(cls,S.pday),r=[];for(var i=0;i<1;i++){var p=P[i]||{};r.push('<tr><td>Period '+(i+1)+'</td><td>'+esc(p.sub||'-')+'</td><td>'+esc(tn(p.t))+'</td><td>'+(p.s?esc(p.s)+' - '+esc(p.e||''):'-')+'</td></tr>')}return dayTabs()+tbl(['Period','Subject','Ustad','Time'],r)};
 V['My timetable']=function(){return '<h2 class=\"t\">My timetable</h2>'+dayTabs()+pcards(false)};
 V.Dashboard=function(){var hd=holOn(lDate()),hb=hd?'<div class=\"demo\">Today is a holiday: '+esc(hd.r)+'. No attendance today.</div>':'';
  if(ME.role==='admin')return hb+od9()+'<h3>Periods by day</h3>'+dayTabs()+pcards(true);
@@ -513,7 +538,7 @@ document.addEventListener('submit',function(e){var f=e.target;if(f.dataset.f!=='
 
 S.per='';
 function dateFor(wd){var d=new Date(),z=function(n){return ('0'+n).slice(-2)};d.setDate(d.getDate()-((d.getDay()-wd+7)%7));return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())}
-function perOpts(c,dt){var wd=new Date(dt+'T00:00:00').getDay(),P=dayP(c,wd),o='<option value=\"\">Whole day</option>';for(var i=0;i<6;i++){var p=P[i]||{};o+='<option value=\"'+i+'\"'+(String(S.per)===String(i)?' selected':'')+'>Period '+(i+1)+(p.sub?' \u00b7 '+esc(p.sub):'')+(p.s?' \u00b7 '+esc(p.s)+'-'+esc(p.e||''):'')+'</option>'}return o}
+function perOpts(c,dt){var wd=new Date(dt+'T00:00:00').getDay(),P=dayP(c,wd),o='<option value=\"\">Whole day</option>';for(var i=0;i<1;i++){var p=P[i]||{};o+='<option value=\"'+i+'\"'+(String(S.per)===String(i)?' selected':'')+'>Period '+(i+1)+(p.sub?' \u00b7 '+esc(p.sub):'')+(p.s?' \u00b7 '+esc(p.s)+'-'+esc(p.e||''):'')+'</option>'}return o}
 function pcards(admin){var d=new Date(),wd=S.pday,dt=dateFor(wd),td=dt===lDate(),hl=holOn(dt),hm=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2),r=[];
  var lab=new Date(dt+'T00:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
  DB.classes.forEach(function(c){dayP(c,wd).forEach(function(p,i){if(p&&(admin?(p.sub||p.t):p.t===ME.id))r.push({c:c,i:i,p:p})})});
@@ -534,130 +559,123 @@ if(ST.name==='Markazul Hidaya Pottamudi'){ST.name='Markazul Hidaya Kottampadi';s
 if(!ST.v3){ST.theme='soft';ST.v3=1;save()}applyAll();route();
 })();
 
-</script>
-<script>
-/* Landing page animation: Islamic geometry, floating light dust, parallax, scroll reveal */
-(function () {
-  'use strict';
-  var home = document.getElementById('home');
-  if (!home) return;
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches;
-  var wrap = home.querySelector('.wrap');
-  var bg = document.getElementById('bgHome');
 
-  /* 1. Layers: aurora glow, two counter-rotating eight-pointed stars, crescent and twinkles */
-  var star =
-    '<circle cx="200" cy="200" r="190"/><circle cx="200" cy="200" r="150"/>' +
-    '<rect x="70" y="70" width="260" height="260"/>' +
-    '<rect x="70" y="70" width="260" height="260" transform="rotate(45 200 200)"/>' +
-    '<rect x="120" y="120" width="160" height="160"/>' +
-    '<rect x="120" y="120" width="160" height="160" transform="rotate(45 200 200)"/>' +
-    '<circle cx="200" cy="200" r="60"/>';
-  var spark = '<path d="M10 0L12 8L20 10L12 12L10 20L8 12L0 10L8 8z"/>';
-  var tw = [[14, 12, 0], [30, 30, 1.1], [68, 16, .5], [84, 38, 1.7], [48, 8, 2.2]]
-    .map(function (t) {
-      return '<svg class="twk" style="left:' + t[0] + '%;top:' + t[1] + '%;animation-delay:' + t[2] + 's" viewBox="0 0 20 20">' + spark + '</svg>';
-    }).join('');
-  var pat = document.createElement('div');
-  pat.className = 'pat';
-  pat.setAttribute('aria-hidden', 'true');
-  pat.innerHTML =
-    '<div class="aurora"></div>' +
-    '<svg class="p1" viewBox="0 0 400 400">' + star + '</svg>' +
-    '<svg class="p2" viewBox="0 0 400 400">' + star + '</svg>' +
-    '<svg class="moon" viewBox="0 0 100 100"><path d="M62 8A44 44 0 1 0 62 92A36 36 0 1 1 62 8z"/></svg>' + tw;
-  home.insertBefore(pat, wrap);
+(function(){
+var CDN='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+function norm(x){return String(x==null?'':x).toLowerCase().replace(/[^a-z0-9]/g,'')}
+function parseCSV(t){var rows=[],r=[],c='',q=false,i;t=t.replace(/^\uFEFF/,'');for(i=0;i<t.length;i++){var ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===','||ch===';'||ch==='\t'){r.push(c);c=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;r.push(c);c='';rows.push(r);r=[]}else c+=ch}
+ if(c!==''||r.length){r.push(c);rows.push(r)}return rows.filter(function(x){return x.some(function(y){return String(y).trim()!==''})})}
+function loadXLSX(cb){if(window.XLSX)return cb(null);var s=document.createElement('script');s.src=CDN;s.onload=function(){cb(null)};s.onerror=function(){cb('Could not load the Excel reader. Check the internet, or save the file as CSV and upload that.')};document.head.appendChild(s)}
+function readFile(file,cb){var n=file.name.toLowerCase();
+ if(/\.csv$|\.txt$/.test(n)){var r=new FileReader();r.onload=function(){cb(null,parseCSV(String(r.result)))};r.onerror=function(){cb('Could not read the file.')};r.readAsText(file)}
+ else if(/\.xlsx$|\.xls$/.test(n)){loadXLSX(function(err){if(err)return cb(err);var r=new FileReader();r.onload=function(){try{var wb=XLSX.read(r.result,{type:'array'});var ws=wb.Sheets[wb.SheetNames[0]];cb(null,XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false}).filter(function(x){return x.some(function(y){return String(y).trim()!==''})}))}catch(e){cb('Could not read this Excel file.')}};r.onerror=function(){cb('Could not read the file.')};r.readAsArrayBuffer(file)})}
+ else cb('Please choose a .xlsx, .xls or .csv file.')}
+function importRows(rows,month){
+ if(rows.length<2)return 'The file has no data rows.';
+ var h=rows[0].map(norm),ia=-1,inm=-1,im=-1;
+ h.forEach(function(x,i){if(ia<0&&x.indexOf('adm')>=0)ia=i;if(inm<0&&x.indexOf('name')>=0)inm=i;if(im<0&&(x.indexOf('mark')>=0||x.indexOf('score')>=0||x.indexOf('total')>=0))im=i});
+ if(im<0)return 'Marks column not found. The first row must have a column named Marks.';
+ if(ia<0&&inm<0)return 'Adm. no or Name column not found in the first row.';
+ var saved=0,blank=0,bad=[],miss=[];
+ rows.slice(1).forEach(function(r,k){
+  var raw=String(r[im]==null?'':r[im]).trim();if(raw===''){blank++;return}
+  var st=null,a=ia>=0?String(r[ia]==null?'':r[ia]).trim().toLowerCase():'',nm=inm>=0?String(r[inm]==null?'':r[inm]).trim().toLowerCase():'';
+  if(a)st=DB.students.find(function(x){return String(x.adm||'').trim().toLowerCase()===a});
+  if(!st&&nm)st=DB.students.find(function(x){return String(x.name||'').trim().toLowerCase()===nm});
+  var label=(ia>=0&&r[ia]?r[ia]:'')+(inm>=0&&r[inm]?' '+r[inm]:'');label=String(label).trim()||('row '+(k+2));
+  if(!st){miss.push(label);return}
+  var v=parseFloat(raw.replace(',','.'));
+  if(isNaN(v)||v<0||v>100){bad.push(label+' ('+raw+')');return}
+  DB.marks=DB.marks.filter(function(x){return !(x.sid===st.id&&x.m===month)});DB.marks.push({sid:st.id,m:month,v:v});saved++});
+ if(saved){S.month=month;save()}
+ var t=saved+' marks saved for '+month+'.';
+ if(blank)t+=' '+blank+' blank rows skipped.';
+ if(miss.length)t+=' Student not found: '+miss.slice(0,15).join(', ')+(miss.length>15?' and '+(miss.length-15)+' more':'')+'.';
+ if(bad.length)t+=' Marks must be 0 to 100: '+bad.slice(0,15).join(', ')+'.';
+ return t}
+var oR=V.Rankings;
+V.Rankings=function(){var h=oR(),k=h.indexOf('<h3>Monthly ranking');if(k<0)return h;
+ var ui='<h3>Upload mark list</h3><p class="mut">Upload an Excel (.xlsx) or CSV file. First row: Adm. no, Name, Marks (Adm. no or Name is enough). Choose the month, then upload.</p>'
+ +'<div class="fm"><input type="month" id="mkm" value="'+S.month+'"><input type="file" id="mkf" accept=".csv,.xlsx,.xls"><button class="b" type="button" data-mku="imp">Upload marks</button><button class="out" type="button" style="margin:0;flex:0 0 auto" data-mku="tpl">Download template</button></div>'
+ +(S.mkmsg?'<p id="mkr" class="mut" style="margin:8px 0 16px">'+esc(S.mkmsg)+'</p>':'');
+ return h.slice(0,k)+ui+h.slice(k)};
+document.addEventListener('click',function(e){var b=e.target.closest('[data-mku]');if(!b)return;e.stopImmediatePropagation();var a=b.dataset.mku;
+ if(a==='tpl'){var L=['Adm. no,Name,Class,Marks'];DB.students.forEach(function(s){L.push([s.adm||'',s.name||'',s.cls||'',''].map(function(x){x=String(x);return /[",\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x}).join(','))});
+  var bl=new Blob(['\uFEFF'+L.join('\r\n')],{type:'text/csv;charset=utf-8'}),u=URL.createObjectURL(bl),l=document.createElement('a');l.href=u;l.download='mark-list-template.csv';document.body.appendChild(l);l.click();setTimeout(function(){URL.revokeObjectURL(u);l.remove()},500);return}
+ if(a==='imp'){var f=document.getElementById('mkf'),m=(document.getElementById('mkm')||{}).value||S.month;
+  if(!f||!f.files[0]){toast('Choose a file first');return}
+  if(!m){toast('Choose the month');return}
+  readFile(f.files[0],function(err,rows){S.mkmsg=err?err:importRows(rows,m);render()})}
+},true);
+})();
 
-  /* 2. Floating light dust (canvas) */
-  var cv = document.createElement('canvas');
-  cv.id = 'dust';
-  cv.setAttribute('aria-hidden', 'true');
-  home.insertBefore(cv, wrap);
-  var ctx = cv.getContext('2d'), W = 0, H = 0, dots = [];
-  function size() {
-    W = cv.width = home.clientWidth;
-    H = cv.height = window.innerHeight;
-    var n = Math.min(70, Math.round(W / 16));
-    dots = [];
-    for (var i = 0; i < n; i++) {
-      dots.push({
-        x: Math.random() * W, y: Math.random() * H,
-        r: .6 + Math.random() * 1.8, v: .12 + Math.random() * .45,
-        d: (Math.random() - .5) * .25, p: Math.random() * 6.28,
-        c: Math.random() < .7 ? '231,196,106' : '60,220,160'
-      });
-    }
-  }
-  function draw(t) {
-    ctx.clearRect(0, 0, W, H);
-    for (var i = 0; i < dots.length; i++) {
-      var d = dots[i];
-      d.y -= d.v; d.x += d.d + Math.sin(t / 1800 + d.p) * .15;
-      if (d.y < -8) { d.y = H + 8; d.x = Math.random() * W; }
-      var a = .25 + .5 * Math.abs(Math.sin(t / 1400 + d.p));
-      ctx.beginPath();
-      ctx.fillStyle = 'rgba(' + d.c + ',' + a.toFixed(2) + ')';
-      ctx.shadowColor = 'rgba(' + d.c + ',.9)';
-      ctx.shadowBlur = 8;
-      ctx.arc(d.x, d.y, d.r, 0, 6.283);
-      ctx.fill();
-    }
-  }
-  function loop(t) {
-    if (!home.hidden && !document.hidden) draw(t);
-    requestAnimationFrame(loop);
-  }
-  if (!reduce) {
-    size();
-    window.addEventListener('resize', size);
-    requestAnimationFrame(loop);
-  }
 
-  /* 3. Soft parallax with the pointer */
-  if (!reduce && window.matchMedia('(hover:hover)').matches) {
-    var raf = 0, px = 0, py = 0;
-    home.addEventListener('pointermove', function (e) {
-      px = e.clientX / window.innerWidth - .5;
-      py = e.clientY / window.innerHeight - .5;
-      if (raf) return;
-      raf = requestAnimationFrame(function () {
-        raf = 0;
-        if (bg) bg.style.translate = (px * -22) + 'px ' + (py * -14) + 'px';
-        pat.style.translate = (px * 14) + 'px ' + (py * 10) + 'px';
-      });
-    });
+/* ===== Shared Marks page =====
+   Admin/teachers can record and manage marks. All signed-in roles can view the marks list.
+   Storage currently follows the site's demo-mode localStorage setup. */
+(function addSharedMarksPage(){
+ DB.examMarks=DB.examMarks||[];
+ S.markClass=S.markClass||'';
+ S.markEdit=S.markEdit||'';
+ TABS.admin=TABS.admin||[];
+ TABS.teacher=TABS.teacher||[];
+ TABS.student=TABS.student||[];
+ [TABS.admin,TABS.teacher,TABS.student].forEach(function(a){if(a.indexOf('Marks')<0)a.push('Marks')});
+ function markStudent(id){return DB.students.find(function(s){return s.id===id})||null}
+ function markPage(){
+  var canEdit=ME.role==='admin'||ME.role==='teacher';
+  var edit=S.markEdit?DB.examMarks.find(function(x){return x.id===S.markEdit}):null;
+  if(edit&&!canEdit){S.markEdit='';edit=null}
+  var students=DB.students.filter(function(s){return s.status!=='Archived'}).slice().sort(function(a,b){return String(a.name).localeCompare(String(b.name))});
+  var studentOpts=students.map(function(s){return [s.id,s.name+' ('+s.cls+')']});
+  var form='';
+  if(canEdit){
+   form='<h3>'+(edit?'Edit marks':'Add student marks')+'</h3>'+
+    (students.length?'<form class="fm" data-f="exammark">'+
+     '<div style="flex:1 1 190px"><small class="mut">Student</small><select name="sid" required>'+opt(studentOpts,edit?edit.sid:'')+'</select></div>'+
+     '<div style="flex:1 1 150px"><small class="mut">Subject</small><input name="subject" required placeholder="e.g. English" value="'+esc(edit?edit.subject:'')+'"></div>'+
+     '<div style="flex:1 1 150px"><small class="mut">Exam name</small><input name="exam" required placeholder="e.g. Monthly Test" value="'+esc(edit?edit.exam:'')+'"></div>'+
+     '<div style="flex:1 1 145px"><small class="mut">Exam date</small><input name="date" type="date" required value="'+esc(edit?edit.date:new Date().toISOString().slice(0,10))+'"></div>'+
+     '<div style="flex:1 1 125px"><small class="mut">Marks obtained</small><input name="obtained" type="number" min="0" step="0.01" required placeholder="Obtained" value="'+esc(edit?edit.obtained:'')+'"></div>'+
+     '<div style="flex:1 1 125px"><small class="mut">Maximum marks</small><input name="maximum" type="number" min="0.01" step="0.01" required value="'+esc(edit?edit.maximum:100)+'"></div>'+
+     '<button class="b" style="align-self:end">'+(edit?'Update marks':'Save marks')+'</button>'+
+     (edit?'<button type="button" class="out" style="margin:0;align-self:end" data-a="cancelexam">Cancel</button>':'')+
+     '</form>':'<p class="mut">Register students first to add marks.</p>');
   }
-
-  /* 4. Scroll cue */
-  var cue = document.createElement('button');
-  cue.className = 'scrollhint';
-  cue.setAttribute('aria-label', 'Scroll to About');
-  cue.innerHTML = '<span></span>';
-  cue.addEventListener('click', function () {
-    var t = home.querySelector('.abt');
-    if (t) t.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  var filtered=DB.examMarks.filter(function(x){var st=markStudent(x.sid);return !S.markClass||(st&&st.cls===S.markClass)}).slice().sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''))});
+  var rows=filtered.map(function(x){var st=markStudent(x.sid),pct=x.maximum>0?(Number(x.obtained)/Number(x.maximum))*100:0;
+   return '<tr><td>'+esc(st?st.name:'(removed student)')+'</td><td>'+esc(st?st.cls:'-')+'</td><td>'+esc(x.subject)+'</td><td>'+esc(x.exam)+'</td><td>'+esc(x.obtained)+' / '+esc(x.maximum)+'</td><td>'+pct.toFixed(1)+'%</td><td>'+esc(x.date)+'</td>'+(canEdit?'<td><button class="b" data-a="editexam" data-id="'+esc(x.id)+'">Edit</button> <button class="x" data-a="deleteexam" data-id="'+esc(x.id)+'">Delete</button></td>':'')+'</tr>';
   });
-  home.appendChild(cue);
-  window.addEventListener('scroll', function () {
-    cue.style.opacity = window.scrollY > 80 ? '0' : '';
-  }, { passive: true });
-
-  /* 5. About cards reveal one after another */
-  var items = home.querySelectorAll('.abt, .abc .glass');
-  if ('IntersectionObserver' in window && !reduce) {
-    var io = new IntersectionObserver(function (es) {
-      es.forEach(function (e) {
-        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
-      });
-    }, { threshold: .15 });
-    items.forEach(function (el, i) {
-      el.classList.add('reveal');
-      if (el.classList.contains('glass')) el.style.transitionDelay = ((i - 1) % 2) * .14 + 's';
-      io.observe(el);
-    });
-  }
+  var heads=['Student','Class','Subject','Exam','Marks','Percentage','Date'];if(canEdit)heads.push('Action');
+  return '<h2 class="t">Student Marks</h2><p class="mut">Marks are visible to all signed-in users. Only Admin and Teachers can add, edit or delete marks.</p>'+form+
+   '<h3>All student marks</h3><div class="fm"><select data-sel="markClass"><option value="">All classes</option>'+cOpt(S.markClass)+'</select></div>'+tbl(heads,rows);
+ }
+ V.Marks=markPage;
+ document.addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(!b)return;var a=b.dataset.a,id=b.dataset.id;
+  if(a==='editexam'){e.stopImmediatePropagation();S.markEdit=id;S.tab='Marks';render()}
+  else if(a==='cancelexam'){e.stopImmediatePropagation();S.markEdit='';render()}
+  else if(a==='deleteexam'){e.stopImmediatePropagation();if(!confirm('Delete this marks entry?'))return;DB.examMarks=DB.examMarks.filter(function(x){return x.id!==id});save();render();toast('Marks deleted')}
+ },true);
+ document.addEventListener('submit',function(e){var f=e.target;if(f.dataset.f!=='exammark')return;e.preventDefault();e.stopImmediatePropagation();
+  if(ME.role!=='admin'&&ME.role!=='teacher'){toast('You do not have permission to add marks');return}
+  var d={};new FormData(f).forEach(function(v,n){d[n]=String(v).trim()});
+  var obtained=Number(d.obtained),maximum=Number(d.maximum);
+  if(!markStudent(d.sid)){toast('Choose a student');return}
+  if(!d.subject||!d.exam||!d.date||!isFinite(obtained)||!isFinite(maximum)||maximum<=0||obtained<0||obtained>maximum){toast('Check the subject, exam and marks values');return}
+  var entry={sid:d.sid,subject:d.subject,exam:d.exam,date:d.date,obtained:obtained,maximum:maximum,by:ME.name};
+  if(S.markEdit){var ix=DB.examMarks.findIndex(function(x){return x.id===S.markEdit});if(ix>=0)DB.examMarks[ix]=Object.assign({},DB.examMarks[ix],entry);else DB.examMarks.push(Object.assign({id:uid()},entry));S.markEdit='';toast('Marks updated')}
+  else{entry.id=uid();DB.examMarks.push(entry);toast('Marks saved')}
+  save();render();
+ },true);
+ if(ME&&location.hash==='#app')render();
 })();
 
 </script>
+<style>
+/* Plain landing page: no animation */
+.hero .bg,.hero .intro,.hero .btn.p,.hero .btn.p::after{animation:none!important}
+.hero h1.intro{-webkit-text-fill-color:#fff;color:#fff;background:none}
+.reveal{opacity:1;transform:none}
+</style>
 </body>
 </html>
