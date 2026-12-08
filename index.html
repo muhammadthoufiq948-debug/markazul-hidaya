@@ -194,7 +194,7 @@ td input,td select{padding:8px 10px;min-width:90px}
 <main id="app" class="adm" hidden>
   <aside class="nav" id="nav"><div class="brand">Markazul Hidaya</div><div id="tabs" style="display:flex;flex-direction:column;gap:4px"></div><button class="out" data-a="logout">Logout</button></aside>
   <section class="amain">
-    <div class="ahead"><button class="dots" data-a="menu" aria-label="Menu">⋮</button><span id="who"></span></div>
+    <div class="ahead"><button class="dots" id="menu-toggle" data-a="menu" aria-label="Open menu" aria-controls="nav" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><div class="app-brand" id="app-brand" aria-label="Institution logo and name"></div><span id="who"></span></div>
     <div class="demo">Demo mode: all data is saved only in this browser, and the admin login is temporary. Connect Supabase before real use.</div>
     <div id="content"></div>
   </section>
@@ -261,9 +261,9 @@ window.addEventListener('hashchange',route);route();
 document.addEventListener('click',function(e){var b=e.target.closest('[data-go],[data-a]');if(!b)return;
  if(b.dataset.go){location.hash=b.dataset.go==='login'?'#login':'#home';return}
  var a=b.dataset.a,id=b.dataset.id;
- if(a==='tab'){S.tab=id;$('nav').classList.remove('open');render()}
- else if(a==='menu')$('nav').classList.toggle('open');
- else if(a==='logout'){ME=null;try{sessionStorage.removeItem('me')}catch(x){}$('nav').classList.remove('open');location.hash='#login'}
+ if(a==='tab'){S.tab=id;$('app').classList.remove('menu-open');$('nav').classList.remove('open');var mt=$('menu-toggle');if(mt)mt.setAttribute('aria-expanded','false');render()}
+ else if(a==='menu'){var op=$('app').classList.toggle('menu-open');$('nav').classList.toggle('open',op);b.setAttribute('aria-expanded',String(op));b.setAttribute('aria-label',op?'Close menu':'Open menu')}
+ else if(a==='logout'){ME=null;try{sessionStorage.removeItem('me')}catch(x){}$('app').classList.remove('menu-open');$('nav').classList.remove('open');var mt=$('menu-toggle');if(mt){mt.setAttribute('aria-expanded','false');mt.setAttribute('aria-label','Open menu')}location.hash='#login'}
  else if(a==='tog'){S.tmp.m[id]=S.tmp.m[id]==='A'?'P':'A';render()}
  else if(a==='saveatt'){var m={};DB.students.forEach(function(s){if(s.cls===S.cls)m[s.id]=S.tmp.m[s.id]==='A'?'A':'P'});DB.att[S.tmp.k]=m;save();toast('Attendance saved')}
  else if(a==='delstu'&&confirm('Remove this student?')){DB.students=DB.students.filter(function(s){return s.id!==id});save();render()}
@@ -1007,6 +1007,50 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-mku]
  },true);
 
  if(ME&&location.hash==='#app')render();
+})();
+</script>
+
+
+<style>
+/* App navigation stays hidden until the hamburger is clicked. */
+#app.adm{display:block!important;min-height:100vh}
+#app .amain{min-height:100vh;padding:18px 24px 28px;position:relative}
+#app .ahead{display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:48px}
+#app .dots{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 44px;width:44px;height:44px;padding:0;border-radius:11px;background:var(--card);border:1px solid var(--line);color:var(--text);cursor:pointer}
+#app .dots svg{display:block}
+#app .app-brand{display:flex;align-items:center;min-width:0;font-family:var(--serif);font-size:1.16rem;font-weight:700;color:var(--text);gap:8px}
+#app .app-brand img{height:34px;width:auto;max-width:44px;object-fit:contain;vertical-align:middle}
+#app #who{margin-left:auto;text-align:right}
+#app #nav.nav{display:flex!important;flex-direction:column;position:fixed!important;left:0!important;top:0!important;bottom:0!important;width:min(310px,86vw)!important;max-width:310px;overflow-y:auto;z-index:60;padding:24px 16px calc(24px + env(safe-area-inset-bottom,0px));background:var(--navy);box-shadow:12px 0 40px rgba(0,0,0,.28);transform:translateX(-110%);visibility:hidden;opacity:0;transition:transform .22s ease,visibility .22s ease,opacity .22s ease}
+#app #nav.nav.open{display:flex!important;transform:translateX(0);visibility:visible;opacity:1}
+#app.menu-open{position:relative}
+#app.menu-open:before{content:"";position:fixed;inset:0;background:rgba(0,0,0,.46);z-index:50}
+#app.menu-open .amain{z-index:1}
+@media(max-width:820px){
+ #app .amain{padding:12px 14px 24px}
+ #app #nav.nav{width:min(310px,86vw)!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #app #nav.nav{transition:none}
+}
+</style>
+
+
+<script>
+(function(){
+ var app=document.getElementById('app'),nav=document.getElementById('nav'),toggle=document.getElementById('menu-toggle');
+ if(!app||!nav||!toggle)return;
+ var brand=nav.querySelector('.brand'),topBrand=document.getElementById('app-brand');
+ if(brand&&topBrand)topBrand.innerHTML=brand.innerHTML;
+ function closeMenu(){
+  app.classList.remove('menu-open');nav.classList.remove('open');
+  toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Open menu');
+ }
+ document.addEventListener('click',function(e){
+  if(!app.classList.contains('menu-open'))return;
+  if(e.target.closest('#nav')||e.target.closest('#menu-toggle'))return;
+  closeMenu();
+ },true);
 })();
 </script>
 
