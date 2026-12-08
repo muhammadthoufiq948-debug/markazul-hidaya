@@ -226,14 +226,14 @@ function sum(sid,type){return DB.fin.filter(function(f){return f.sid===sid&&f.ty
 function mlist(m){return DB.marks.filter(function(x){return x.m===m}).sort(function(a,b){return b.v-a.v})}
 function ylist(y){var o={};DB.marks.forEach(function(x){if(x.m.slice(0,4)===y)(o[x.sid]=o[x.sid]||[]).push(x.v)});return Object.keys(o).map(function(k){var a=o[k];return{sid:k,v:a.reduce(function(p,c){return p+c},0)/a.length}}).sort(function(a,b){return b.v-a.v})}
 function rk(l){return l.map(function(x,i){return '<tr'+(i===0?' class="top"':'')+'><td>'+(i+1)+'</td><td>'+esc(nm(x.sid))+'</td><td>'+(Math.round(x.v*10)/10)+'</td></tr>'})}
-function ptable(cls){var P=DB.periods[cls]||[],r=[];for(var i=0;i<1;i++){var p=P[i]||{};r.push('<tr><td>Period '+(i+1)+'</td><td>'+esc(p.sub||'-')+'</td><td>'+esc(tn(p.t))+'</td><td>'+esc(p.s||'')+' - '+esc(p.e||'')+'</td></tr>')}return tbl(['Period','Subject','Ustad','Time'],r)}
+function ptable(cls){var P=DB.periods[cls]||[],r=[];for(var i=0;i<1;i++){var p=P[i]||{};r.push('<tr><td>Period '+(i+1)+'</td><td>'+esc(p.sub||'-')+'</td><td>'+esc(tn(p.t))+'</td><td>'+esc(p.s||'')+' - '+esc(p.e||'')+'</td></tr>')}return tbl(['Period','Subject','Teacher','Time'],r)}
 
-var TABS={admin:['Students','Ustadhs','Classes','Attendance','Finance','Rankings'],teacher:['Attendance','My timetable'],student:['My dashboard']};
+var TABS={admin:['Students','Teachers','Classes','Attendance','Finance','Rankings'],teacher:['Attendance','My timetable'],student:['My dashboard']};
 var V={
 Students:function(){return '<h2 class="t">Students</h2><form class="fm" data-f="stu"><input name="name" placeholder="Student name" required><input name="adm" placeholder="Admission no."><input name="phone" placeholder="Phone (login ID)" required><select name="cls">'+cOpt()+'</select><input name="pw" placeholder="Password" required><button class="b">Register student</button></form>'+tbl(['Name','Adm. no.','Phone','Class',''],DB.students.map(function(s){return '<tr><td>'+esc(s.name)+'</td><td>'+esc(s.adm)+'</td><td>'+esc(s.phone)+'</td><td>'+esc(s.cls)+'</td><td><button class="x" data-a="delstu" data-id="'+s.id+'">Remove</button></td></tr>'}))},
-Teachers:function(){return '<h2 class="t">Ustadhs</h2><form class="fm" data-f="tea"><input name="name" placeholder="Ustadh name" required><input name="email" type="email" placeholder="Email (login ID)" required><input name="pw" placeholder="Password" required><button class="b">Register Ustadh</button></form>'+tbl(['Name','Email',''],DB.teachers.map(function(t){return '<tr><td>'+esc(t.name)+'</td><td>'+esc(t.email)+'</td><td><button class="x" data-a="deltea" data-id="'+t.id+'">Remove</button></td></tr>'}))},
-Classes:function(){if(!S.cls)S.cls=DB.classes[0];var P=DB.periods[S.cls]||[],r='';for(var i=0;i<1;i++){var p=P[i]||{};r+='<tr><td>Period '+(i+1)+'</td><td><input data-p="sub" data-i="'+i+'" value="'+esc(p.sub||'')+'" placeholder="Subject"></td><td><select data-p="t" data-i="'+i+'"><option value="">Ustad</option>'+opt(DB.teachers.map(function(t){return [t.id,t.name]}),p.t)+'</select></td><td><input type="time" data-p="s" data-i="'+i+'" value="'+(p.s||'')+'"></td><td><input type="time" data-p="e" data-i="'+i+'" value="'+(p.e||'')+'"></td></tr>'}
- return '<h2 class="t">Classes and timetable</h2><div class="fm"><select data-sel="cls">'+cOpt(S.cls)+'</select></div><div class="tw"><table><tr><th>Period</th><th>Subject</th><th>Ustad</th><th>Start</th><th>End</th></tr>'+r+'</table></div><button class="b" data-a="savep">Save timetable</button>'},
+Teachers:function(){return '<h2 class="t">Teachers</h2><form class="fm" data-f="tea"><input name="name" placeholder="Teacher name" required><input name="email" type="email" placeholder="Email (login ID)" required><input name="pw" placeholder="Password" required><button class="b">Register Teacher</button></form>'+tbl(['Name','Email',''],DB.teachers.map(function(t){return '<tr><td>'+esc(t.name)+'</td><td>'+esc(t.email)+'</td><td><button class="x" data-a="deltea" data-id="'+t.id+'">Remove</button></td></tr>'}))},
+Classes:function(){if(!S.cls)S.cls=DB.classes[0];var P=DB.periods[S.cls]||[],r='';for(var i=0;i<1;i++){var p=P[i]||{};r+='<tr><td>Period '+(i+1)+'</td><td><input data-p="sub" data-i="'+i+'" value="'+esc(p.sub||'')+'" placeholder="Subject"></td><td><select data-p="t" data-i="'+i+'"><option value="">Teacher</option>'+opt(DB.teachers.map(function(t){return [t.id,t.name]}),p.t)+'</select></td><td><input type="time" data-p="s" data-i="'+i+'" value="'+(p.s||'')+'"></td><td><input type="time" data-p="e" data-i="'+i+'" value="'+(p.e||'')+'"></td></tr>'}
+ return '<h2 class="t">Classes and timetable</h2><div class="fm"><select data-sel="cls">'+cOpt(S.cls)+'</select></div><div class="tw"><table><tr><th>Period</th><th>Subject</th><th>Teacher</th><th>Start</th><th>End</th></tr>'+r+'</table></div><button class="b" data-a="savep">Save timetable</button>'},
 Attendance:function(){if(!S.cls)S.cls=DB.classes[0];var k=S.cls+'|'+S.date;if(!S.tmp||S.tmp.k!==k){var o={},sv=DB.att[k]||{};for(var x in sv)o[x]=sv[x];S.tmp={k:k,m:o}}
  var st=DB.students.filter(function(s){return s.cls===S.cls});
  var c=st.map(function(s){var a=S.tmp.m[s.id]==='A';return '<button class="sc'+(a?' ab':'')+'" data-a="tog" data-id="'+s.id+'"><span class="av">'+esc(s.name.charAt(0))+'</span><b>'+esc(s.name)+'</b><small>'+(a?'Absent':'Present')+'</small></button>'}).join('');
@@ -273,7 +273,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-go],
 document.addEventListener('change',function(e){var k=e.target.dataset.sel;if(!k)return;S[k]=e.target.value;if(k==='cls'||k==='date')S.tmp=null;render()});
 document.addEventListener('submit',function(e){var f=e.target,k=f.dataset.f;if(!k)return;e.preventDefault();var d={};new FormData(f).forEach(function(v,n){d[n]=String(v).trim()});
  if(k==='stu'){if(DB.students.some(function(s){return s.phone===d.phone})){toast('This phone number is already registered');return}DB.students.push({id:uid(),name:d.name,adm:d.adm,phone:d.phone,cls:d.cls,pw:d.pw});toast('Student registered')}
- else if(k==='tea'){if(DB.teachers.some(function(t){return t.email.toLowerCase()===d.email.toLowerCase()})){toast('This email is already registered');return}DB.teachers.push({id:uid(),name:d.name,email:d.email,pw:d.pw});toast('Ustadh registered')}
+ else if(k==='tea'){if(DB.teachers.some(function(t){return t.email.toLowerCase()===d.email.toLowerCase()})){toast('This email is already registered');return}DB.teachers.push({id:uid(),name:d.name,email:d.email,pw:d.pw});toast('Teacher registered')}
  else if(k==='cls'){if(DB.classes.indexOf(d.n)>=0){toast('Class already exists');return}DB.classes.push(d.n);S.cls=d.n;toast('Class added')}
  else if(k==='fin'){var a=parseFloat(d.amt);if(!(a>0)){toast('Enter a valid amount');return}DB.fin.push({id:uid(),date:new Date().toISOString().slice(0,10),sid:d.sid,type:d.type,amt:a,desc:d.desc,by:ME.name});toast('Transaction added')}
  else if(k==='mk'){var v=parseFloat(d.v);DB.marks=DB.marks.filter(function(x){return !(x.sid===d.sid&&x.m===d.m)});DB.marks.push({sid:d.sid,m:d.m,v:v});S.month=d.m;toast('Marks saved')}
@@ -302,7 +302,7 @@ function img(file,max,q,cb){var r=new FileReader();r.onload=function(){var i=new
 function applySet(){document.title=ST.name;document.querySelector('h1.intro').textContent=ST.name;document.querySelector('.side h2').textContent=ST.name;document.querySelector('.brand').textContent=ST.name;
  if(ST.bg){var h='<img alt="" src="'+ST.bg+'" style="width:100%;height:100%;object-fit:cover;display:block">';$('bgHome').innerHTML=h;$('bgSide').innerHTML=h}
  var v=document.querySelectorAll('.cards .glass p');}
-TABS.admin=['Dashboard','Students','Ustadhs','Classes','Attendance','Fees','Rankings','Notices','Leave','Settings'];
+TABS.admin=['Dashboard','Students','Teachers','Classes','Attendance','Fees','Rankings','Notices','Leave','Settings'];
 TABS.teacher=['Dashboard','Students','Attendance','My timetable','Notices','Leave'];
 TABS.student=['My dashboard','Notices','Leave'];
 
@@ -314,7 +314,7 @@ V.Dashboard=function(){
  var tc=DB.classes.filter(function(c){return (DB.periods[c]||[]).some(function(p){return p&&p.sub})}).length;
  var pend=DB.leaves.filter(function(l){return l.st==='Pending'}).length;
  var c=function(b,s){return '<div class="stat"><b>'+b+'</b><small>'+s+'</small></div>'};
- return '<h2 class="t">Dashboard</h2><div class="stats">'+c(DB.students.filter(function(s){return s.status!=='Archived'}).length,'Total students')+c(DB.teachers.length,'Total Ustadhs')+c(DB.classes.length,'Total classes')+c(DB.batches.length,'Batches')+c(P,'Present today')+c(A,'Absent today')+c(tc,'Classes with timetable')+c(pend,'Pending leave requests')+'</div><div class="stats">'+c(money(tp),'Money received')+c(money(tdue),'Fees charged')+c(money(tdue-tp),'Amount to receive')+'</div><div class="fm"><button class="b" data-a="tab" data-id="Students">Register student</button><button class="b" data-a="tab" data-id="Attendance">Mark attendance</button><button class="b" data-a="tab" data-id="Fees">Record fee payment</button><button class="b" data-a="tab" data-id="Notices">Publish notice</button></div><h3>Today’s attendance by class</h3><div class="stat">'+(bars||'<small>No classes yet.</small>')+'</div>'+V.Notices(1)};
+ return '<h2 class="t">Dashboard</h2><div class="stats">'+c(DB.students.filter(function(s){return s.status!=='Archived'}).length,'Total students')+c(DB.teachers.length,'Total Teachers')+c(DB.classes.length,'Total classes')+c(DB.batches.length,'Batches')+c(P,'Present today')+c(A,'Absent today')+c(tc,'Classes with timetable')+c(pend,'Pending leave requests')+'</div><div class="stats">'+c(money(tp),'Money received')+c(money(tdue),'Fees charged')+c(money(tdue-tp),'Amount to receive')+'</div><div class="fm"><button class="b" data-a="tab" data-id="Students">Register student</button><button class="b" data-a="tab" data-id="Attendance">Mark attendance</button><button class="b" data-a="tab" data-id="Fees">Record fee payment</button><button class="b" data-a="tab" data-id="Notices">Publish notice</button></div><h3>Today’s attendance by class</h3><div class="stat">'+(bars||'<small>No classes yet.</small>')+'</div>'+V.Notices(1)};
 
 V.Notices=function(c){var adm=ME.role==='admin'&&!c;return (c?'<h3>Notices</h3>':'<h2 class="t">Notice board</h2>')+(adm?'<form class="fm" data-f="not"><input name="t" placeholder="Title" required><input name="b" placeholder="Details" required style="flex:3 1 260px"><button class="b">Publish</button></form>':'')+(DB.notices.length?DB.notices.slice().reverse().map(function(n){return '<div class="stat" style="margin-bottom:10px"><b style="font-size:1.25rem">'+esc(n.t)+'</b><small>Published '+n.date+'</small><p>'+esc(n.b)+'</p>'+(adm?'<button class="x" data-a="delnot" data-id="'+n.id+'">Delete</button>':'')+'</div>'}).join(''):'<p class="mut">No notices yet.</p>')};
 
@@ -411,7 +411,7 @@ var or2=render;render=function(){or2();
 document.addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(!b)return;var a=b.dataset.a,id=b.dataset.id;
  if(a==='viewatt'){e.stopImmediatePropagation();S.view=id;S.tab='Students';render()}
  else if(a==='tog'){e.stopImmediatePropagation();S.tmp.m[id]=S.tmp.m[id]==='A'?'P':'A';render()}
- else if(a==='saveatt'){e.stopImmediatePropagation();if(holOn(S.date)){toast('This day is a holiday');return}if(ME.role==='teacher'&&!canMark()){toast('Only the assigned ustad can take attendance for this period');return}var m={};DB.students.forEach(function(s){if(s.cls===S.cls&&s.status!=='Archived'){var v=S.tmp.m[s.id];m[s.id]=v==='A'||v==='L'?v:'P'}});DB.att[S.tmp.k]=m;save();toast('Attendance saved')}
+ else if(a==='saveatt'){e.stopImmediatePropagation();if(holOn(S.date)){toast('This day is a holiday');return}if(ME.role==='teacher'&&!canMark()){toast('Only the assigned teacher can take attendance for this period');return}var m={};DB.students.forEach(function(s){if(s.cls===S.cls&&s.status!=='Archived'){var v=S.tmp.m[s.id];m[s.id]=v==='A'||v==='L'?v:'P'}});DB.att[S.tmp.k]=m;save();toast('Attendance saved')}
  else if(a==='delcls'){e.stopImmediatePropagation();if(DB.students.some(function(s){return s.cls===id})){toast('Move or remove the students of this class first');return}if(DB.classes.length<2){toast('Keep at least one class');return}if(!confirm('Remove class '+id+'?'))return;DB.classes=DB.classes.filter(function(c){return c!==id});delete DB.periods[id];S.cls='';S.tmp=null;save();render()}
  else if(a==='delbat'){e.stopImmediatePropagation();if(DB.students.some(function(s){return s.batch===id})){toast('Move or remove the students of this batch first');return}DB.batches=DB.batches.filter(function(c){return c!==id});save();render()}
  else if(a==='resetimg'){e.stopImmediatePropagation();['logo','bg','loginBg','appBg','appColor'].forEach(function(k){delete ST[k]});save();applyAll();toast('Images and colour removed');render()}
@@ -456,10 +456,10 @@ function dayP(c,d){return (DB.tt[c]&&DB.tt[c][d])||[]}
 function collect(){if(!document.querySelector('[data-p]'))return;var P=[];for(var i=0;i<1;i++)P.push({});document.querySelectorAll('[data-p]').forEach(function(el){P[el.dataset.i][el.dataset.p]=el.value});if(!DB.tt[S.cls])DB.tt[S.cls]={};DB.tt[S.cls][S.day]=P;DB.periods[S.cls]=P}
 ptable=function(cls){var h=['Period'].concat(DAYS.map(function(d){return d.slice(0,3)})),rows=[];for(var i=0;i<1;i++){var c='<td>Period '+(i+1)+'</td>';for(var d=0;d<7;d++){var p=dayP(cls,d)[i]||{};c+='<td>'+(p.sub?esc(p.sub)+'<br><small class=\"mut\">'+esc(tn(p.t))+(p.s?' \u00b7 '+esc(p.s)+'-'+esc(p.e||''):'')+'</small>':'-')+'</td>'}rows.push('<tr>'+c+'</tr>')}return tbl(h,rows)};
 V.Classes=function(){if(!S.cls)S.cls=DB.classes[0];var P=dayP(S.cls,S.day),r='';
- for(var i=0;i<1;i++){var p=P[i]||{};r+='<tr><td>Period '+(i+1)+'</td><td><input data-p=\"sub\" data-i=\"'+i+'\" value=\"'+esc(p.sub||'')+'\" placeholder=\"Subject\"></td><td><select data-p=\"t\" data-i=\"'+i+'\"><option value=\"\">Ustad</option>'+opt(DB.teachers.map(function(t){return [t.id,t.name]}),p.t)+'</select></td><td><input type=\"time\" data-p=\"s\" data-i=\"'+i+'\" value=\"'+(p.s||'')+'\"></td><td><input type=\"time\" data-p=\"e\" data-i=\"'+i+'\" value=\"'+(p.e||'')+'\"></td></tr>'}
+ for(var i=0;i<1;i++){var p=P[i]||{};r+='<tr><td>Period '+(i+1)+'</td><td><input data-p=\"sub\" data-i=\"'+i+'\" value=\"'+esc(p.sub||'')+'\" placeholder=\"Subject\"></td><td><select data-p=\"t\" data-i=\"'+i+'\"><option value=\"\">Teacher</option>'+opt(DB.teachers.map(function(t){return [t.id,t.name]}),p.t)+'</select></td><td><input type=\"time\" data-p=\"s\" data-i=\"'+i+'\" value=\"'+(p.s||'')+'\"></td><td><input type=\"time\" data-p=\"e\" data-i=\"'+i+'\" value=\"'+(p.e||'')+'\"></td></tr>'}
  var tabs=DAYS.map(function(n,i){return '<button class=\"out\" data-a=\"day\" data-id=\"'+i+'\" style=\"margin:0;flex:0 0 auto;'+(i===S.day?'background:var(--green);color:#fff;border-color:var(--green)':'')+'\">'+n+'</button>'}).join('');
  var ov=DB.classes.map(function(c){var st=DB.students.filter(function(x){return x.cls===c});return '<tr><td>'+esc(c)+'</td><td>'+st.length+'</td><td>'+(DB.batches.length?DB.batches.map(function(b){return esc(b)+': '+st.filter(function(x){return x.batch===b}).length}).join(', '):'-')+'</td><td><button class=\"x\" data-a=\"delcls\" data-id=\"'+esc(c)+'\">Remove</button></td></tr>'});
- return '<h2 class=\"t\">Classes and timetable</h2><div class=\"fm\"><select data-sel=\"cls\">'+cOpt(S.cls)+'</select></div><div class=\"fm\" style=\"gap:6px\">'+tabs+'</div><div class=\"tw\"><table><tr><th>Period</th><th>Subject</th><th>Ustad</th><th>Start</th><th>End</th></tr>'+r+'</table></div><div class=\"fm\"><button class=\"b\" data-a=\"savett\">Save '+DAYS[S.day]+'</button><button class=\"out\" style=\"margin:0;flex:0 0 auto\" data-a=\"copyday\">Copy this day to all days</button></div><h3>Classes overview</h3>'+tbl(['Class','Students','Per batch',''],ov)+'<h3>Batches (optional)</h3><form class=\"fm\" data-f=\"bat\"><input name=\"n\" placeholder=\"New batch name\" required><button class=\"b\">Add batch</button></form><p>'+(DB.batches.length?DB.batches.map(function(b){return esc(b)+' <button class=\"x\" data-a=\"delbat\" data-id=\"'+esc(b)+'\">Remove</button>'}).join(' &nbsp; '):'<span class=\"mut\">No batches. Add one only if you need batches.</span>')+'</p>'};
+ return '<h2 class=\"t\">Classes and timetable</h2><div class=\"fm\"><select data-sel=\"cls\">'+cOpt(S.cls)+'</select></div><div class=\"fm\" style=\"gap:6px\">'+tabs+'</div><div class=\"tw\"><table><tr><th>Period</th><th>Subject</th><th>Teacher</th><th>Start</th><th>End</th></tr>'+r+'</table></div><div class=\"fm\"><button class=\"b\" data-a=\"savett\">Save '+DAYS[S.day]+'</button><button class=\"out\" style=\"margin:0;flex:0 0 auto\" data-a=\"copyday\">Copy this day to all days</button></div><h3>Classes overview</h3>'+tbl(['Class','Students','Per batch',''],ov)+'<h3>Batches (optional)</h3><form class=\"fm\" data-f=\"bat\"><input name=\"n\" placeholder=\"New batch name\" required><button class=\"b\">Add batch</button></form><p>'+(DB.batches.length?DB.batches.map(function(b){return esc(b)+' <button class=\"x\" data-a=\"delbat\" data-id=\"'+esc(b)+'\">Remove</button>'}).join(' &nbsp; '):'<span class=\"mut\">No batches. Add one only if you need batches.</span>')+'</p>'};
 V['My timetable']=function(){var r=[];DB.classes.forEach(function(c){for(var d=0;d<7;d++)dayP(c,d).forEach(function(p,i){if(p&&p.t===ME.id)r.push([d,i,'<tr><td>'+DAYS[d]+'</td><td>'+esc(c)+'</td><td>Period '+(i+1)+'</td><td>'+esc(p.sub||'-')+'</td><td>'+esc(p.s||'')+' - '+esc(p.e||'')+'</td></tr>'])})});r.sort(function(a,b){return a[0]-b[0]||a[1]-b[1]});return '<h2 class=\"t\">My timetable</h2>'+tbl(['Day','Class','Period','Subject','Time'],r.map(function(x){return x[2]}))};
 document.addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(!b)return;var a=b.dataset.a;
  if(a==='day'){e.stopImmediatePropagation();collect();save();S.day=+b.dataset.id;render()}
@@ -482,14 +482,14 @@ var FF=function(l,h){return '<div style="flex:1 1 170px"><small class="mut">'+l+
 TABS.admin.push('My profile');TABS.teacher.push('My profile');
 V['My profile']=function(){var t=ME.role==='teacher'?DB.teachers.find(function(x){return x.id===ME.id}):null,p=t?t.photo:ST.adminPhoto,id=t?'t:'+ME.id:'a:admin';
  return '<h2 class="t">My profile</h2><div style="display:flex;gap:16px;align-items:center;margin-bottom:14px"><span class="av" style="width:96px;height:96px;font-size:2.6rem">'+ph(p,ME.name)+'</span><div><b>'+esc(ME.name)+'</b><br><small class="mut">'+ME.role+(t?' · '+esc(t.email):' · admin@gmail.com')+'</small></div></div><div class="fm"><div style="flex:1 1 260px"><small class="mut">Add or change my photo</small><input type="file" accept="image/*" data-phx="'+id+'"></div></div>'};
-V.Teachers=function(){return '<h2 class="t">Ustadhs</h2><form class="fm" data-f="tea2">'+FF('Ustadh name','<input name="name" required>')+FF('Photo','<input type="file" name="photo" accept="image/*">')+FF('Email (login ID)','<input name="email" type="email" required>')+FF('Login password','<input name="pw" required>')+'<button class="b" style="align-self:end">Register Ustadh</button></form>'+tbl(['Photo','Name','Email','Change photo',''],DB.teachers.map(function(t){return '<tr><td><span class="av" style="width:44px;height:44px;font-size:1.2rem">'+ph(t.photo,t.name)+'</span></td><td>'+esc(t.name)+'</td><td>'+esc(t.email)+'</td><td><input type="file" accept="image/*" data-phx="t:'+t.id+'"></td><td><button class="x" data-a="deltea" data-id="'+t.id+'">Remove</button></td></tr>'}))};
-V.Ustadhs=V.Teachers;
+V.Teachers=function(){return '<h2 class="t">Teachers</h2><form class="fm" data-f="tea2">'+FF('Teacher name','<input name="name" required>')+FF('Photo','<input type="file" name="photo" accept="image/*">')+FF('Email (login ID)','<input name="email" type="email" required>')+FF('Login password','<input name="pw" required>')+'<button class="b" style="align-self:end">Register Teacher</button></form>'+tbl(['Photo','Name','Email','Change photo',''],DB.teachers.map(function(t){return '<tr><td><span class="av" style="width:44px;height:44px;font-size:1.2rem">'+ph(t.photo,t.name)+'</span></td><td>'+esc(t.name)+'</td><td>'+esc(t.email)+'</td><td><input type="file" accept="image/*" data-phx="t:'+t.id+'"></td><td><button class="x" data-a="deltea" data-id="'+t.id+'">Remove</button></td></tr>'}))};
+V.Teachers=V.Teachers;
 document.addEventListener('change',function(e){var i=e.target,x=i.dataset&&i.dataset.phx;if(!x||!i.files[0])return;img(i.files[0],160,0.7,function(u){var a=x.split(':');if(a[0]==='a')ST.adminPhoto=u;else DB.teachers.forEach(function(t){if(t.id===a[1])t.photo=u});save();toast('Photo updated');render()})});
 document.addEventListener('submit',function(e){var f=e.target;if(f.dataset.f!=='tea2')return;e.preventDefault();e.stopImmediatePropagation();var d={};new FormData(f).forEach(function(v,n){if(typeof v==='string')d[n]=v.trim()});
  if(DB.teachers.some(function(t){return t.email.toLowerCase()===d.email.toLowerCase()})){toast('This email is already registered');return}
- var o={id:uid(),name:d.name,email:d.email,pw:d.pw,photo:''},fl=f.elements.photo.files[0],fin=function(){DB.teachers.push(o);save();toast('Ustadh registered');render()};fl?img(fl,160,0.7,function(u){o.photo=u;fin()}):fin()},true);
+ var o={id:uid(),name:d.name,email:d.email,pw:d.pw,photo:''},fl=f.elements.photo.files[0],fin=function(){DB.teachers.push(o);save();toast('Teacher registered');render()};fl?img(fl,160,0.7,function(u){o.photo=u;fin()}):fin()},true);
 var or4=render;render=function(){or4();var p=ME.role==='student'?(DB.students.find(function(x){return x.id===ME.id})||{}).photo:ME.role==='teacher'?(DB.teachers.find(function(x){return x.id===ME.id})||{}).photo:ST.adminPhoto;
- $('who').innerHTML='<span style="display:inline-flex;align-items:center;gap:10px"><span class="av" style="width:38px;height:38px;font-size:1rem">'+ph(p,ME.name)+'</span>'+esc(ME.name)+' · '+(ME.role==='teacher'?'Ustadh':ME.role)+'</span>'};
+ $('who').innerHTML='<span style="display:inline-flex;align-items:center;gap:10px"><span class="av" style="width:38px;height:38px;font-size:1rem">'+ph(p,ME.name)+'</span>'+esc(ME.name)+' · '+(ME.role==='teacher'?'Teacher':ME.role)+'</span>'};
 
 function byRoll(a,b){var x=parseFloat(a.roll),y=parseFloat(b.roll);if(isNaN(x))x=1e9;if(isNaN(y))y=1e9;return x-y||String(a.name).localeCompare(b.name)}
 V.Attendance=function(){if(!S.cls)S.cls=DB.classes[0];var k=S.cls+'|'+S.date+(S.per!==''&&S.per!==undefined?'|p'+S.per:'');
@@ -522,7 +522,7 @@ function pcards(admin){var d=new Date(),wd=S.pday,td=wd===d.getDay(),today=lDate
  if(!r.length)return '<p class=\"mut\">'+(admin?'No periods set for ':'No periods for you on ')+DAYS[wd]+'. '+(admin?'Set them in Classes.':'The admin sets periods in Classes, and they will appear here.')+'</p>';
  return r.map(function(x){var p=x.p,now=td&&p.s&&p.e&&hm>=p.s&&hm<=p.e,done=!!DB.att[x.c+'|'+today];
   return '<div class=\"pcard\"'+(td?' data-a=\"goatt\" data-cls=\"'+esc(x.c)+'\" role=\"button\" tabindex=\"0\"':'')+'><div class=\"pn\">'+(x.i+1)+'</div><div class=\"pi\"><b>'+esc(x.c)+(p.sub?' \u00b7 '+esc(p.sub):'')+'</b><small>'+(p.s?esc(p.s)+' - '+esc(p.e||''):'Time not set')+(admin?' \u00b7 '+esc(tn(p.t)):'')+'</small></div><span class=\"pb'+(now?' now':'')+'\">'+(now?'Now \u00b7 ':'')+(!td?'Scheduled':done?'Attendance marked':'Take attendance')+'</span></div>'}).join('')}
-ptable=function(cls){var P=dayP(cls,S.pday),r=[];for(var i=0;i<1;i++){var p=P[i]||{};r.push('<tr><td>Period '+(i+1)+'</td><td>'+esc(p.sub||'-')+'</td><td>'+esc(tn(p.t))+'</td><td>'+(p.s?esc(p.s)+' - '+esc(p.e||''):'-')+'</td></tr>')}return dayTabs()+tbl(['Period','Subject','Ustad','Time'],r)};
+ptable=function(cls){var P=dayP(cls,S.pday),r=[];for(var i=0;i<1;i++){var p=P[i]||{};r.push('<tr><td>Period '+(i+1)+'</td><td>'+esc(p.sub||'-')+'</td><td>'+esc(tn(p.t))+'</td><td>'+(p.s?esc(p.s)+' - '+esc(p.e||''):'-')+'</td></tr>')}return dayTabs()+tbl(['Period','Subject','Teacher','Time'],r)};
 V['My timetable']=function(){return '<h2 class=\"t\">My timetable</h2>'+dayTabs()+pcards(false)};
 V.Dashboard=function(){var hd=holOn(lDate()),hb=hd?'<div class=\"demo\">Today is a holiday: '+esc(hd.r)+'. No attendance today.</div>':'';
  if(ME.role==='admin')return hb+od9()+'<h3>Periods by day</h3>'+dayTabs()+pcards(true);
@@ -531,7 +531,7 @@ V.Dashboard=function(){var hd=holOn(lDate()),hb=hd?'<div class=\"demo\">Today is
  return '<h2 class=\"t\">Welcome, '+esc(ME.name)+'</h2>'+hb+congrats()+'<h3>My periods</h3>'+dayTabs()+(hd&&istd?'<p class=\"mut\">Holiday today. No classes.</p>':'<p class=\"mut\">Tap a period to take attendance for that class and period.</p>'+pcards(false))+upHol()+V.Notices(1)};
 var om5=V['My dashboard'];V['My dashboard']=function(){var hd=holOn(lDate());return (hd?'<div class=\"demo\">Today is a holiday: '+esc(hd.r)+'</div>':'')+om5()+upHol()};
 var oat=V.Attendance;V.Attendance=function(){var hd=holOn(S.date);if(!hd)return oat();return '<h2 class=\"t\">Attendance</h2><div class=\"fm\"><select data-sel=\"cls\">'+cOpt(S.cls)+'</select><input type=\"date\" data-sel=\"date\" value=\"'+S.date+'\"></div><div class=\"demo\">'+S.date+' is a holiday: '+esc(hd.r)+'. Attendance is not taken on holidays.</div>'};
-V.Holidays=function(){return '<h2 class=\"t\">Holidays</h2><p class=\"mut\">Mark a day or a range as a holiday. Ustadhs and students will see it, and attendance is closed on those days.</p><form class=\"fm\" data-f=\"hol\">'+FF('From date','<input type=\"date\" name=\"from\" required>')+FF('To date (optional)','<input type=\"date\" name=\"to\">')+FF('Reason','<input name=\"r\" required placeholder=\"e.g. Eid, exam break\">')+'<button class=\"b\" style=\"align-self:end\">Mark as holiday</button></form>'+tbl(['From','To','Reason',''],DB.hol.slice().sort(function(a,b){return a.from<b.from?1:-1}).map(function(h){return '<tr><td>'+h.from+'</td><td>'+h.to+'</td><td>'+esc(h.r)+'</td><td><button class=\"x\" data-a=\"delhol\" data-id=\"'+h.id+'\">Remove</button></td></tr>'}))};
+V.Holidays=function(){return '<h2 class=\"t\">Holidays</h2><p class=\"mut\">Mark a day or a range as a holiday. Teachers and students will see it, and attendance is closed on those days.</p><form class=\"fm\" data-f=\"hol\">'+FF('From date','<input type=\"date\" name=\"from\" required>')+FF('To date (optional)','<input type=\"date\" name=\"to\">')+FF('Reason','<input name=\"r\" required placeholder=\"e.g. Eid, exam break\">')+'<button class=\"b\" style=\"align-self:end\">Mark as holiday</button></form>'+tbl(['From','To','Reason',''],DB.hol.slice().sort(function(a,b){return a.from<b.from?1:-1}).map(function(h){return '<tr><td>'+h.from+'</td><td>'+h.to+'</td><td>'+esc(h.r)+'</td><td><button class=\"x\" data-a=\"delhol\" data-id=\"'+h.id+'\">Remove</button></td></tr>'}))};
 document.addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(!b)return;var a=b.dataset.a;
  if(a==='pday'){e.stopImmediatePropagation();S.pday=+b.dataset.id;render()}
  else if(a==='delhol'){e.stopImmediatePropagation();DB.hol=DB.hol.filter(function(h){return h.id!==b.dataset.id});save();render()}
@@ -546,10 +546,10 @@ function pcards(admin){var d=new Date(),wd=S.pday,dt=dateFor(wd),td=dt===lDate()
  DB.classes.forEach(function(c){dayP(c,wd).forEach(function(p,i){if(p&&(admin?(p.sub||p.t):p.t===ME.id))r.push({c:c,i:i,p:p})})});
  r.sort(function(a,b){var x=a.p.s||'99',y=b.p.s||'99';return x<y?-1:x>y?1:a.i-b.i});
  var sh=admin?'<div class=\"fm\" style=\"gap:6px\">'+DB.classes.map(function(c){return '<button class=\"out\" style=\"margin:0;flex:0 0 auto\" data-a=\"editper\" data-cls=\"'+esc(c)+'\" data-day=\"'+wd+'\">Set periods: '+esc(c)+'</button>'}).join('')+'</div>':'';
- if(!r.length)return '<p class=\"mut\">'+(admin?'No periods set for ':'No periods for you on ')+DAYS[wd]+'. '+(admin?'Use the buttons below to set ustad and time for each class.':'The admin sets periods in Classes, and they will appear here.')+'</p>'+sh;
+ if(!r.length)return '<p class=\"mut\">'+(admin?'No periods set for ':'No periods for you on ')+DAYS[wd]+'. '+(admin?'Use the buttons below to set teacher and time for each class.':'The admin sets periods in Classes, and they will appear here.')+'</p>'+sh;
  return r.map(function(x){var p=x.p,now=td&&p.s&&p.e&&hm>=p.s&&hm<=p.e,done=!!DB.att[x.c+'|'+dt+'|p'+x.i];
   var at=' data-a=\"goatt\" data-cls=\"'+esc(x.c)+'\" data-date=\"'+dt+'\" data-per=\"'+x.i+'\"';
-  var right=admin?(hl?'<span class=\"pb\">Holiday</span>':'<button class=\"b\" data-a=\"editper\" data-cls=\"'+esc(x.c)+'\" data-day=\"'+wd+'\">Set ustad</button><span class=\"pb\">'+(done?'Attendance marked':'Not marked yet')+'</span>'):'<span class=\"pb'+(now?' now':'')+'\">'+(hl?'Holiday':(now?'Now \u00b7 ':'')+(done?'Attendance marked':'Take attendance'))+'</span>';
+  var right=admin?(hl?'<span class=\"pb\">Holiday</span>':'<button class=\"b\" data-a=\"editper\" data-cls=\"'+esc(x.c)+'\" data-day=\"'+wd+'\">Set teacher</button><span class=\"pb\">'+(done?'Attendance marked':'Not marked yet')+'</span>'):'<span class=\"pb'+(now?' now':'')+'\">'+(hl?'Holiday':(now?'Now \u00b7 ':'')+(done?'Attendance marked':'Take attendance'))+'</span>';
   return '<div class=\"pcard\"'+(!admin&&!hl?at+' role=\"button\" tabindex=\"0\"':'')+'><div class=\"pn\">'+(x.i+1)+'</div><div class=\"pi\"><b>'+esc(x.c)+(p.sub?' \u00b7 '+esc(p.sub):'')+'</b><small>'+(p.s?esc(p.s)+' - '+esc(p.e||''):'Time not set')+' \u00b7 '+lab+(admin?' \u00b7 '+esc(tn(p.t)):'')+'</small></div><div style=\"display:flex;gap:8px;flex-wrap:wrap\">'+right+'</div></div>'}).join('')+sh}
 document.addEventListener('click',function(e){var b=e.target.closest('[data-a=\"editper\"]');if(!b)return;e.stopImmediatePropagation();S.cls=b.dataset.cls;S.day=+b.dataset.day;S.tab='Classes';S.view=null;render();window.scrollTo(0,0)},true);
 
@@ -660,7 +660,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-mku]
    return '<tr><td>'+esc(st?st.name:'(removed student)')+'</td><td>'+esc(st?st.cls:'-')+'</td><td>'+esc(x.subject)+'</td><td>'+esc(x.exam)+'</td><td>'+esc(x.obtained)+' / '+esc(x.maximum)+'</td><td>'+pct.toFixed(1)+'%</td><td>'+esc(x.date)+'</td>'+(canEdit?'<td><button class="b" data-a="editexam" data-id="'+esc(x.id)+'">Edit</button> <button class="x" data-a="deleteexam" data-id="'+esc(x.id)+'">Delete</button></td>':'')+'</tr>';
   });
   var heads=['Student','Class','Subject','Exam','Marks','Percentage','Date'];if(canEdit)heads.push('Action');
-  return '<h2 class="t">Student Marks</h2><p class="mut">Marks are visible to all signed-in users. Only Admin and Ustadhs can add, edit or delete marks.</p>'+form+
+  return '<h2 class="t">Student Marks</h2><p class="mut">Marks are visible to all signed-in users. Only Admin and Teachers can add, edit or delete marks.</p>'+form+
    '<h3>All student marks</h3><div class="fm"><select data-sel="markClass"><option value="">All classes</option>'+cOpt(S.markClass)+'</select></div>'+tbl(heads,rows);
  }
  V.Marks=markPage;
@@ -744,7 +744,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-mku]
  if(typeof DB==='undefined'||typeof ME==='undefined'||typeof TABS==='undefined'||typeof V==='undefined')return;
  DB.tatt=DB.tatt||{};
  DB.settings=DB.settings||{};
- if(TABS.admin.indexOf('Ustadh Attendance')<0)TABS.admin.splice(TABS.admin.indexOf('Attendance')+1,0,'Ustadh Attendance');
+ if(TABS.admin.indexOf('Teacher Attendance')<0)TABS.admin.splice(TABS.admin.indexOf('Attendance')+1,0,'Teacher Attendance');
  if(TABS.teacher.indexOf('My attendance')<0)TABS.teacher.splice(TABS.teacher.indexOf('Attendance')+1,0,'My attendance');
 
  function todayLocal(){
@@ -755,31 +755,31 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-mku]
  function isAdmin(){return !!(ME&&ME.role==='admin')}
  function teacherRecord(){return ME&&DB.teachers.find(function(t){return t.id===ME.id})}
 
- V['Ustadh Attendance']=function(){
-  if(!isAdmin())return '<h2 class="t">Ustadh Attendance</h2><p class="mut">Only the admin can manage Ustadh attendance.</p>';
-  var date=S.ustadhDate||todayLocal(),saved=DB.tatt[date]||{};
+ V['Teacher Attendance']=function(){
+  if(!isAdmin())return '<h2 class="t">Teacher Attendance</h2><p class="mut">Only the admin can manage Teacher attendance.</p>';
+  var date=S.teacherDate||todayLocal(),saved=DB.tatt[date]||{};
   var active=DB.teachers.slice().filter(function(t){return t.status!=='Archived'});
   var rows=active.map(function(t){
    var status=saved[t.id]||'P';
    return '<tr><td>'+esc(t.name)+'</td><td>'+esc(t.email||'-')+'</td><td><select name="status_'+esc(t.id)+'"><option value="P"'+(status==='P'?' selected':'')+'>Present</option><option value="A"'+(status==='A'?' selected':'')+'>Absent</option></select></td></tr>';
   });
   var marked=Object.keys(saved).length;
-  return '<h2 class="t">Ustadh Attendance</h2><p class="mut">Admin only: mark every Ustadh present or absent for the selected date.</p>'
-   +'<div class="fm"><input type="date" data-ustadh-date value="'+date+'"></div>'
-   +(active.length?'<form class="fm" style="display:block" data-f="ustadhAtt"><input type="hidden" name="date" value="'+date+'">'+tbl(['Ustadh','Email','Attendance'],rows)+'<button class="b">Save Ustadh attendance</button></form>':'<p class="mut">No Ustadhs registered yet.</p>')
+  return '<h2 class="t">Teacher Attendance</h2><p class="mut">Admin only: mark every Teacher present or absent for the selected date.</p>'
+   +'<div class="fm"><input type="date" data-teacher-date value="'+date+'"></div>'
+   +(active.length?'<form class="fm" style="display:block" data-f="teacherAtt"><input type="hidden" name="date" value="'+date+'">'+tbl(['Teacher','Email','Attendance'],rows)+'<button class="b">Save Teacher attendance</button></form>':'<p class="mut">No Teachers registered yet.</p>')
    +'<p class="mut">'+marked+' attendance record(s) saved for '+date+'.</p>';
  };
 
  V['My attendance']=function(){
-  if(!ME||ME.role!=='teacher')return '<h2 class="t">My attendance</h2><p class="mut">This page is available only to Ustadh accounts.</p>';
-  var t=teacherRecord();if(!t)return '<h2 class="t">My attendance</h2><p class="mut">Ustadh account not found.</p>';
-  var month=S.ustadhMonth||monthNow(),days=Object.keys(DB.tatt).filter(function(d){return d.slice(0,7)===month&&DB.tatt[d]&&DB.tatt[d][ME.id]}).sort().reverse();
+  if(!ME||ME.role!=='teacher')return '<h2 class="t">My attendance</h2><p class="mut">This page is available only to Teacher accounts.</p>';
+  var t=teacherRecord();if(!t)return '<h2 class="t">My attendance</h2><p class="mut">Teacher account not found.</p>';
+  var month=S.teacherMonth||monthNow(),days=Object.keys(DB.tatt).filter(function(d){return d.slice(0,7)===month&&DB.tatt[d]&&DB.tatt[d][ME.id]}).sort().reverse();
   var present=0,absent=0;
   days.forEach(function(d){DB.tatt[d][ME.id]==='A'?absent++:present++});
   var rate=days.length?Math.round(present/days.length*100):0;
   var rows=days.map(function(d){var st=DB.tatt[d][ME.id];return '<tr><td>'+d+'</td><td style="color:'+(st==='A'?'var(--red)':'var(--green-d)')+'">'+(st==='A'?'Absent':'Present')+'</td></tr>'});
   return '<h2 class="t">My attendance</h2><p class="mut">'+esc(t.name)+' · '+esc(t.email||'')+'</p>'
-   +'<div class="fm"><input type="month" data-ustadh-month value="'+month+'"></div>'
+   +'<div class="fm"><input type="month" data-teacher-month value="'+month+'"></div>'
    +'<div class="stats"><div class="stat"><b>'+present+'</b><small>Present days</small></div><div class="stat"><b>'+absent+'</b><small>Absent days</small></div><div class="stat"><b>'+rate+'%</b><small>Attendance percentage</small></div></div>'
    +'<h3>Attendance history</h3>'+tbl(['Date','Status'],rows);
  };
@@ -800,18 +800,18 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-mku]
  };
 
  document.addEventListener('change',function(e){
-  if(e.target.matches('[data-ustadh-date]')){S.ustadhDate=e.target.value||todayLocal();render()}
-  else if(e.target.matches('[data-ustadh-month]')){S.ustadhMonth=e.target.value||monthNow();render()}
+  if(e.target.matches('[data-teacher-date]')){S.teacherDate=e.target.value||todayLocal();render()}
+  else if(e.target.matches('[data-teacher-month]')){S.teacherMonth=e.target.value||monthNow();render()}
  },true);
 
  document.addEventListener('submit',function(e){
   var form=e.target;if(!form||!form.dataset)return;
-  if(form.dataset.f==='ustadhAtt'){
+  if(form.dataset.f==='teacherAtt'){
    e.preventDefault();e.stopImmediatePropagation();
-   if(!isAdmin()){toast('Only the admin can save Ustadh attendance');return}
+   if(!isAdmin()){toast('Only the admin can save Teacher attendance');return}
    var d=new FormData(form),date=String(d.get('date')||todayLocal()),record={};
    DB.teachers.filter(function(t){return t.status!=='Archived'}).forEach(function(t){record[t.id]=d.get('status_'+t.id)==='A'?'A':'P'});
-   DB.tatt[date]=record;S.ustadhDate=date;save();toast('Ustadh attendance saved');render();return;
+   DB.tatt[date]=record;S.teacherDate=date;save();toast('Teacher attendance saved');render();return;
   }
   if(form.dataset.f==='adminLoginChange'){
    e.preventDefault();e.stopImmediatePropagation();
