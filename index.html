@@ -1571,22 +1571,34 @@ window.deleteStudentRecord=function(id){
   var st=(DB.students||[]).find(function(x){return x.id===ME.id});
   return st?DB.homework.filter(function(x){return x.cls===st.cls}).slice().sort(function(a,b){return String(a.dueDate||'').localeCompare(String(b.dueDate||''))}):[];
  }
- function hComplaintBox(){
-  var mine=DB.complaints.filter(function(x){return ME.role==='admin'||x.uid===ME.id}).slice().reverse();
-  var rows=mine.map(function(x){
-   var action=ME.role==='admin'&&x.status!=='Resolved'?'<button class="b" data-a="resolveComplaint" data-id="'+hEsc(x.id)+'">Mark Resolved</button>':'';
-   return '<tr><td>'+hEsc(x.date||'-')+'</td><td>'+hEsc(x.name||'-')+'<br><small>'+hEsc(x.role||'')+'</small></td><td>'+hEsc(x.subject||'Complaint')+'</td><td>'+hEsc(x.message||'')+'</td><td>'+hEsc(x.status||'Open')+'</td><td>'+action+'</td></tr>';
-  });
-  return '<section class="stat" style="margin-top:18px"><h3 style="margin-top:0">Complaint Box</h3>'
-   +'<form class="fm" data-f="dashboardComplaint">'
-   +'<input name="subject" placeholder="Complaint subject" required>'
-   +'<textarea name="message" rows="3" placeholder="Write your complaint here..." required style="flex:3 1 280px"></textarea>'
-   +'<button class="b">Submit Complaint</button></form>'
-   +'<h3>Complaints</h3>'+tbl(['Date','Submitted By','Subject','Details','Status',''],rows)
-   +'</section>';
+ function hLatestSubmission(hw,sid){
+  var submissions=Array.isArray(hw.submissions)?hw.submissions:[];
+  for(var i=submissions.length-1;i>=0;i--)if(submissions[i]&&submissions[i].sid===sid)return {item:submissions[i],index:i};
+  return null;
  }
+ function hClassStudents(cls){
+  if(ME.role==='admin')return (DB.students||[]).filter(function(st){return st.status!=='Archived'&&st.cls===cls});
+  if(ME.role==='teacher'&&hClasses().indexOf(cls)>=0)return (DB.students||[]).filter(function(st){return st.status!=='Archived'&&st.cls===cls});
+  return [];
+ }
+ function hHomeworkDashboardStatus(){
+  var items=hVisibleHomework();
+  var rows=items.map(function(hw){
+   if(ME.role==='student'){
+    var result=hLatestSubmission(hw,ME.id);
+    return '<tr><td>'+hEsc(hw.title)+'</td><td>'+hEsc(hw.subject)+'</td><td>'+hEsc(hw.dueDate||'-')+'</td><td>'+(result?'<span style="color:var(--green);font-weight:700">Submitted</span>':'<span style="color:var(--red);font-weight:700">Not Submitted</span>')+'</td><td>'+(result?hEsc(result.item.date||'-'):'-')+'</td></tr>';
+   }
+   var roster=hClassStudents(hw.cls),submitted=roster.filter(function(st){return !!hLatestSubmission(hw,st.id)}).length;
+   return '<tr><td>'+hEsc(hw.title)+'</td><td>'+hEsc(hw.cls)+'</td><td>'+submitted+' / '+roster.length+'</td><td>'+Math.max(0,roster.length-submitted)+' not submitted</td><td>'+hEsc(hw.dueDate||'-')+'</td></tr>';
+  });
+  var headers=ME.role==='student'?['Homework','Subject','Due Date','Status','Submitted Date']:['Homework','Class','Submitted / Total','Pending','Due Date'];
+  return '<section class="stat" style="margin-top:18px"><h3 style="margin-top:0">Homework Submission Status</h3>'
+   +(rows.length?tbl(headers,rows):'<p class="mut">No homework assigned.</p>')
+   +'<button class="b" data-a="tab" data-id="Homework">Open Homework</button></section>';
+ }
+
  function hDashboardExtras(){
-  return '<div class="fm" style="margin-top:14px"><button class="b" data-a="tab" data-id="Homework">Homework</button></div>'+hComplaintBox();
+  return '<div class="fm" style="margin-top:14px"><button class="b" data-a="tab" data-id="Homework">Homework</button></div>'+hHomeworkDashboardStatus()+hComplaintBox();
  }
 
  var oldAdminDashboard=V.Dashboard;
@@ -1622,19 +1634,24 @@ window.deleteStudentRecord=function(id){
   var content=items.map(function(hw){
    var submissions=Array.isArray(hw.submissions)?hw.submissions:[];
    if(ME.role==='student'){
-    var mine=submissions.filter(function(x){return x.sid===ME.id});
-    var previous=mine.map(function(x){return '<div class="demo">Uploaded: '+hEsc(x.date||'-')+' · '+hEsc(x.fileName||'File submitted')+(x.note?' · '+hEsc(x.note):'')+'</div>'}).join('');
+    var result=hLatestSubmission(hw,ME.id);
+    var status=result?'<span style="color:var(--green);font-weight:700">SUBMITTED</span>':'<span style="color:var(--red);font-weight:700">NOT SUBMITTED</span>';
+    var previous=result?'<div class="demo"><b>Status: '+status+'</b><br>Submitted Date: '+hEsc(result.item.date||'-')+'<br>File: '+hEsc(result.item.fileName||'File submitted')+(result.item.note?'<br>Note: '+hEsc(result.item.note):'')+'</div>':'<div class="demo"><b>Status: '+status+'</b><br>Submission date: Not submitted yet</div>';
     return '<div class="stat" style="margin-bottom:14px"><h3 style="margin-top:0">'+hEsc(hw.title)+'</h3><p><b>'+hEsc(hw.subject)+'</b> · '+hEsc(hw.cls)+'</p><p>Due: '+hEsc(hw.dueDate||'-')+'</p><p>'+hEsc(hw.details||'')+'</p>'+previous
      +'<form class="fm" data-f="homeworkSubmit" data-hw-id="'+hEsc(hw.id)+'">'
      +'<input type="file" name="workFile" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx" required>'
      +'<input name="note" placeholder="Note to teacher (optional)">'
-     +'<button class="b">Upload Completed Homework</button></form></div>';
+     +'<button class="b">'+(result?'Upload Again':'Upload Completed Homework')+'</button></form></div>';
    }
-   var submitted=submissions.map(function(x,i){
-    return '<tr><td>'+hEsc(x.studentName||'-')+'</td><td>'+hEsc(x.date||'-')+'</td><td>'+hEsc(x.fileName||'-')+'</td><td><button class="b" data-a="downloadHomework" data-id="'+hEsc(hw.id)+'" data-index="'+i+'">Download</button></td></tr>';
+   var roster=hClassStudents(hw.cls);
+   var rows=roster.map(function(st){
+    var result=hLatestSubmission(hw,st.id);
+    if(!result)return '<tr><td>'+hEsc(st.name)+'</td><td><span style="color:var(--red);font-weight:700">Not Submitted</span></td><td>-</td><td>-</td></tr>';
+    return '<tr><td>'+hEsc(st.name)+'</td><td><span style="color:var(--green);font-weight:700">Submitted</span></td><td>'+hEsc(result.item.date||'-')+'</td><td><button class="b" data-a="downloadHomework" data-id="'+hEsc(hw.id)+'" data-index="'+result.index+'">Download</button></td></tr>';
    });
-   return '<div class="stat" style="margin-bottom:14px"><h3 style="margin-top:0">'+hEsc(hw.title)+'</h3><p><b>'+hEsc(hw.subject)+'</b> · '+hEsc(hw.cls)+' · Due '+hEsc(hw.dueDate||'-')+'</p><p>'+hEsc(hw.details||'')+'</p><small>Assigned by '+hEsc(hw.by||'-')+' · '+submissions.length+' submission(s)</small>'
-    +'<h4>Student submissions</h4>'+tbl(['Student','Uploaded Date','File',''],submitted)+'</div>';
+   var submittedCount=roster.filter(function(st){return !!hLatestSubmission(hw,st.id)}).length;
+   return '<div class="stat" style="margin-bottom:14px"><h3 style="margin-top:0">'+hEsc(hw.title)+'</h3><p><b>'+hEsc(hw.subject)+'</b> · '+hEsc(hw.cls)+' · Due '+hEsc(hw.dueDate||'-')+'</p><p>'+hEsc(hw.details||'')+'</p><small>Assigned by '+hEsc(hw.by||'-')+' · '+submittedCount+' / '+roster.length+' submitted · '+(roster.length-submittedCount)+' not submitted</small>'
+    +'<h4>Student Submission Status</h4>'+tbl(['Student','Status','Submitted Date','Uploaded File'],rows)+'</div>';
   }).join('');
   return '<h2 class="t">Homework</h2>'+assignForm+(content||'<p class="mut">No homework available.</p>');
  };
