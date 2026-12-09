@@ -14,11 +14,17 @@ import type { AttendanceMap, PeriodEntry, SchoolDB, SessionUser, Teacher } from 
 
 interface TeachersTabProps {
   db: SchoolDB;
+  portal?: 'school' | 'madrasa';
   onUpdateDB: (updater: (prev: SchoolDB) => SchoolDB) => Promise<void>;
   onToast: (msg: string) => void;
 }
 
-export function TeachersTab({ db, onUpdateDB, onToast }: TeachersTabProps) {
+export function TeachersTab({ db, portal = 'school', onUpdateDB, onToast }: TeachersTabProps) {
+  const isMadrasa = portal === 'madrasa';
+  const visibleTeachers = (db.teachers || []).filter(
+    (t) => (t.category || 'school') === portal
+  );
+
   async function handleAddTeacher(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
@@ -52,12 +58,22 @@ export function TeachersTab({ db, onUpdateDB, onToast }: TeachersTabProps) {
       gender: getStr('gender'),
       dob: getStr('dob'),
       address: getStr('address'),
+      category: portal,
+      madrasaClass: isMadrasa ? getStr('madrasaClass') : undefined,
       photo,
     };
 
     await onUpdateDB((prev) => ({ ...prev, teachers: [...prev.teachers, teacher] }));
     form.reset();
-    onToast('Teacher registered');
+    onToast(isMadrasa ? 'Madrasa teacher registered' : 'Teacher registered');
+  }
+
+  async function handleMadrasaClassChange(tid: string, madrasaClass: string) {
+    await onUpdateDB((prev) => ({
+      ...prev,
+      teachers: prev.teachers.map((t) => (t.id === tid ? { ...t, madrasaClass } : t)),
+    }));
+    onToast('Madrasa class updated');
   }
 
   async function handlePhotoChange(e: ChangeEvent<HTMLInputElement>, tid: string) {
@@ -85,10 +101,10 @@ export function TeachersTab({ db, onUpdateDB, onToast }: TeachersTabProps) {
 
   return (
     <>
-      <h2 className="t">Teachers</h2>
+      <h2 className="t">{isMadrasa ? 'Madrasa Teachers' : 'Teachers'}</h2>
       <form className="fm" onSubmit={handleAddTeacher}>
         <div style={{ flex: '1 1 170px' }}>
-          <small className="mut">Teacher name</small>
+          <small className="mut">{isMadrasa ? 'Madrasa teacher name' : 'Teacher name'}</small>
           <input name="name" required />
         </div>
         <div style={{ flex: '1 1 170px' }}>
@@ -107,6 +123,19 @@ export function TeachersTab({ db, onUpdateDB, onToast }: TeachersTabProps) {
           <small className="mut">Login password</small>
           <input name="pw" type="password" required />
         </div>
+        {isMadrasa && (
+          <div style={{ flex: '1 1 170px' }}>
+            <small className="mut">Madrasa class (optional)</small>
+            <select name="madrasaClass" defaultValue="">
+              <option value="">All / Not assigned</option>
+              {(db.classes || []).map((cls) => (
+                <option key={cls} value={cls}>
+                  {cls}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         <div style={{ flex: '1 1 170px' }}>
           <small className="mut">Gender</small>
           <select name="gender">
@@ -125,7 +154,7 @@ export function TeachersTab({ db, onUpdateDB, onToast }: TeachersTabProps) {
           <textarea name="address" rows={2} />
         </div>
         <button className="b" style={{ alignSelf: 'end' }}>
-          Register Teacher
+          {isMadrasa ? 'Register Madrasa Teacher' : 'Register Teacher'}
         </button>
       </form>
 
@@ -137,14 +166,15 @@ export function TeachersTab({ db, onUpdateDB, onToast }: TeachersTabProps) {
               <th>Name</th>
               <th>Phone</th>
               <th>Email</th>
+              {isMadrasa && <th>Madrasa Class</th>}
               <th>Gender</th>
               <th>Date of birth</th>
               <th>Address</th>
               <th>Change photo</th>
               <th />
             </tr>
-            {db.teachers.length ? (
-              db.teachers.map((t) => (
+            {visibleTeachers.length ? (
+              visibleTeachers.map((t) => (
                 <tr key={t.id}>
                   <td>
                     <span className="av" style={{ width: 44, height: 44, fontSize: '1.2rem' }}>
@@ -154,6 +184,22 @@ export function TeachersTab({ db, onUpdateDB, onToast }: TeachersTabProps) {
                   <td>{t.name}</td>
                   <td>{t.phone || '-'}</td>
                   <td>{t.email}</td>
+                  {isMadrasa && (
+                    <td>
+                      <select
+                        value={t.madrasaClass || ''}
+                        onChange={(e) => void handleMadrasaClassChange(t.id, e.target.value)}
+                        aria-label={`Madrasa class for ${t.name}`}
+                      >
+                        <option value="">All / Not assigned</option>
+                        {(db.classes || []).map((cls) => (
+                          <option key={cls} value={cls}>
+                            {cls}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                  )}
                   <td>{t.gender || '-'}</td>
                   <td>{t.dob || '-'}</td>
                   <td>{t.address || '-'}</td>
@@ -169,7 +215,7 @@ export function TeachersTab({ db, onUpdateDB, onToast }: TeachersTabProps) {
               ))
             ) : (
               <tr>
-                <td colSpan={9} className="mut">
+                <td colSpan={isMadrasa ? 10 : 9} className="mut">
                   Nothing here yet.
                 </td>
               </tr>
@@ -308,6 +354,11 @@ export function ClassesTab({ db, onUpdateDB, onToast }: ClassesTabProps) {
         students: renamed
           ? prev.students.map((st) => (st.cls === oldCls ? { ...st, cls: nextCls } : st))
           : prev.students,
+        teachers: renamed
+          ? prev.teachers.map((t) =>
+              t.madrasaClass === oldCls ? { ...t, madrasaClass: nextCls } : t
+            )
+          : prev.teachers,
         homework: renamed
           ? (prev.homework || []).map((hw) => (hw.cls === oldCls ? { ...hw, cls: nextCls } : hw))
           : prev.homework,

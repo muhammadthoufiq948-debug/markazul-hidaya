@@ -367,8 +367,21 @@ export function MadrasaAttendanceTab({
   onUpdateDB: (updater: (prev: SchoolDB) => SchoolDB) => Promise<void>;
   onToast: (msg: string) => void;
 }) {
-  const availableClasses =
-    me?.role === 'teacher' ? teacherAssignedClasses(db, me.id) : db.classes;
+  const teacherRecord =
+    me?.role === 'teacher' ? db.teachers.find((t) => t.id === me.id) : undefined;
+  const availableClasses = (() => {
+    if (me?.role !== 'teacher') return db.classes;
+    const assigned = teacherAssignedClasses(db, me.id);
+    if (teacherRecord?.madrasaClass) {
+      return Array.from(new Set([teacherRecord.madrasaClass, ...assigned])).filter((c) =>
+        db.classes.includes(c)
+      );
+    }
+    if (teacherRecord?.category === 'madrasa' && !assigned.length) {
+      return db.classes;
+    }
+    return assigned;
+  })();
   const [cls, setCls] = useState(availableClasses[0] || '');
   const [date, setDate] = useState(todayISO);
   const activeCls = availableClasses.includes(cls) ? cls : availableClasses[0] || '';

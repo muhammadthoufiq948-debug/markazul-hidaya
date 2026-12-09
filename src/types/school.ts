@@ -41,6 +41,8 @@ export interface Teacher {
   gender?: string;
   dob?: string;
   address?: string;
+  category?: 'school' | 'madrasa';
+  madrasaClass?: string;
   status?: 'Active' | 'Archived' | string;
   photo?: string;
 }

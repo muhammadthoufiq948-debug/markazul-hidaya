@@ -15,6 +15,7 @@ export const TABS_BY_ROLE: Record<UserRole, string[]> = {
     'Dashboard',
     'Students',
     'Teachers',
+    'Madrasa Teachers',
     'Classes',
     'Attendance',
     'Teacher Attendance',

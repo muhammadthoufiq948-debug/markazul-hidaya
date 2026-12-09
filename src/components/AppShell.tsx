@@ -113,6 +113,8 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
         );
       case 'Teachers':
         return <TeachersTab db={db} onUpdateDB={onUpdateDB} onToast={onToast} />;
+      case 'Madrasa Teachers':
+        return <TeachersTab db={db} portal="madrasa" onUpdateDB={onUpdateDB} onToast={onToast} />;
       case 'Classes':
         return <ClassesTab db={db} onUpdateDB={onUpdateDB} onToast={onToast} />;
       case 'Classes and timetable':
