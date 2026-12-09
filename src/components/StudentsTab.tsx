@@ -88,6 +88,7 @@ export function StudentsTab({
       guardian: getStr('fatherName'),
       gphone: getStr('fatherPhone'),
       cls: getStr('cls') || db.classes[0] || '',
+      madrasaCls: getStr('madrasaCls') || undefined,
       batch: '',
       adm2: getStr('adm2'),
       feeTotal: Math.max(0, Number(getStr('feeTotal')) || 0),
@@ -219,6 +220,9 @@ export function StudentsTab({
           ] as [string, string | undefined][])
         : []),
       ['Class', s.cls],
+      ...((db.madrasaClasses || []).length || s.madrasaCls
+        ? ([['Madrasa Class', s.madrasaCls || '-']] as [string, string | undefined][])
+        : []),
       ['Admission date', s.adm2],
       ['Status', s.status || 'Active'],
     ];
@@ -261,6 +265,31 @@ export function StudentsTab({
               <small className="mut">Student photo · Upload or change</small>
               <input type="file" accept="image/*" onChange={(e) => handleStudentPhotoChange(e, s)} />
             </div>
+            {isAdmin && (db.madrasaClasses || []).length > 0 && (
+              <div style={{ flex: '1 1 220px' }}>
+                <small className="mut">Madrasa class</small>
+                <select
+                  value={s.madrasaCls || ''}
+                  onChange={(e) => {
+                    const nextMadrasaCls = e.target.value;
+                    void onUpdateDB((prev) => ({
+                      ...prev,
+                      students: prev.students.map((st) =>
+                        st.id === s.id ? { ...st, madrasaCls: nextMadrasaCls || undefined } : st
+                      ),
+                    }));
+                    onToast('Madrasa class updated');
+                  }}
+                >
+                  <option value="">Not assigned</option>
+                  {(db.madrasaClasses || []).map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
         )}
         <div className="tw">
@@ -566,6 +595,19 @@ export function StudentsTab({
               ))}
             </select>
           </div>
+          {(db.madrasaClasses || []).length > 0 && (
+            <div style={{ flex: '1 1 170px' }}>
+              <small className="mut">Madrasa class (optional)</small>
+              <select name="madrasaCls" defaultValue="">
+                <option value="">Not assigned</option>
+                {(db.madrasaClasses || []).map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <div style={{ flex: '1 1 170px' }}>
             <small className="mut">Admission date</small>
             <input name="adm2" type="date" />

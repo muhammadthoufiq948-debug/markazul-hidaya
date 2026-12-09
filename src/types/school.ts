@@ -23,6 +23,7 @@ export interface Student {
   guardian?: string;
   gphone?: string;
   cls: string;
+  madrasaCls?: string;
   batch?: string;
   adm2?: string;
   feeTotal?: number;
@@ -238,6 +239,8 @@ export interface SchoolDB {
   students: Student[];
   teachers: Teacher[];
   classes: string[];
+  madrasaClasses?: string[];
+  madrasaClassTeachers?: Record<string, string>;
   batches: string[];
   periods: Record<string, PeriodEntry[]>;
   tt: Record<string, Record<number, PeriodEntry[]>>;

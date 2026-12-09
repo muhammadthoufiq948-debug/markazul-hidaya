@@ -7,6 +7,8 @@ export function createDefaultDB(): SchoolDB {
     students: [],
     teachers: [],
     classes: [...DEFAULT_CLASSES],
+    madrasaClasses: [],
+    madrasaClassTeachers: {},
     batches: [],
     periods: {},
     tt: {},
@@ -50,6 +52,11 @@ export function normalizeDB(raw: Partial<SchoolDB> | null | undefined): SchoolDB
     classes: (Array.isArray(raw?.classes) ? raw.classes : [...DEFAULT_CLASSES]).filter(
       (cls) => cls !== 'BS5'
     ),
+    madrasaClasses: Array.isArray(raw?.madrasaClasses) ? raw.madrasaClasses : [],
+    madrasaClassTeachers:
+      raw?.madrasaClassTeachers && typeof raw.madrasaClassTeachers === 'object'
+        ? raw.madrasaClassTeachers
+        : {},
     batches: Array.isArray(raw?.batches) ? raw.batches : [],
     periods: raw?.periods && typeof raw.periods === 'object' ? raw.periods : {},
     tt: raw?.tt && typeof raw.tt === 'object' ? raw.tt : {},

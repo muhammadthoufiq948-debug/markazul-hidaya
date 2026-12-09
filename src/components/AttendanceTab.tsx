@@ -367,20 +367,21 @@ export function MadrasaAttendanceTab({
   onUpdateDB: (updater: (prev: SchoolDB) => SchoolDB) => Promise<void>;
   onToast: (msg: string) => void;
 }) {
+  const hasCustomMadrasaClasses = Boolean(db.madrasaClasses && db.madrasaClasses.length);
+  const allMadrasaClasses = hasCustomMadrasaClasses ? db.madrasaClasses! : db.classes;
   const teacherRecord =
     me?.role === 'teacher' ? db.teachers.find((t) => t.id === me.id) : undefined;
   const availableClasses = (() => {
-    if (me?.role !== 'teacher') return db.classes;
-    const assigned = teacherAssignedClasses(db, me.id);
-    if (teacherRecord?.madrasaClass) {
-      return Array.from(new Set([teacherRecord.madrasaClass, ...assigned])).filter((c) =>
-        db.classes.includes(c)
-      );
+    if (me?.role !== 'teacher') return allMadrasaClasses;
+    const assignedFromMap = Object.keys(db.madrasaClassTeachers || {}).filter(
+      (c) => db.madrasaClassTeachers?.[c] === me.id
+    );
+    const merged = new Set<string>(assignedFromMap);
+    if (teacherRecord?.madrasaClass) merged.add(teacherRecord.madrasaClass);
+    if (!hasCustomMadrasaClasses) {
+      for (const c of teacherAssignedClasses(db, me.id)) merged.add(c);
     }
-    if (teacherRecord?.category === 'madrasa' && !assigned.length) {
-      return db.classes;
-    }
-    return assigned;
+    return allMadrasaClasses.filter((c) => merged.has(c));
   })();
   const [cls, setCls] = useState(availableClasses[0] || '');
   const [date, setDate] = useState(todayISO);
@@ -402,13 +403,19 @@ export function MadrasaAttendanceTab({
       <>
         <h2 className="t">Madrasa Attendance</h2>
         <p className="mut">
-          No class has been assigned to you as Class Teacher yet. Please ask Admin to assign your class in Classes.
+          No Madrasa class has been assigned to you as Class Teacher yet. Please ask Admin to assign your Madrasa class in Madrasa Teachers.
         </p>
       </>
     );
   }
 
-  const students = db.students.filter((s) => s.cls === activeCls && s.status !== 'Archived');
+  const students = db.students.filter((s) => {
+    if (s.status === 'Archived') return false;
+    if (hasCustomMadrasaClasses) {
+      return s.madrasaCls === activeCls || (!s.madrasaCls && s.cls === activeCls);
+    }
+    return s.cls === activeCls;
+  });
 
   async function handleSave() {
     const rec: Record<string, 'P' | 'A'> = {};
