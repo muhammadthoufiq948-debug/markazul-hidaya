@@ -351,7 +351,7 @@ function printStudentMonth(sid,month){
   var p=k.split('|');return p[0]===st.cls&&(p[1]||'').slice(0,7)===month&&DB.att[k]&&DB.att[k][sid];
  }).map(function(k){
   var p=k.split('|'),v=DB.att[k][sid];
-  return {date:p[1]||'',period:p[2]?'Period '+(Number(String(p[2]).replace(/\\D/g,''))+1):'Daily',status:v==='A'?'Absent':v==='L'?'Leave':'Present'};
+  return {date:p[1]||'',period:p[2]?'Period '+(Number(String(p[2]).replace(/\D/g,''))+1):'Daily',status:v==='A'?'Absent':v==='L'?'Leave':'Present'};
  }).sort(function(a,b){return a.date.localeCompare(b.date)||a.period.localeCompare(b.period)});
  var present=entries.filter(function(x){return x.status==='Present'}).length;
  var absent=entries.filter(function(x){return x.status==='Absent'}).length;
@@ -1011,7 +1011,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-mku]
   var dates=Object.keys(days).sort().reverse(),present=0,absent=0,leave=0;
   dates.forEach(function(d){days[d]==='A'?absent++:days[d]==='L'?leave++:present++});
   var rows=dates.map(function(d){var v=days[d];return '<tr><td>'+safeDate(d)+'</td><td style="color:'+(v==='A'?'var(--red)':v==='L'?'#b7791f':'var(--green-d)')+'">'+(v==='A'?'Absent':v==='L'?'Leave':'Present')+'</td></tr>'});
-  return '<h2 class="t">My Attendance</h2><p class="mut">'+esc(s.name)+' · '+esc(s.cls)+'</p><div class="fm"><input type="month" data-att-month value="'+esc(month)+'"></div><div class="stats"><div class="stat"><b>'+present+'</b><small>Present</small></div><div class="stat"><b>'+absent+'</b><small>Absent</small></div><div class="stat"><b>'+leave+'</b><small>Leave</small></div></div>'+tbl(['Date','Status'],rows);
+  return '<h2 class="t">My Attendance</h2><p class="mut">'+esc(s.name)+' · '+esc(s.cls)+'</p><div class="fm"><input type="month" data-att-month value="'+esc(month)+'"><button class="b" data-a="printStudentMonth" data-id="'+esc(s.id)+'" data-month="'+esc(month)+'">Print Full Month</button></div><div class="stats"><div class="stat"><b>'+present+'</b><small>Present</small></div><div class="stat"><b>'+absent+'</b><small>Absent</small></div><div class="stat"><b>'+leave+'</b><small>Leave</small></div></div>'+tbl(['Date','Status'],rows);
  };
 
  /* Rankings: Admin keeps the existing management page; Teachers see assigned classes; Students see only their own results. */
