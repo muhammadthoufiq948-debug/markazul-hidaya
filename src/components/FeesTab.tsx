@@ -48,22 +48,6 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
   const [adjAmount, setAdjAmount] = useState('');
   const [adjNote, setAdjNote] = useState('');
 
-  function ReceiptActionButtons({ tx }: { tx: FinanceEntry }) {
-    return (
-      <span style={{ whiteSpace: 'nowrap' }}>
-        <button type="button" className="b" onClick={() => handleReceiptAction(tx, 'show')}>
-          Show
-        </button>{' '}
-        <button type="button" className="b" onClick={() => handleReceiptAction(tx, 'print')}>
-          Print
-        </button>{' '}
-        <button type="button" className="b" onClick={() => handleReceiptAction(tx, 'download')}>
-          Download
-        </button>
-      </span>
-    );
-  }
-
   function handleReceiptAction(tx: FinanceEntry, action: 'show' | 'print' | 'download') {
     if (me.role === 'student' && tx.sid !== me.id) {
       onToast('You can only access your own receipts');
@@ -82,6 +66,22 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
     if (!openHtmlWindow(html, action === 'print')) {
       onToast('Please allow pop-ups to open the receipt');
     }
+  }
+
+  function ReceiptActionButtons({ tx }: { tx: FinanceEntry }) {
+    return (
+      <span style={{ whiteSpace: 'nowrap' }}>
+        <button type="button" className="b" onClick={() => handleReceiptAction(tx, 'show')}>
+          Show
+        </button>{' '}
+        <button type="button" className="b" onClick={() => handleReceiptAction(tx, 'print')}>
+          Print
+        </button>{' '}
+        <button type="button" className="b" onClick={() => handleReceiptAction(tx, 'download')}>
+          Download
+        </button>
+      </span>
+    );
   }
 
   if (me.role === 'student') {
@@ -137,7 +137,7 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
   async function handleFeeSubmit(e: FormEvent) {
     e.preventDefault();
     if (!selectedStudent) {
-      onToast('Choose a student');
+      onToast('Register a student first');
       return;
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
@@ -286,7 +286,7 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
     const targetSid = activeStudents.some((s) => s.id === adjSid) ? adjSid : activeStudents[0]?.id || '';
     const targetStudent = activeStudents.find((s) => s.id === targetSid);
     if (!targetStudent) {
-      onToast('Choose a student');
+      onToast('Register a student first');
       return;
     }
     const amt = Number(adjAmount);
@@ -325,135 +325,165 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
     onToast(adjDirection === 'add' ? 'Fee increased successfully' : 'Fee reduced / discount applied');
   }
 
+  const totalCharged = activeStudents.reduce((acc, st) => acc + feeTotal(db, st), 0);
+  const totalReceived = activeStudents.reduce((acc, st) => acc + feePaid(db, st), 0);
   const pendingStudents = activeStudents.filter((st) => feeBalance(db, st) > 0);
   const pendingTotal = pendingStudents.reduce((acc, st) => acc + feeBalance(db, st), 0);
-  const allPaidReceipts = (db.fin || []).filter((x) => x.type === 'paid').slice().reverse();
+  const allTransactions = (db.fin || []).slice().reverse();
+  const allPaidReceipts = allTransactions.filter((x) => x.type === 'paid');
+  const allAdjustments = (db.feeAdjustments || []).slice().reverse();
   const studentById = new Map(db.students.map((st) => [st.id, st]));
 
   return (
     <>
       <h2 className="t">Fees</h2>
-      {activeStudents.length ? (
-        <form className="fm" onSubmit={handleFeeSubmit}>
-          <div style={{ display: 'flex', gap: 8, flex: '1 1 100%' }}>
-            <button
-              type="button"
-              className={mode === 'credit' ? 'b' : 'x'}
-              aria-pressed={mode === 'credit'}
-              onClick={() => {
-                setMode('credit');
-                setAmount('');
-              }}
-            >
-              Credit · Amount Received
-            </button>
-            <button
-              type="button"
-              className={mode === 'debit' ? 'b' : 'x'}
-              aria-pressed={mode === 'debit'}
-              onClick={() => {
-                setMode('debit');
-                setAmount('');
-              }}
-            >
-              Debit · Add Fee
-            </button>
-          </div>
-          <select
-            value={selectedSid}
-            onChange={(e) => {
-              setSid(e.target.value);
+
+      <div className="stats">
+        <div className="stat">
+          <b>{money(totalReceived)}</b>
+          <small>Total Received (Credit)</small>
+        </div>
+        <div className="stat">
+          <b>{money(totalCharged)}</b>
+          <small>Total Fees Charged (Debit)</small>
+        </div>
+        <div className="stat">
+          <b>{money(pendingTotal)}</b>
+          <small>Total Pending</small>
+        </div>
+        <div className="stat">
+          <b>{pendingStudents.length}</b>
+          <small>Students with Pending Fees</small>
+        </div>
+      </div>
+
+      <h3>Credit &amp; Debit Entry</h3>
+      {!activeStudents.length && (
+        <p className="mut">Register at least one student under Students before recording fees.</p>
+      )}
+      <form className="fm" onSubmit={handleFeeSubmit}>
+        <div style={{ display: 'flex', gap: 8, flex: '1 1 100%', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className={mode === 'credit' ? 'b' : 'x'}
+            aria-pressed={mode === 'credit'}
+            onClick={() => {
+              setMode('credit');
               setAmount('');
             }}
-            required
           >
-            {activeStudents.map((st) => (
+            Credit · Amount Received
+          </button>
+          <button
+            type="button"
+            className={mode === 'debit' ? 'b' : 'x'}
+            aria-pressed={mode === 'debit'}
+            onClick={() => {
+              setMode('debit');
+              setAmount('');
+            }}
+          >
+            Debit · Add Fee
+          </button>
+        </div>
+        <select
+          value={selectedSid}
+          onChange={(e) => {
+            setSid(e.target.value);
+            setAmount('');
+          }}
+          disabled={!activeStudents.length}
+          required
+        >
+          {activeStudents.length ? (
+            activeStudents.map((st) => (
               <option key={st.id} value={st.id}>
                 {st.name} · {st.cls || ''} · Pending {money(feeBalance(db, st))}
               </option>
-            ))}
-          </select>
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
-          <input type="month" value={feeMonth} onChange={(e) => setFeeMonth(e.target.value)} required />
-          <input
-            type="number"
-            min="0.01"
-            max={mode === 'credit' ? Math.max(selectedBalance, 0.01) : undefined}
-            step="0.01"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            placeholder={mode === 'credit' ? 'Enter amount received (₹)' : 'Enter fee amount to add (₹)'}
-            required
-          />
-          {mode === 'credit' && (
-            <div style={{ flex: '1 1 180px' }}>
-              <select value={paymentMode} onChange={(e) => setPaymentMode(e.target.value)}>
-                <option value="Cash">Cash</option>
-                <option value="UPI">UPI</option>
-                <option value="Bank transfer">Bank transfer</option>
-                <option value="Cheque">Cheque</option>
-                <option value="Other">Other</option>
-              </select>
-            </div>
+            ))
+          ) : (
+            <option value="">No students registered yet</option>
           )}
-          <input
-            value={desc}
-            onChange={(e) => setDesc(e.target.value)}
-            placeholder="Fee description / note (optional)"
-          />
-          <button className="b" type="submit">
-            {mode === 'credit' ? 'Save Credit & Print Receipt' : 'Save Debit'}
-          </button>
-        </form>
-      ) : (
-        <p className="mut">No students registered.</p>
-      )}
+        </select>
+        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+        <input type="month" value={feeMonth} onChange={(e) => setFeeMonth(e.target.value)} required />
+        <input
+          type="number"
+          min="0.01"
+          max={mode === 'credit' && activeStudents.length ? Math.max(selectedBalance, 0.01) : undefined}
+          step="0.01"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          placeholder={mode === 'credit' ? 'Enter amount received (₹)' : 'Enter fee amount to add (₹)'}
+          required
+        />
+        {mode === 'credit' && (
+          <div style={{ flex: '1 1 180px' }}>
+            <select value={paymentMode} onChange={(e) => setPaymentMode(e.target.value)}>
+              <option value="Cash">Cash</option>
+              <option value="UPI">UPI</option>
+              <option value="Bank transfer">Bank transfer</option>
+              <option value="Cheque">Cheque</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        )}
+        <input
+          value={desc}
+          onChange={(e) => setDesc(e.target.value)}
+          placeholder="Fee description / note (optional)"
+        />
+        <button className="b" type="submit" disabled={!activeStudents.length}>
+          {mode === 'credit' ? 'Save Credit & Print Receipt' : 'Save Debit'}
+        </button>
+      </form>
 
       {isAdmin && (
         <>
           <h3>Fee Increase / Discount</h3>
-          {activeStudents.length ? (
-            <form className="fm" onSubmit={handleFeeAdjustment}>
-              <select
-                value={activeStudents.some((s) => s.id === adjSid) ? adjSid : activeStudents[0]?.id || ''}
-                onChange={(e) => setAdjSid(e.target.value)}
-                required
-              >
-                {activeStudents.map((st) => (
+          <form className="fm" onSubmit={handleFeeAdjustment}>
+            <select
+              value={activeStudents.some((s) => s.id === adjSid) ? adjSid : activeStudents[0]?.id || ''}
+              onChange={(e) => setAdjSid(e.target.value)}
+              disabled={!activeStudents.length}
+              required
+            >
+              {activeStudents.length ? (
+                activeStudents.map((st) => (
                   <option key={st.id} value={st.id}>
                     {st.name} · {st.cls || ''} · Total {money(feeTotal(db, st))} · Pending{' '}
                     {money(feeBalance(db, st))}
                   </option>
-                ))}
-              </select>
-              <select
-                value={adjDirection}
-                onChange={(e) => setAdjDirection(e.target.value as 'add' | 'reduce')}
-              >
-                <option value="add">Increase Fee (+)</option>
-                <option value="reduce">Reduce / Discount (-)</option>
-              </select>
-              <input
-                type="number"
-                min="0.01"
-                step="0.01"
-                value={adjAmount}
-                onChange={(e) => setAdjAmount(e.target.value)}
-                placeholder="Adjustment amount (₹)"
-                required
-              />
-              <input
-                value={adjNote}
-                onChange={(e) => setAdjNote(e.target.value)}
-                placeholder="Reason / note (optional)"
-              />
-              <button className="b" type="submit">
-                Apply Adjustment
-              </button>
-            </form>
-          ) : (
-            <p className="mut">Register students first.</p>
-          )}
+                ))
+              ) : (
+                <option value="">No students registered yet</option>
+              )}
+            </select>
+            <select
+              value={adjDirection}
+              onChange={(e) => setAdjDirection(e.target.value as 'add' | 'reduce')}
+            >
+              <option value="add">Increase Fee (+)</option>
+              <option value="reduce">Reduce / Discount (-)</option>
+            </select>
+            <input
+              type="number"
+              min="0.01"
+              step="0.01"
+              value={adjAmount}
+              onChange={(e) => setAdjAmount(e.target.value)}
+              placeholder="Adjustment amount (₹)"
+              required
+            />
+            <input
+              value={adjNote}
+              onChange={(e) => setAdjNote(e.target.value)}
+              placeholder="Reason / note (optional)"
+            />
+            <button className="b" type="submit" disabled={!activeStudents.length}>
+              Apply Adjustment
+            </button>
+          </form>
 
           <h3>Receipt Design</h3>
           <form className="fm" onSubmit={handleSaveReceiptDesign}>
@@ -508,17 +538,6 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
         </>
       )}
 
-      <div className="stats">
-        <div className="stat">
-          <b>{money(pendingTotal)}</b>
-          <small>Total Pending</small>
-        </div>
-        <div className="stat">
-          <b>{pendingStudents.length}</b>
-          <small>Students with Pending Fees</small>
-        </div>
-      </div>
-
       <h3>Pending Fees</h3>
       <div className="tw">
         <table>
@@ -563,7 +582,41 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
             ) : (
               <tr>
                 <td colSpan={6} className="mut">
-                  Nothing here yet.
+                  No pending fees.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Student Fee Summary</h3>
+      <div className="tw">
+        <table>
+          <tbody>
+            <tr>
+              <th>Student</th>
+              <th>Class</th>
+              <th>Monthly Fee</th>
+              <th>Total Fee</th>
+              <th>Paid (Credit)</th>
+              <th>Pending</th>
+            </tr>
+            {activeStudents.length ? (
+              activeStudents.map((st) => (
+                <tr key={st.id}>
+                  <td>{st.name}</td>
+                  <td>{st.cls || '-'}</td>
+                  <td>{money(Number(st.monthlyFee) || 0)}</td>
+                  <td>{money(feeTotal(db, st))}</td>
+                  <td>{money(feePaid(db, st))}</td>
+                  <td>{money(feeBalance(db, st))}</td>
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td colSpan={6} className="mut">
+                  No students registered yet.
                 </td>
               </tr>
             )}
@@ -613,6 +666,82 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
           </tbody>
         </table>
       </div>
+
+      <h3>Debit &amp; Credit History</h3>
+      <div className="tw">
+        <table>
+          <tbody>
+            <tr>
+              <th>Date</th>
+              <th>Student</th>
+              <th>Type</th>
+              <th>Fee Month</th>
+              <th>Mode</th>
+              <th>Amount</th>
+              <th>Note</th>
+              <th>By</th>
+              <th>Receipt</th>
+            </tr>
+            {allTransactions.length ? (
+              allTransactions.map((tx) => {
+                const st = studentById.get(tx.sid);
+                return (
+                  <tr key={tx.id}>
+                    <td>{shortReceiptDate(tx.date)}</td>
+                    <td>{tx.receiptName || st?.name || '(removed)'}</td>
+                    <td>{tx.type === 'paid' ? 'Credit (Received)' : 'Debit (Fee Added)'}</td>
+                    <td>{tx.feeMonth || '-'}</td>
+                    <td>{tx.type === 'paid' ? tx.paymentMode || 'Cash' : '-'}</td>
+                    <td>{money(tx.amt)}</td>
+                    <td>{tx.desc || '-'}</td>
+                    <td>{tx.by || '-'}</td>
+                    <td>{tx.type === 'paid' ? <ReceiptActionButtons tx={tx} /> : '-'}</td>
+                  </tr>
+                );
+              })
+            ) : (
+              <tr>
+                <td colSpan={9} className="mut">
+                  No debit or credit transactions recorded yet.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {allAdjustments.length > 0 && (
+        <>
+          <h3>Fee Adjustments Log</h3>
+          <div className="tw">
+            <table>
+              <tbody>
+                <tr>
+                  <th>Date</th>
+                  <th>Student</th>
+                  <th>Adjustment</th>
+                  <th>Amount</th>
+                  <th>Note</th>
+                  <th>By</th>
+                </tr>
+                {allAdjustments.map((adj) => {
+                  const st = studentById.get(adj.sid);
+                  return (
+                    <tr key={adj.id}>
+                      <td>{shortReceiptDate(adj.date)}</td>
+                      <td>{st?.name || '(removed)'}</td>
+                      <td>{adj.direction === 'add' ? 'Increase (+)' : 'Discount (-)'}</td>
+                      <td>{money(adj.amount)}</td>
+                      <td>{adj.note || '-'}</td>
+                      <td>{adj.by || '-'}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </>
   );
 }
