@@ -1332,16 +1332,7 @@ window.deleteStudentRecord=function(id){
  V.Settings=function(){
   var base=previousSettings?previousSettings():'<h2 class="t">Settings</h2>';
   if(!isAdmin())return base;
-  var logoNote=DB.settings.logo?'<p class="mut">A school logo is already uploaded. The receipt will use this logo.</p>':'<p class="mut">Upload the school logo using the existing Logo option above. The receipt will use it automatically.</p>';
-  var sealNote=DB.settings.schoolSeal?'<p class="mut">School seal uploaded.</p>':'';
-  var signNote=DB.settings.principalSignature?'<p class="mut">Principal signature uploaded.</p>':'';
-  return base+'<h3>Fee receipt settings</h3><p class="mut">These settings are used only on printed fee receipts. School logo comes from the existing Logo upload above.</p>'
-   +'<form class="fm" data-f="receiptBrand">'
-   +'<div style="flex:1 1 260px"><small class="mut">Receipt school name</small><input name="receiptSchoolName" value="'+escReceipt(DB.settings.receiptSchoolName||'MARKAZ PUBLIC SCHOOL')+'" required></div>'
-   +'<div style="flex:1 1 220px"><small class="mut">School seal (PNG/JPG)</small><input type="file" name="schoolSeal" accept="image/*">'+sealNote+'</div>'
-   +'<div style="flex:1 1 220px"><small class="mut">Principal signature (PNG/JPG)</small><input type="file" name="principalSignature" accept="image/*">'+signNote+'</div>'
-   +'<div style="flex:1 1 260px">'+logoNote+'</div>'
-   +'<button class="b">Save receipt settings</button></form>';
+  return base;
  };
 
  TABS.teacher=TABS.teacher.filter(function(x){return x!=='Fees'&&x!=='Pending Fees'});
@@ -1370,8 +1361,17 @@ window.deleteStudentRecord=function(id){
    +'<select name="paymentMode"><option value="Cash" selected>Cash</option><option value="UPI">UPI</option><option value="Bank transfer">Bank transfer</option><option value="Cheque">Cheque</option><option value="Other">Other</option></select>'
    +'<input name="desc" placeholder="Fee description (e.g. Monthly tuition fee)">'
    +'<button class="b">Save payment & create receipt</button></form>':'<p class="mut">No pending fees to collect. Register students or review the fee totals first.</p>';
+  var logoNote=DB.settings.logo?'<p class="mut">School logo uploaded.</p>':'';
+  var sealNote=DB.settings.schoolSeal?'<p class="mut">School seal uploaded.</p>':'';
+  var signNote=DB.settings.principalSignature?'<p class="mut">Principal signature uploaded.</p>':'';
+  var brandForm='<h3>Receipt design and school details</h3><form class="fm" data-f="receiptBrand">'
+   +'<div style="flex:1 1 260px"><small class="mut">School name on receipt</small><input name="receiptSchoolName" value="'+escReceipt(DB.settings.receiptSchoolName||'MARKAZ PUBLIC SCHOOL')+'" required></div>'
+   +'<div style="flex:1 1 220px"><small class="mut">School logo (PNG/JPG)</small><input type="file" name="schoolLogo" accept="image/*">'+logoNote+'</div>'
+   +'<div style="flex:1 1 220px"><small class="mut">School seal (PNG/JPG)</small><input type="file" name="schoolSeal" accept="image/*">'+sealNote+'</div>'
+   +'<div style="flex:1 1 220px"><small class="mut">Principal signature (PNG/JPG)</small><input type="file" name="principalSignature" accept="image/*">'+signNote+'</div>'
+   +'<button class="b">Save receipt design</button></form>';
   return '<h2 class="t">Fees & Receipts</h2><p class="mut">Admin-only fee collection. Enter the payment date and fee month, then save and print the receipt.</p>'
-   +'<h3>Record payment and create receipt</h3>'+paymentForm
+   +brandForm+'<h3>Record payment and create receipt</h3>'+paymentForm
    +'<h3>Student fee summary</h3>'+tbl(['Student','Class','Monthly fee','Total fees','Paid','Pending'],rows)
    +'<h3>Pending fees</h3>'+tbl(['Student','Phone','Class','Pending amount'],pendingRows)
    +'<h3>Receipt history</h3>'+tbl(['Date paid','Receipt no.','Student name','Phone','Amount',''],history);
@@ -1438,10 +1438,12 @@ window.deleteStudentRecord=function(id){
    if(!isAdmin()){toast('Only Admin can change receipt settings');return}
    var data=new FormData(form);
    DB.settings.receiptSchoolName=String(data.get('receiptSchoolName')||'MARKAZ PUBLIC SCHOOL').trim()||'MARKAZ PUBLIC SCHOOL';
+   var logo=form.elements.schoolLogo&&form.elements.schoolLogo.files[0];
    var seal=form.elements.schoolSeal&&form.elements.schoolSeal.files[0];
    var sign=form.elements.principalSignature&&form.elements.principalSignature.files[0];
    (async function(){
     try{
+     if(logo)DB.settings.logo=await fileToPng(logo,600);
      if(seal)DB.settings.schoolSeal=await fileToPng(seal,600);
      if(sign)DB.settings.principalSignature=await fileToPng(sign,600);
      save();toast('Receipt settings saved');render();
