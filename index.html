@@ -1299,32 +1299,30 @@ window.deleteStudentRecord=function(id){
   var st=(DB.students||[]).find(function(x){return x.id===tx.sid});
   if(!st||!tx)return '';
   var school=DB.settings.receiptSchoolName||'MARKAZ PUBLIC SCHOOL';
-  var logo=DB.settings.logo||'',seal=DB.settings.schoolSeal||'',signature=DB.settings.principalSignature||'';
-  var total=totalFeeReceipt(st),paid=paidFeeReceipt(st),pending=pendingFeeReceipt(st);
+  var logo=DB.settings.logo||'',style=['classic','modern','minimal'].indexOf(DB.settings.receiptStyle)>=0?DB.settings.receiptStyle:'classic';
+  var total=tx.totalFeeAtPayment!==undefined?Number(tx.totalFeeAtPayment):totalFeeReceipt(st);
+  var paid=tx.paidAfter!==undefined?Number(tx.paidAfter):paidFeeReceipt(st);
+  var pending=tx.balanceAfter!==undefined?Number(tx.balanceAfter):pendingFeeReceipt(st);
   var name=tx.receiptName||st.name,phone=tx.receiptPhone||st.phone||'-';
   var monthText=tx.feeMonth||'';
   if(monthText){var md=new Date(monthText+'-01T00:00:00');if(!isNaN(md.getTime()))monthText=md.toLocaleDateString('en-IN',{month:'long',year:'numeric'})}
-  var logoHTML=logo?'<img class="logo" src="'+escReceipt(logo)+'" alt="School logo">':'';
-  var sealHTML=seal?'<img class="seal-img" src="'+escReceipt(seal)+'" alt="School seal">':'<div class="seal-placeholder">SCHOOL SEAL</div>';
-  var signHTML=signature?'<img class="signature-img" src="'+escReceipt(signature)+'" alt="Principal signature">':'<div class="sign-line"></div>';
+  var logoHTML=logo?'<img class="logo" src="'+escReceipt(logo)+'" alt="School logo">':'<div class="logo-empty">MPS</div>';
   var rno=tx.receiptNo||receiptNumber();
   return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fee Receipt '+escReceipt(rno)+'</title><style>'
-   +'*{box-sizing:border-box}body{margin:0;padding:24px;background:#eef2f6;color:#162238;font-family:Arial,Helvetica,sans-serif}.receipt{width:100%;max-width:720px;margin:0 auto;background:#fff;border:1px solid #d8e0e9;padding:28px;box-shadow:0 8px 28px rgba(10,26,51,.08)}'
-   +'.head{display:grid;grid-template-columns:76px 1fr 76px;align-items:center;gap:12px;padding-bottom:16px;border-bottom:3px solid #17345c}.logo{max-width:72px;max-height:72px;object-fit:contain}.school{text-align:center}.school h1{font-size:25px;margin:0 0 5px;letter-spacing:.5px;color:#102c50}.school p{margin:0;font-size:12px;color:#526179}.receipt-title{text-align:center;font-weight:800;letter-spacing:2px;font-size:18px;margin:18px 0;color:#17345c}'
-   +'.row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0}.field{border:1px solid #dbe2ea;padding:9px 11px;min-height:48px}.label{display:block;color:#65748a;font-size:10px;text-transform:uppercase;letter-spacing:.7px;margin-bottom:5px}.value{font-size:14px;font-weight:700;overflow-wrap:anywhere}.fee-table{width:100%;border-collapse:collapse;margin:16px 0}.fee-table th{background:#17345c;color:#fff;text-align:left;padding:10px;font-size:12px}.fee-table td{border:1px solid #dbe2ea;padding:10px;font-size:13px}.fee-table td:last-child{text-align:right;font-weight:700}.summary{margin-left:auto;width:100%;max-width:330px}.summary td{padding:7px 9px;border-bottom:1px solid #e4e9ef;font-size:13px}.summary td:last-child{text-align:right;font-weight:700}.paid{font-size:23px;font-weight:800;color:#14805a;text-align:right;margin:14px 0}'
-   +'.foot{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:end;margin-top:36px}.seal-area{text-align:center;min-height:110px;display:flex;flex-direction:column;align-items:center;justify-content:end}.seal-img{max-width:95px;max-height:80px;object-fit:contain}.seal-placeholder{height:70px;width:70px;border:1px dashed #aab4c2;border-radius:50%;display:grid;place-items:center;color:#8995a6;font-size:9px}.sign-area{text-align:center;min-height:110px;display:flex;flex-direction:column;align-items:center;justify-content:end}.signature-img{max-width:150px;max-height:65px;object-fit:contain}.sign-line{width:175px;border-bottom:1px solid #26384f;height:50px}.caption{font-size:11px;font-weight:700;margin-top:7px}.thanks{text-align:center;color:#65748a;font-size:11px;margin-top:18px;padding-top:12px;border-top:1px dashed #bdc7d3}.print{display:block;margin:20px auto 0;border:0;border-radius:8px;background:#17345c;color:#fff;padding:12px 24px;font-weight:700;cursor:pointer}'
-   +'@media(max-width:560px){body{padding:8px}.receipt{padding:15px}.head{grid-template-columns:52px 1fr 12px}.logo{max-width:50px;max-height:56px}.school h1{font-size:19px}.row{gap:7px}.field{padding:8px}.value{font-size:12px}}@page{size:A5 portrait;margin:8mm}@media print{body{padding:0;background:#fff}.receipt{max-width:none;width:100%;border:0;box-shadow:none;margin:0 auto;padding:0}.print{display:none}.head{break-inside:avoid}.foot{break-inside:avoid}}'
-   +'</style></head><body><main class="receipt">'
-   +'<header class="head">'+logoHTML+'<div class="school"><h1>'+escReceipt(school)+'</h1><p>'+escReceipt(DB.settings.address||'')+(DB.settings.phone?' · '+escReceipt(DB.settings.phone):'')+'</p></div><div></div></header>'
-   +'<div class="receipt-title">SCHOOL FEE RECEIPT</div>'
-   +'<div class="row"><div class="field"><span class="label">Receipt number</span><span class="value">'+escReceipt(rno)+'</span></div><div class="field"><span class="label">Date paid</span><span class="value">'+escReceipt(dateReceipt(tx.date))+'</span></div></div>'
-   +'<div class="row"><div class="field"><span class="label">Student name</span><span class="value">'+escReceipt(name)+'</span></div><div class="field"><span class="label">Phone number</span><span class="value">'+escReceipt(phone)+'</span></div></div>'
-   +'<div class="row"><div class="field"><span class="label">Class</span><span class="value">'+escReceipt(st.cls||'-')+'</span></div><div class="field"><span class="label">Admission number</span><span class="value">'+escReceipt(st.adm||'-')+'</span></div></div>'
-   +'<div class="row"><div class="field"><span class="label">Fee month</span><span class="value">'+escReceipt(monthText||'-')+'</span></div><div class="field"><span class="label">Payment mode</span><span class="value">'+escReceipt(tx.paymentMode||'Cash')+'</span></div></div>'
-   +'<table class="fee-table"><tr><th>Particulars</th><th style="text-align:right">Amount (INR)</th></tr><tr><td>'+escReceipt(tx.desc||'Monthly tuition fee')+'</td><td>'+escReceipt(moneyReceipt(tx.amt))+'</td></tr></table>'
-   +'<div class="paid">Amount received: '+escReceipt(moneyReceipt(tx.amt))+'</div>'
-   +'<table class="summary"><tr><td>Total school fees</td><td>'+escReceipt(moneyReceipt(total))+'</td></tr><tr><td>Total paid</td><td>'+escReceipt(moneyReceipt(paid))+'</td></tr><tr><td><b>Pending balance</b></td><td><b>'+escReceipt(moneyReceipt(pending))+'</b></td></tr></table>'
-   +'<div class="foot"><div class="seal-area">'+sealHTML+'<div class="caption">School Seal</div></div><div class="sign-area">'+signHTML+'<div class="caption">Principal Signature</div></div></div>'
+   +'*{box-sizing:border-box}body{margin:0;padding:24px;background:#edf1f6;color:#17243a;font-family:Arial,Helvetica,sans-serif}.receipt{width:100%;max-width:760px;margin:0 auto;background:#fff;padding:30px;position:relative}.head{display:grid;grid-template-columns:82px 1fr 20px;align-items:center;gap:12px;padding:9px 0 18px;border-bottom:2px solid #17365d}.logo{width:72px;height:72px;max-width:72px;max-height:72px;object-fit:contain}.logo-empty{width:68px;height:68px;border:2px solid #c9a45c;border-radius:50%;display:grid;place-items:center;color:#17365d;font-weight:800}.school{text-align:center}.school h1{font-size:26px;margin:0 0 6px;letter-spacing:.8px;color:#17365d}.school p{margin:0;font-size:11px;color:#65748a}.school .sub{text-align:center;font-size:12px;font-weight:800;letter-spacing:2px;color:#b18b42;margin-top:8px}'
+   +'.top-meta{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 0 18px}.receipt-no{padding:9px 12px;font-size:12px}.paid-date{text-align:right;font-size:12px;color:#536278}.paid-date b{display:block;font-size:14px;color:#17243a;margin-top:3px}.section-title{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:#b18b42;font-weight:800;margin:18px 0 8px}'
+   +'.student-grid,.fee-info{display:grid;grid-template-columns:1fr 1fr;gap:9px}.fee-info{margin-top:9px}.field{border:1px solid #dce3eb;border-radius:5px;padding:9px 11px;min-height:48px}.label{display:block;color:#7a8798;font-size:9px;text-transform:uppercase;letter-spacing:.9px;margin-bottom:5px}.value{font-size:13px;font-weight:700;overflow-wrap:anywhere}.fee-table{width:100%;border-collapse:collapse;margin:18px 0 12px}.fee-table th{background:#17365d;color:#fff;text-align:left;padding:11px;font-size:11px}.fee-table td{border:1px solid #dce3eb;padding:12px;font-size:13px}.fee-table td:last-child{text-align:right;font-weight:700}'
+   +'.amount-band{display:flex;justify-content:space-between;align-items:center;padding:13px 15px;background:#f4f7fa;border:1px solid #dce3eb}.amount-band span{font-size:12px;color:#65748a;font-weight:700;text-transform:uppercase}.amount-band strong{font-size:23px;color:#11764f}.summary{margin:14px 0 0 auto;width:100%;max-width:350px;border-collapse:collapse}.summary td{padding:7px 10px;border-bottom:1px solid #e4e9ef;font-size:12px}.summary td:last-child{text-align:right;font-weight:700}.summary tr:last-child td{font-weight:800;font-size:14px}'
+   +'.foot{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:end;margin-top:38px;padding-top:12px;border-top:1px dashed #bfc9d6}.seal-area,.sign-area{text-align:center;min-height:115px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}.stamp-circle{width:78px;height:78px;border:1.5px dashed #9aa8ba;border-radius:50%;display:grid;place-items:center;color:#8996a8;font-size:10px;font-weight:700}.sign-line{width:190px;height:69px;border-bottom:1px solid #526278}.caption{font-size:10px;font-weight:800;letter-spacing:1px;color:#536278;margin-top:8px}.thanks{text-align:center;color:#7a8798;font-size:10px;margin-top:19px;padding-top:12px;border-top:1px solid #e7ebf0}.print{display:block;margin:20px auto 0;border:0;border-radius:7px;background:#17365d;color:#fff;padding:12px 25px;font-weight:700;cursor:pointer}'
+   +'.receipt.modern{border:1px solid #cbd5e1;border-top:8px solid #17365d;box-shadow:0 12px 30px rgba(17,39,70,.12)}.receipt.modern .head{border-bottom:3px solid #c9a45c}.receipt.classic{border:3px double #b18b42;outline:1px solid #17365d;outline-offset:-9px}.receipt.classic .receipt-no{border:1px solid #d9c48d;background:#fffaf0}.receipt.minimal{border:1px solid #d8e0e9}.receipt.minimal .head{border-bottom:1px solid #d8e0e9}.receipt.minimal .school h1{color:#222}.receipt.minimal .section-title{color:#555}.receipt.minimal .fee-table th{background:#f0f2f5;color:#222}.receipt.minimal .amount-band{background:#fff;border:1px solid #bbb}'
+   +'@media(max-width:560px){body{padding:8px}.receipt{padding:19px}.head{grid-template-columns:55px 1fr 10px;gap:7px}.logo{width:52px;height:52px}.logo-empty{width:48px;height:48px}.school h1{font-size:18px}.field{padding:8px}.value{font-size:11px}.stamp-circle{width:65px;height:65px}.sign-line{width:140px;height:60px}}@page{size:A5 portrait;margin:7mm}@media print{body{padding:0;background:#fff}.receipt{max-width:none;width:100%;margin:0 auto;padding:19px;box-shadow:none}.print{display:none}}'
+   +'</style></head><body><main class="receipt '+style+'"><header class="head">'+logoHTML+'<div class="school"><h1>'+escReceipt(school)+'</h1><p>'+escReceipt(DB.settings.address||'')+(DB.settings.phone?' · '+escReceipt(DB.settings.phone):'')+'</p><div class="sub">SCHOOL FEE RECEIPT</div></div><div></div></header>'
+   +'<div class="top-meta"><div class="receipt-no">RECEIPT NO. <b>'+escReceipt(rno)+'</b></div><div class="paid-date">DATE PAID<b>'+escReceipt(dateReceipt(tx.date))+'</b></div></div>'
+   +'<div class="section-title">Student details</div><div class="student-grid"><div class="field"><span class="label">Student name</span><span class="value">'+escReceipt(name)+'</span></div><div class="field"><span class="label">Phone number</span><span class="value">'+escReceipt(phone)+'</span></div><div class="field"><span class="label">Class</span><span class="value">'+escReceipt(st.cls||'-')+'</span></div><div class="field"><span class="label">Admission number</span><span class="value">'+escReceipt(st.adm||'-')+'</span></div></div>'
+   +'<div class="fee-info"><div class="field"><span class="label">Fee month</span><span class="value">'+escReceipt(monthText||'-')+'</span></div><div class="field"><span class="label">Payment mode</span><span class="value">'+escReceipt(tx.paymentMode||'Cash')+'</span></div></div>'
+   +'<table class="fee-table"><tr><th>PARTICULARS</th><th style="text-align:right">AMOUNT (INR)</th></tr><tr><td>'+escReceipt(tx.desc||'Monthly tuition fee')+'</td><td>'+escReceipt(moneyReceipt(tx.amt))+'</td></tr></table>'
+   +'<div class="amount-band"><span>Amount received</span><strong>'+escReceipt(moneyReceipt(tx.amt))+'</strong></div><table class="summary"><tr><td>Total school fees</td><td>'+escReceipt(moneyReceipt(total))+'</td></tr><tr><td>Total paid</td><td>'+escReceipt(moneyReceipt(paid))+'</td></tr><tr><td>Pending balance</td><td>'+escReceipt(moneyReceipt(pending))+'</td></tr></table>'
+   +'<div class="foot"><div class="seal-area"><div class="stamp-circle">SEAL</div><div class="caption">SCHOOL SEAL</div></div><div class="sign-area"><div class="sign-line"></div><div class="caption">PRINCIPAL SIGNATURE</div></div></div>'
    +'<div class="thanks">Received with thanks. Please keep this receipt for your records.</div><button class="print" onclick="window.print()">Print Receipt</button></main></body></html>';
  }
 
@@ -1351,6 +1349,20 @@ window.deleteStudentRecord=function(id){
    var st=(DB.students||[]).find(function(y){return y.id===x.sid});
    return '<tr><td>'+escReceipt(dateReceipt(x.date))+'</td><td>'+escReceipt(x.receiptNo||'-')+'</td><td>'+escReceipt(x.receiptName||(st&&st.name)||'-')+'</td><td>'+escReceipt(x.receiptPhone||(st&&st.phone)||'-')+'</td><td>'+moneyReceipt(x.amt)+'</td><td><button class="b" data-a="printSchoolFeeReceipt" data-id="'+escReceipt(x.id)+'">Print receipt</button></td></tr>';
   });
+  var todayReceipts=(DB.fin||[]).filter(function(x){return x.type==='paid'&&String(x.date||'').slice(0,10)===localDateReceipt()}).slice().reverse().map(function(x){
+   var st=(DB.students||[]).find(function(y){return y.id===x.sid});
+   return '<tr><td>'+escReceipt(x.receiptNo||'-')+'</td><td>'+escReceipt(x.receiptName||(st&&st.name)||'-')+'</td><td>'+moneyReceipt(x.amt)+'</td><td><button class="b" data-a="printSchoolFeeReceipt" data-id="'+escReceipt(x.id)+'">Print today’s receipt</button></td></tr>';
+  });
+  var adjustmentHistory=(DB.feeAdjustments||[]).slice().reverse().map(function(a){
+   var st=(DB.students||[]).find(function(y){return y.id===a.sid});
+   return '<tr><td>'+escReceipt(dateReceipt(a.date))+'</td><td>'+escReceipt(st?st.name:'-')+'</td><td>'+(a.direction==='add'?'Fee increased':'Discount / reduced')+'</td><td>'+moneyReceipt(a.amount)+'</td><td>'+escReceipt(a.note||'-')+'</td></tr>';
+  });
+  var adjustmentForm=students.length?'<h3>Increase / Reduce Fee</h3><form class="fm" data-f="feeAdjustment">'
+   +'<select name="sid" required>'+feeOptions(students)+'</select>'
+   +'<select name="direction"><option value="add">Increase fee</option><option value="reduce">Reduce fee / Discount</option></select>'
+   +'<input name="amount" type="number" min="0.01" step="0.01" placeholder="Adjustment amount (₹)" required>'
+   +'<input name="note" placeholder="Reason (optional)">'
+   +'<button class="b">Apply adjustment</button></form>':'';
   var paymentForm=paymentStudents.length?'<form class="fm" data-f="schoolFeePayment">'
    +'<select name="sid" data-fee-student required>'+feeOptions(paymentStudents)+'</select>'
    +'<input name="receiptName" id="feeReceiptName" placeholder="Student name on receipt" value="'+escReceipt(first.name)+'" required>'
@@ -1362,19 +1374,18 @@ window.deleteStudentRecord=function(id){
    +'<input name="desc" placeholder="Fee description (e.g. Monthly tuition fee)">'
    +'<button class="b">Save payment & create receipt</button></form>':'<p class="mut">No pending fees to collect. Register students or review the fee totals first.</p>';
   var logoNote=DB.settings.logo?'<p class="mut">School logo uploaded.</p>':'';
-  var sealNote=DB.settings.schoolSeal?'<p class="mut">School seal uploaded.</p>':'';
-  var signNote=DB.settings.principalSignature?'<p class="mut">Principal signature uploaded.</p>':'';
   var brandForm='<h3>Receipt design and school details</h3><form class="fm" data-f="receiptBrand">'
-   +'<div style="flex:1 1 260px"><small class="mut">School name on receipt</small><input name="receiptSchoolName" value="'+escReceipt(DB.settings.receiptSchoolName||'MARKAZ PUBLIC SCHOOL')+'" required></div>'
-   +'<div style="flex:1 1 220px"><small class="mut">School logo (PNG/JPG)</small><input type="file" name="schoolLogo" accept="image/*">'+logoNote+'</div>'
-   +'<div style="flex:1 1 220px"><small class="mut">School seal (PNG/JPG)</small><input type="file" name="schoolSeal" accept="image/*">'+sealNote+'</div>'
-   +'<div style="flex:1 1 220px"><small class="mut">Principal signature (PNG/JPG)</small><input type="file" name="principalSignature" accept="image/*">'+signNote+'</div>'
+   +'<div style="flex:1 1 240px"><small class="mut">School name on receipt</small><input name="receiptSchoolName" value="'+escReceipt(DB.settings.receiptSchoolName||'MARKAZ PUBLIC SCHOOL')+'" required></div>'
+   +'<div style="flex:1 1 220px"><small class="mut">School logo (optional PNG/JPG)</small><input type="file" name="schoolLogo" accept="image/*">'+logoNote+'</div>'
+   +'<div style="flex:1 1 220px"><small class="mut">Receipt design</small><select name="receiptStyle"><option value="classic"'+((DB.settings.receiptStyle||'classic')==='classic'?' selected':'')+'>Classic standard</option><option value="modern"'+(DB.settings.receiptStyle==='modern'?' selected':'')+'>Modern border</option><option value="minimal"'+(DB.settings.receiptStyle==='minimal'?' selected':'')+'>Minimal clean</option></select></div>'
    +'<button class="b">Save receipt design</button></form>';
   return '<h2 class="t">Fees & Receipts</h2><p class="mut">Admin-only fee collection. Enter the payment date and fee month, then save and print the receipt.</p>'
-   +brandForm+'<h3>Record payment and create receipt</h3>'+paymentForm
+   +brandForm+adjustmentForm+'<h3>Record payment and create receipt</h3>'+paymentForm
    +'<h3>Student fee summary</h3>'+tbl(['Student','Class','Monthly fee','Total fees','Paid','Pending'],rows)
    +'<h3>Pending fees</h3>'+tbl(['Student','Phone','Class','Pending amount'],pendingRows)
-   +'<h3>Receipt history</h3>'+tbl(['Date paid','Receipt no.','Student name','Phone','Amount',''],history);
+   +'<h3>Today’s receipts ('+todayReceipts.length+')</h3>'+tbl(['Receipt no.','Student','Amount',''],todayReceipts)
+   +'<h3>All receipt history</h3>'+tbl(['Date paid','Receipt no.','Student name','Phone','Amount',''],history)
+   +'<h3>Fee adjustment history</h3>'+tbl(['Date','Student','Adjustment','Amount','Reason'],adjustmentHistory);
  };
 
  V['Pending Fees']=function(){
@@ -1433,21 +1444,30 @@ window.deleteStudentRecord=function(id){
 
  document.addEventListener('submit',function(e){
   var form=e.target;if(!form||!form.dataset)return;
+  if(form.dataset.f==='feeAdjustment'){
+   e.preventDefault();e.stopImmediatePropagation();
+   if(!isAdmin()){toast('Only Admin can adjust fees');return}
+   var d=new FormData(form),sid=String(d.get('sid')||''),student=(DB.students||[]).find(function(x){return x.id===sid});
+   var amount=Number(d.get('amount')),direction=String(d.get('direction')||'add'),note=String(d.get('note')||'').trim();
+   if(!student){toast('Choose a student');return}
+   if(!Number.isFinite(amount)||amount<=0){toast('Enter a valid adjustment amount');return}
+   var current=totalFeeReceipt(student),paid=paidFeeReceipt(student);
+   if(direction==='reduce'&&amount>Math.max(0,current-paid)){toast('Cannot reduce the total below the amount already paid');return}
+   student.feeTotal=direction==='add'?current+amount:current-amount;
+   DB.feeAdjustments=DB.feeAdjustments||[];
+   DB.feeAdjustments.push({id:uid(),sid:sid,date:localDateReceipt(),direction:direction,amount:amount,note:note,by:ME.name});
+   save();toast(direction==='add'?'Fee increased successfully':'Fee reduced / discount applied');render();return;
+  }
   if(form.dataset.f==='receiptBrand'){
    e.preventDefault();e.stopImmediatePropagation();
    if(!isAdmin()){toast('Only Admin can change receipt settings');return}
    var data=new FormData(form);
    DB.settings.receiptSchoolName=String(data.get('receiptSchoolName')||'MARKAZ PUBLIC SCHOOL').trim()||'MARKAZ PUBLIC SCHOOL';
+   DB.settings.receiptStyle=['classic','modern','minimal'].indexOf(String(data.get('receiptStyle')||''))>=0?String(data.get('receiptStyle')):'classic';
    var logo=form.elements.schoolLogo&&form.elements.schoolLogo.files[0];
-   var seal=form.elements.schoolSeal&&form.elements.schoolSeal.files[0];
-   var sign=form.elements.principalSignature&&form.elements.principalSignature.files[0];
    (async function(){
-    try{
-     if(logo)DB.settings.logo=await fileToPng(logo,600);
-     if(seal)DB.settings.schoolSeal=await fileToPng(seal,600);
-     if(sign)DB.settings.principalSignature=await fileToPng(sign,600);
-     save();toast('Receipt settings saved');render();
-    }catch(err){toast(err&&err.message?err.message:'Could not save receipt images')}
+    try{if(logo)DB.settings.logo=await fileToPng(logo,600);save();toast('Receipt settings saved');render()}
+    catch(err){toast(err&&err.message?err.message:'Could not save receipt logo')}
    })();
    return;
   }
@@ -1463,7 +1483,7 @@ window.deleteStudentRecord=function(id){
    var pending=pendingFeeReceipt(st);
    if(amount>pending){toast('Payment is greater than the pending balance');return}
    if(!receiptName||!receiptPhone){toast('Enter the student name and phone number for the receipt');return}
-   var tx={id:uid(),date:date,sid:st.id,type:'paid',amt:amount,desc:String(data2.get('desc')||'Monthly tuition fee').trim()||'Monthly tuition fee',by:ME.name,receiptNo:receiptNumber(),receiptName:receiptName,receiptPhone:receiptPhone,feeMonth:month,paymentMode:String(data2.get('paymentMode')||'Cash')};
+   var tx={id:uid(),date:date,sid:st.id,type:'paid',amt:amount,desc:String(data2.get('desc')||'Monthly tuition fee').trim()||'Monthly tuition fee',by:ME.name,receiptNo:receiptNumber(),receiptName:receiptName,receiptPhone:receiptPhone,feeMonth:month,paymentMode:String(data2.get('paymentMode')||'Cash'),totalFeeAtPayment:totalFeeReceipt(st),paidAfter:paidFeeReceipt(st)+amount,balanceAfter:Math.max(0,pending-amount)};
    var w=window.open('','_blank');
    DB.fin.push(tx);save();toast('Payment saved. Receipt '+tx.receiptNo+' created.');
    if(w){w.document.open();w.document.write(schoolReceiptHTML(tx));w.document.close()}
