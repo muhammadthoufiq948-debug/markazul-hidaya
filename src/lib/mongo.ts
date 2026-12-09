@@ -29,6 +29,7 @@ function getClientPromise(): Promise<MongoClient> {
     const client = new MongoClient(uri, {
       maxPoolSize: 5,
       serverSelectionTimeoutMS: 10000,
+      family: 4,
     });
     global._mongoClientPromise = client.connect().catch((err) => {
       global._mongoClientPromise = undefined;
