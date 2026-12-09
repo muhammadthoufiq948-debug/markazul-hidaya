@@ -37,9 +37,32 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
   const [paymentMode, setPaymentMode] = useState('Cash');
   const [desc, setDesc] = useState('');
 
+  const [receiptSchoolName, setReceiptSchoolName] = useState(
+    db.settings.receiptSchoolName || 'MARKAZ PUBLIC SCHOOL'
+  );
   const [receiptStyle, setReceiptStyle] = useState<'classic' | 'modern' | 'minimal'>(
     db.settings.receiptStyle || 'classic'
   );
+  const [adjSid, setAdjSid] = useState(activeStudents[0]?.id || '');
+  const [adjDirection, setAdjDirection] = useState<'add' | 'reduce'>('add');
+  const [adjAmount, setAdjAmount] = useState('');
+  const [adjNote, setAdjNote] = useState('');
+
+  function ReceiptActionButtons({ tx }: { tx: FinanceEntry }) {
+    return (
+      <span style={{ whiteSpace: 'nowrap' }}>
+        <button type="button" className="b" onClick={() => handleReceiptAction(tx, 'show')}>
+          Show
+        </button>{' '}
+        <button type="button" className="b" onClick={() => handleReceiptAction(tx, 'print')}>
+          Print
+        </button>{' '}
+        <button type="button" className="b" onClick={() => handleReceiptAction(tx, 'download')}>
+          Download
+        </button>
+      </span>
+    );
+  }
 
   function handleReceiptAction(tx: FinanceEntry, action: 'show' | 'print' | 'download') {
     if (me.role === 'student' && tx.sid !== me.id) {
@@ -84,16 +107,8 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
                     <td>{shortReceiptDate(x.date)}</td>
                     <td>{x.receiptNo || '-'}</td>
                     <td>{money(x.amt)}</td>
-                    <td style={{ whiteSpace: 'nowrap' }}>
-                      <button type="button" className="b" onClick={() => handleReceiptAction(x, 'show')}>
-                        Show
-                      </button>{' '}
-                      <button type="button" className="b" onClick={() => handleReceiptAction(x, 'print')}>
-                        Print
-                      </button>{' '}
-                      <button type="button" className="b" onClick={() => handleReceiptAction(x, 'download')}>
-                        Download
-                      </button>
+                    <td>
+                      <ReceiptActionButtons tx={x} />
                     </td>
                   </tr>
                 ))
@@ -218,8 +233,11 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
     if (!isAdmin) return;
     const form = e.currentTarget;
     const templateInput = form.elements.namedItem('receiptTemplate') as HTMLInputElement | null;
+    const logoInput = form.elements.namedItem('schoolLogo') as HTMLInputElement | null;
     const templateFile = templateInput?.files?.[0];
+    const logoFile = logoInput?.files?.[0];
     let receiptTemplate = db.settings.receiptTemplate;
+    let logo = db.settings.logo;
 
     if (templateFile) {
       try {
@@ -229,22 +247,88 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
         return;
       }
     }
+    if (logoFile) {
+      try {
+        logo = await resizeImageToDataURL(logoFile, 256, 0.75, true);
+      } catch (err) {
+        onToast(err instanceof Error ? err.message : 'Could not save school logo');
+        return;
+      }
+    }
 
     await onUpdateDB((prev) => ({
       ...prev,
       settings: {
         ...prev.settings,
-        receiptSchoolName: prev.settings.receiptSchoolName || 'MARKAZ PUBLIC SCHOOL',
+        receiptSchoolName: receiptSchoolName.trim() || 'MARKAZ PUBLIC SCHOOL',
         receiptStyle,
         receiptTemplate,
+        logo,
       },
     }));
     form.reset();
     onToast('Receipt design saved');
   }
 
+  async function handleRemoveReceiptTemplate() {
+    if (!isAdmin) return;
+    await onUpdateDB((prev) => {
+      const nextSettings = { ...prev.settings };
+      delete nextSettings.receiptTemplate;
+      return { ...prev, settings: nextSettings };
+    });
+    onToast('Custom receipt design removed');
+  }
+
+  async function handleFeeAdjustment(e: FormEvent) {
+    e.preventDefault();
+    if (!isAdmin) return;
+    const targetSid = activeStudents.some((s) => s.id === adjSid) ? adjSid : activeStudents[0]?.id || '';
+    const targetStudent = activeStudents.find((s) => s.id === targetSid);
+    if (!targetStudent) {
+      onToast('Choose a student');
+      return;
+    }
+    const amt = Number(adjAmount);
+    if (!Number.isFinite(amt) || amt <= 0) {
+      onToast('Enter a valid amount');
+      return;
+    }
+    const currentTotal = feeTotal(db, targetStudent);
+    const paid = feePaid(db, targetStudent);
+    if (adjDirection === 'reduce' && amt > Math.max(0, currentTotal - paid)) {
+      onToast('Cannot reduce the total below the amount already paid');
+      return;
+    }
+    const nextTotal = adjDirection === 'add' ? currentTotal + amt : currentTotal - amt;
+
+    await onUpdateDB((prev) => ({
+      ...prev,
+      students: prev.students.map((st) =>
+        st.id === targetStudent.id ? { ...st, feeTotal: nextTotal } : st
+      ),
+      feeAdjustments: [
+        ...(prev.feeAdjustments || []),
+        {
+          id: uid(),
+          sid: targetStudent.id,
+          date: todayISO(),
+          direction: adjDirection,
+          amount: amt,
+          note: adjNote.trim() || (adjDirection === 'add' ? 'Fee increase' : 'Discount'),
+          by: me.name,
+        },
+      ],
+    }));
+    setAdjAmount('');
+    setAdjNote('');
+    onToast(adjDirection === 'add' ? 'Fee increased successfully' : 'Fee reduced / discount applied');
+  }
+
   const pendingStudents = activeStudents.filter((st) => feeBalance(db, st) > 0);
   const pendingTotal = pendingStudents.reduce((acc, st) => acc + feeBalance(db, st), 0);
+  const allPaidReceipts = (db.fin || []).filter((x) => x.type === 'paid').slice().reverse();
+  const studentById = new Map(db.students.map((st) => [st.id, st]));
 
   return (
     <>
@@ -327,30 +411,100 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
 
       {isAdmin && (
         <>
+          <h3>Fee Increase / Discount</h3>
+          {activeStudents.length ? (
+            <form className="fm" onSubmit={handleFeeAdjustment}>
+              <select
+                value={activeStudents.some((s) => s.id === adjSid) ? adjSid : activeStudents[0]?.id || ''}
+                onChange={(e) => setAdjSid(e.target.value)}
+                required
+              >
+                {activeStudents.map((st) => (
+                  <option key={st.id} value={st.id}>
+                    {st.name} · {st.cls || ''} · Total {money(feeTotal(db, st))} · Pending{' '}
+                    {money(feeBalance(db, st))}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={adjDirection}
+                onChange={(e) => setAdjDirection(e.target.value as 'add' | 'reduce')}
+              >
+                <option value="add">Increase Fee (+)</option>
+                <option value="reduce">Reduce / Discount (-)</option>
+              </select>
+              <input
+                type="number"
+                min="0.01"
+                step="0.01"
+                value={adjAmount}
+                onChange={(e) => setAdjAmount(e.target.value)}
+                placeholder="Adjustment amount (₹)"
+                required
+              />
+              <input
+                value={adjNote}
+                onChange={(e) => setAdjNote(e.target.value)}
+                placeholder="Reason / note (optional)"
+              />
+              <button className="b" type="submit">
+                Apply Adjustment
+              </button>
+            </form>
+          ) : (
+            <p className="mut">Register students first.</p>
+          )}
+
           <h3>Receipt Design</h3>
           <form className="fm" onSubmit={handleSaveReceiptDesign}>
-            <select
-              value={receiptStyle}
-              onChange={(e) =>
-                setReceiptStyle(e.target.value as 'classic' | 'modern' | 'minimal')
-              }
-              aria-label="Receipt style"
-            >
-              <option value="classic">Classic</option>
-              <option value="modern">Modern</option>
-              <option value="minimal">Minimal</option>
-            </select>
-            <input
-              type="file"
-              name="receiptTemplate"
-              accept="image/png,image/jpeg,image/webp"
-              aria-label="Upload your own receipt design"
-            />
-            {db.settings.receiptTemplate && (
-              <span className="mut">Custom receipt design uploaded.</span>
-            )}
-            <button className="b">Save Receipt Design</button>
+            <div style={{ flex: '1 1 220px' }}>
+              <small className="mut">School name on receipt</small>
+              <input
+                value={receiptSchoolName}
+                onChange={(e) => setReceiptSchoolName(e.target.value)}
+                placeholder="MARKAZ PUBLIC SCHOOL"
+                required
+              />
+            </div>
+            <div style={{ flex: '1 1 160px' }}>
+              <small className="mut">Receipt style</small>
+              <select
+                value={receiptStyle}
+                onChange={(e) =>
+                  setReceiptStyle(e.target.value as 'classic' | 'modern' | 'minimal')
+                }
+                aria-label="Receipt style"
+              >
+                <option value="classic">Classic</option>
+                <option value="modern">Modern</option>
+                <option value="minimal">Minimal</option>
+              </select>
+            </div>
+            <div style={{ flex: '1 1 220px' }}>
+              <small className="mut">Receipt logo (PNG or JPG)</small>
+              <input type="file" name="schoolLogo" accept="image/png,image/jpeg,image/webp" />
+            </div>
+            <div style={{ flex: '1 1 240px' }}>
+              <small className="mut">Custom receipt header/template</small>
+              <input
+                type="file"
+                name="receiptTemplate"
+                accept="image/png,image/jpeg,image/webp"
+                aria-label="Upload your own receipt design"
+              />
+            </div>
+            <button className="b" style={{ alignSelf: 'end' }}>
+              Save Receipt Design
+            </button>
           </form>
+          {db.settings.receiptTemplate && (
+            <div className="fm" style={{ alignItems: 'center' }}>
+              <span className="mut">Custom receipt design uploaded.</span>
+              <button type="button" className="x" onClick={handleRemoveReceiptTemplate}>
+                Remove custom receipt design
+              </button>
+            </div>
+          )}
         </>
       )}
 
@@ -396,27 +550,7 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
                           <div key={x.id} style={{ margin: '4px 0', whiteSpace: 'nowrap' }}>
                             <small>{x.receiptNo || 'Receipt'}</small>
                             <br />
-                            <button
-                              type="button"
-                              className="b"
-                              onClick={() => handleReceiptAction(x, 'show')}
-                            >
-                              Show
-                            </button>{' '}
-                            <button
-                              type="button"
-                              className="b"
-                              onClick={() => handleReceiptAction(x, 'print')}
-                            >
-                              Print
-                            </button>{' '}
-                            <button
-                              type="button"
-                              className="b"
-                              onClick={() => handleReceiptAction(x, 'download')}
-                            >
-                              Download
-                            </button>
+                            <ReceiptActionButtons tx={x} />
                           </div>
                         ))
                       ) : (
@@ -430,6 +564,49 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
               <tr>
                 <td colSpan={6} className="mut">
                   Nothing here yet.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <h3>All Payment Receipts</h3>
+      <div className="tw">
+        <table>
+          <tbody>
+            <tr>
+              <th>Date</th>
+              <th>Receipt No.</th>
+              <th>Student</th>
+              <th>Class</th>
+              <th>Amount</th>
+              <th>Mode</th>
+              <th>Note</th>
+              <th>Actions</th>
+            </tr>
+            {allPaidReceipts.length ? (
+              allPaidReceipts.map((tx) => {
+                const st = studentById.get(tx.sid);
+                return (
+                  <tr key={tx.id}>
+                    <td>{shortReceiptDate(tx.date)}</td>
+                    <td>{tx.receiptNo || '-'}</td>
+                    <td>{tx.receiptName || st?.name || '(removed)'}</td>
+                    <td>{st?.cls || '-'}</td>
+                    <td>{money(tx.amt)}</td>
+                    <td>{tx.paymentMode || 'Cash'}</td>
+                    <td>{tx.desc || '-'}</td>
+                    <td>
+                      <ReceiptActionButtons tx={tx} />
+                    </td>
+                  </tr>
+                );
+              })
+            ) : (
+              <tr>
+                <td colSpan={8} className="mut">
+                  No payment receipts saved yet.
                 </td>
               </tr>
             )}

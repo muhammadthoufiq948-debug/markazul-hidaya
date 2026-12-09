@@ -3,13 +3,14 @@
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { createDefaultDB } from '@/lib/defaults';
-import type { SchoolDB, SessionUser } from '@/types/school';
+import type { PublicBranding, SchoolDB, SessionUser } from '@/types/school';
 
 interface LoginViewProps {
+  branding?: PublicBranding;
   onLoginSuccess: (payload: { token: string; user: SessionUser; data: SchoolDB; migrated?: boolean }) => void;
 }
 
-export function LoginView({ onLoginSuccess }: LoginViewProps) {
+export function LoginView({ branding, onLoginSuccess }: LoginViewProps) {
   const [loginId, setLoginId] = useState('');
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
@@ -109,12 +110,16 @@ export function LoginView({ onLoginSuccess }: LoginViewProps) {
     }
   }
 
+  const bgSrc = branding?.loginBg || branding?.bg || '/images/campus-bg.jpg';
+  const logoSrc = branding?.logo || '/images/logo.png';
+  const institutionName = branding?.name || 'Markazul Hidaya Kottampadi';
+
   return (
     <main id="login" className="login">
       <aside className="side">
         <div className="bg" id="bgSide">
           <img
-            src="/images/campus-bg.jpg"
+            src={bgSrc}
             alt=""
             style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
           />
@@ -151,13 +156,13 @@ export function LoginView({ onLoginSuccess }: LoginViewProps) {
         </div>
         <div className="crest" aria-hidden="true">
           <img
-            src="/images/logo.png"
+            src={logoSrc}
             alt=""
             style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: '50%' }}
           />
         </div>
         <div>
-          <h2>Markazul Hidaya Kottampadi</h2>
+          <h2>{institutionName}</h2>
           <p>Knowledge, character and community, in one place.</p>
         </div>
       </aside>

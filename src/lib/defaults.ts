@@ -1,6 +1,6 @@
 import type { SchoolDB } from '@/types/school';
 
-export const DEFAULT_CLASSES = ['HS1', 'HS2', 'BS1', 'BS2', 'BS3', 'BS5'];
+export const DEFAULT_CLASSES = ['HS1', 'HS2', 'BS1', 'BS2', 'BS3'];
 
 export function createDefaultDB(): SchoolDB {
   return {
@@ -47,7 +47,9 @@ export function normalizeDB(raw: Partial<SchoolDB> | null | undefined): SchoolDB
     ...(raw || {}),
     students: Array.isArray(raw?.students) ? raw.students : [],
     teachers: Array.isArray(raw?.teachers) ? raw.teachers : [],
-    classes: Array.isArray(raw?.classes) && raw.classes.length ? raw.classes : [...DEFAULT_CLASSES],
+    classes: (Array.isArray(raw?.classes) && raw.classes.length ? raw.classes : [...DEFAULT_CLASSES]).filter(
+      (cls) => cls !== 'BS5'
+    ),
     batches: Array.isArray(raw?.batches) ? raw.batches : [],
     periods: raw?.periods && typeof raw.periods === 'object' ? raw.periods : {},
     tt: raw?.tt && typeof raw.tt === 'object' ? raw.tt : {},
@@ -83,9 +85,13 @@ export function normalizeDB(raw: Partial<SchoolDB> | null | undefined): SchoolDB
   }
 
   // Ensure every class has Sunday..Saturday 1-period arrays initialized cleanly
-  const nextTt: SchoolDB['tt'] = { ...db.tt };
+  const nextPeriods = { ...db.periods };
+  delete nextPeriods.BS5;
+  db.periods = nextPeriods;
+
+  const nextTt: SchoolDB['tt'] = {};
   for (const cls of db.classes) {
-    const existingClassTt = nextTt[cls] || {};
+    const existingClassTt = db.tt[cls] || {};
     const normalizedDays: Record<number, SchoolDB['periods'][string]> = {};
     for (let d = 0; d < 7; d++) {
       const dayEntries = existingClassTt[d] ?? db.periods[cls] ?? [];

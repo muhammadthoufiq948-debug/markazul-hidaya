@@ -97,7 +97,15 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
     switch (resolvedTab) {
       case 'Dashboard':
       case 'My dashboard':
-        return <DashboardTab db={db} me={me} onNavigateTab={handleSelectTab} />;
+        return (
+          <DashboardTab
+            db={db}
+            me={me}
+            onNavigateTab={handleSelectTab}
+            onUpdateDB={onUpdateDB}
+            onToast={onToast}
+          />
+        );
       case 'Students':
         return (
           <StudentsTab
@@ -173,7 +181,15 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
       case 'Settings':
         return <SettingsTab db={db} me={me} onUpdateDB={onUpdateDB} onToast={onToast} />;
       default:
-        return <DashboardTab db={db} me={me} onNavigateTab={handleSelectTab} />;
+        return (
+          <DashboardTab
+            db={db}
+            me={me}
+            onNavigateTab={handleSelectTab}
+            onUpdateDB={onUpdateDB}
+            onToast={onToast}
+          />
+        );
     }
   }
 

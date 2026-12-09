@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import type { PublicBranding } from '@/types/school';
 
 const ABOUT_CARDS = [
   {
@@ -30,14 +31,23 @@ const ABOUT_CARDS = [
   },
 ] as const;
 
-export function PublicHomeView() {
+interface PublicHomeViewProps {
+  branding?: PublicBranding;
+}
+
+export function PublicHomeView({ branding }: PublicHomeViewProps) {
   const [showApplyNote, setShowApplyNote] = useState(false);
+
+  const bgSrc = branding?.bg || '/images/campus-bg.jpg';
+  const logoSrc = branding?.logo || '/images/logo.png';
+  const institutionName = branding?.name || 'Markazul Hidaya Kottampadi';
+  const customVisionMission = [branding?.vision, branding?.mission].filter(Boolean).join(' ');
 
   return (
     <main id="home" className="hero">
       <div className="bg" id="bgHome">
         <img
-          src="/images/campus-bg.jpg"
+          src={bgSrc}
           alt=""
           style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
         />
@@ -47,12 +57,12 @@ export function PublicHomeView() {
       <div className="wrap">
         <div className="crest intro" aria-hidden="true">
           <img
-            src="/images/logo.png"
+            src={logoSrc}
             alt=""
             style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: '50%' }}
           />
         </div>
-        <h1 className="intro">Markazul Hidaya Kottampadi</h1>
+        <h1 className="intro">{institutionName}</h1>
         <p className="sub intro">
           A Legacy of Knowledge and Excellence: Blending Islamic values with modern education for
           tomorrow’s leaders.
@@ -79,10 +89,10 @@ export function PublicHomeView() {
 
         <h2 className="abt">About Markazul Hidaya</h2>
         <div className="cards abc">
-          {ABOUT_CARDS.map((card) => (
+          {ABOUT_CARDS.map((card, index) => (
             <section key={card.title} className="glass">
               <h2>{card.title}</h2>
-              <p>{card.body}</p>
+              <p>{index === 0 && customVisionMission ? customVisionMission : card.body}</p>
             </section>
           ))}
         </div>

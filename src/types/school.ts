@@ -184,6 +184,27 @@ export interface FeeAdjustment {
   by?: string;
 }
 
+export interface ComplaintItem {
+  id: string;
+  uid: string;
+  name: string;
+  role: UserRole | string;
+  subject: string;
+  message: string;
+  date: string;
+  status: 'Open' | 'Resolved';
+  resolvedAt?: string;
+}
+
+export interface PublicBranding {
+  name?: string;
+  logo?: string;
+  bg?: string;
+  loginBg?: string;
+  vision?: string;
+  mission?: string;
+}
+
 export interface SchoolSettings {
   name?: string;
   phone?: string;
@@ -229,7 +250,7 @@ export interface SchoolDB {
   teacherSubmissionTasks: TeacherSubmissionTask[];
   teacherSubmissions: TeacherSubmission[];
   feeAdjustments: FeeAdjustment[];
-  complaints: unknown[];
+  complaints: ComplaintItem[];
   settings: SchoolSettings;
   cls7?: number;
   bs4Removed?: number;

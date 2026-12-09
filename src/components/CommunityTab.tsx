@@ -1396,7 +1396,7 @@ export function SettingsTab({ db, me, onUpdateDB, onToast }: CommonProps) {
           <input type="file" name="logo" accept="image/*" />
         </div>
         <div style={{ flex: '1 1 220px' }}>
-          <small className="mut">Landing page background photo</small>
+          <small className="mut">Home page background photo</small>
           <input type="file" name="bg" accept="image/*" />
         </div>
         <div style={{ flex: '1 1 220px' }}>

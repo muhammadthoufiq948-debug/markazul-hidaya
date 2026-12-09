@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { LoginClient } from '@/components/LoginClient';
+import { getPublicBranding } from '@/lib/publicBranding';
 import { getServerSessionUser } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
@@ -10,5 +11,6 @@ export default async function LoginPage() {
     redirect('/');
   }
 
-  return <LoginClient />;
+  const branding = await getPublicBranding();
+  return <LoginClient branding={branding} />;
 }

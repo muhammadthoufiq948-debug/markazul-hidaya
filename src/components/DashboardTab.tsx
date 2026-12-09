@@ -1,12 +1,15 @@
 'use client';
 
-import type { SchoolDB, SessionUser } from '@/types/school';
-import { teacherAssignedClasses } from '@/lib/helpers';
+import { useState, type FormEvent } from 'react';
+import type { ComplaintItem, SchoolDB, SessionUser } from '@/types/school';
+import { teacherAssignedClasses, todayISO, uid } from '@/lib/helpers';
 
 interface DashboardTabProps {
   db: SchoolDB;
   me: SessionUser;
   onNavigateTab: (tab: string) => void;
+  onUpdateDB: (updater: (prev: SchoolDB) => SchoolDB) => Promise<void>;
+  onToast: (msg: string) => void;
 }
 
 function NoticesSummary({ db }: { db: SchoolDB }) {
@@ -29,7 +32,128 @@ function NoticesSummary({ db }: { db: SchoolDB }) {
   );
 }
 
-export function DashboardTab({ db, me, onNavigateTab }: DashboardTabProps) {
+function ComplaintBoxSection({
+  db,
+  me,
+  onUpdateDB,
+  onToast,
+}: {
+  db: SchoolDB;
+  me: SessionUser;
+  onUpdateDB: (updater: (prev: SchoolDB) => SchoolDB) => Promise<void>;
+  onToast: (msg: string) => void;
+}) {
+  const [subject, setSubject] = useState('');
+  const [message, setMessage] = useState('');
+
+  const complaints = (db.complaints || []) as ComplaintItem[];
+  const visible =
+    me.role === 'admin'
+      ? complaints.slice().reverse()
+      : complaints.filter((c) => c.uid === me.id).slice().reverse();
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    const cleanMsg = message.trim();
+    if (!cleanMsg) {
+      onToast('Enter complaint details');
+      return;
+    }
+    const item: ComplaintItem = {
+      id: uid(),
+      uid: me.id || '',
+      name: me.name || 'User',
+      role: me.role,
+      subject: subject.trim() || 'Complaint',
+      message: cleanMsg,
+      date: todayISO(),
+      status: 'Open',
+    };
+    await onUpdateDB((prev) => ({
+      ...prev,
+      complaints: [...(prev.complaints || []), item],
+    }));
+    setSubject('');
+    setMessage('');
+    onToast('Complaint submitted');
+  }
+
+  async function handleResolve(id: string) {
+    if (me.role !== 'admin') return;
+    await onUpdateDB((prev) => ({
+      ...prev,
+      complaints: (prev.complaints || []).map((c) =>
+        c.id === id ? { ...c, status: 'Resolved', resolvedAt: todayISO() } : c
+      ),
+    }));
+    onToast('Complaint marked resolved');
+  }
+
+  return (
+    <>
+      <h3>Complaint Box</h3>
+      <form className="fm" onSubmit={handleSubmit}>
+        <input
+          value={subject}
+          onChange={(e) => setSubject(e.target.value)}
+          placeholder="Subject (optional)"
+        />
+        <input
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          placeholder="Write your complaint or feedback"
+          style={{ flex: '3 1 260px' }}
+          required
+        />
+        <button className="b" type="submit">
+          Submit Complaint
+        </button>
+      </form>
+      {visible.length ? (
+        <div className="tw">
+          <table>
+            <tbody>
+              <tr>
+                <th>Date</th>
+                <th>From</th>
+                <th>Subject</th>
+                <th>Message</th>
+                <th>Status</th>
+                {me.role === 'admin' && <th />}
+              </tr>
+              {visible.map((c) => (
+                <tr key={c.id}>
+                  <td>{c.date || '-'}</td>
+                  <td>
+                    {c.name} ({c.role})
+                  </td>
+                  <td>{c.subject || 'Complaint'}</td>
+                  <td>{c.message}</td>
+                  <td>{c.status || 'Open'}</td>
+                  {me.role === 'admin' && (
+                    <td>
+                      {c.status !== 'Resolved' ? (
+                        <button type="button" className="b" onClick={() => void handleResolve(c.id)}>
+                          Resolve
+                        </button>
+                      ) : (
+                        <span className="mut">{c.resolvedAt || 'Resolved'}</span>
+                      )}
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="mut">No complaints submitted yet.</p>
+      )}
+    </>
+  );
+}
+
+export function DashboardTab({ db, me, onNavigateTab, onUpdateDB, onToast }: DashboardTabProps) {
   const activeStudents = (db.students || []).filter((st) => st.status !== 'Archived');
 
   if (me.role === 'student') {
@@ -86,6 +210,7 @@ export function DashboardTab({ db, me, onNavigateTab }: DashboardTabProps) {
           </table>
         </div>
         <NoticesSummary db={db} />
+        <ComplaintBoxSection db={db} me={me} onUpdateDB={onUpdateDB} onToast={onToast} />
       </>
     );
   }
@@ -159,6 +284,7 @@ export function DashboardTab({ db, me, onNavigateTab }: DashboardTabProps) {
           </button>
         </div>
         <NoticesSummary db={db} />
+        <ComplaintBoxSection db={db} me={me} onUpdateDB={onUpdateDB} onToast={onToast} />
       </>
     );
   }
@@ -235,6 +361,7 @@ export function DashboardTab({ db, me, onNavigateTab }: DashboardTabProps) {
         </button>
       </div>
       <NoticesSummary db={db} />
+      <ComplaintBoxSection db={db} me={me} onUpdateDB={onUpdateDB} onToast={onToast} />
     </>
   );
 }
