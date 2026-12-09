@@ -271,9 +271,25 @@ Rankings:function(){var y=S.month.slice(0,4);return '<h2 class="t">Rankings</h2>
  var h=DB.fin.filter(function(f){return f.sid===s.id}).reverse().map(function(f){return '<tr><td>'+f.date+'</td><td>'+(f.type==='paid'?'Paid by me':'Fee due')+'</td><td>'+money(f.amt)+'</td><td>'+esc(f.desc)+'</td></tr>'});
  return '<h2 class="t">'+esc(s.name)+'</h2><p class="mut">'+esc(s.cls)+' · Adm. no. '+esc(s.adm)+'</p><div class="stats"><div class="stat"><b>'+(d?Math.round((d-ab)/d*100):0)+'%</b><small>Attendance ('+ab+' absent of '+d+' days)</small></div><div class="stat"><b>'+money(du)+'</b><small>Total fees</small></div><div class="stat"><b>'+money(p)+'</b><small>Paid so far</small></div><div class="stat"><b>'+money(Math.max(du-p,0))+'</b><small>Balance to pay</small></div><div class="stat"><b>'+(mi>=0?'#'+(mi+1):'-')+'</b><small>Rank in '+S.month+'</small></div><div class="stat"><b>'+(yi>=0?'#'+(yi+1):'-')+'</b><small>Yearly rank</small></div></div><h3>My timetable</h3>'+ptable(s.cls)+'<h3>My payments</h3>'+tbl(['Date','Type','Amount','Description'],h)}
 };
-function render(){var t=TABS[ME.role]||[];if(t.indexOf(S.tab)<0){S.tab=t[0];S.view=null}if(ME.role==='student'&&S.tab!=='My dashboard')S.view=null;$('who').textContent=ME.name+' · '+ME.role;
- $('tabs').innerHTML=t.map(function(x){return '<button class="nv'+(x===S.tab?' on':'')+'" data-page="tab" data-id="'+x+'">'+x+'</button>'}).join('');
- $('content').innerHTML='<div class="printbar"><button type="button" class="b print-all" onclick="window.print()">Print All / Save as PDF</button></div>'+V[S.tab]()}
+function render(){
+  if(!ME)return;
+  var t=TABS[ME.role]||[];
+  if(t.indexOf(S.tab)<0){S.tab=t[0];S.view=null}
+  if(ME.role==='student'&&S.tab!=='My dashboard')S.view=null;
+  $('who').textContent=ME.name+' · '+ME.role;
+  $('tabs').innerHTML=t.map(function(x){return '<button type="button" class="nv'+(x===S.tab?' on':'')+'" data-page="tab" data-id="'+x+'">'+x+'</button>'}).join('');
+  var content=$('content');
+  content.innerHTML='';
+  try{
+   var page=V[S.tab];
+   if(typeof page!=='function')throw new Error('Page renderer missing: '+S.tab);
+   var html=page();
+   content.innerHTML='<div class="printbar"><button type="button" class="b print-all" onclick="window.print()">Print All / Save as PDF</button></div>'+(html==null?'':String(html));
+  }catch(err){
+   console.error('Markaz page render failed:',S.tab,err);
+   content.innerHTML='<div class="stat"><h2 class="t">'+esc(S.tab)+' could not load</h2><p class="mut">A page error occurred while loading this section. Please refresh the page. If the problem continues, share the browser Console error with the developer.</p><p class="mut">'+esc(err&&err.message?err.message:String(err))+'</p></div>';
+  }
+}
 
 function show(v){['home','login','app'].forEach(function(i){$(i).hidden=i!==v});window.scrollTo(0,0)}
 function route(){var h=location.hash;if(h==='#app'){if(ME){show('app');render()}else location.hash='#login';return}show(h==='#login'?'login':'home')}
@@ -1991,30 +2007,33 @@ window.deleteStudentRecord=function(id){
   if(!b)return;
   e.preventDefault();e.stopImmediatePropagation();tsPrint(b.dataset.id);
  },true);
-/* Dashboard navigation fix: intercept navigation before page-specific handlers.
-   Always render the selected role's real dashboard home, never stale page content. */
-document.addEventListener('click',function(e){
- var b=e.target.closest('[data-page="tab"],[data-a="tab"]');
- if(!b||!ME)return;
- var roleTabs=TABS&&TABS[ME.role],target=b.dataset.id;
- if(!roleTabs||roleTabs.indexOf(target)<0)return;
- e.preventDefault();
- e.stopImmediatePropagation();
- S.tab=target;
- S.view=null;
- S.tmp=null;
- if(target==='Leave'||target==='Rankings'||target==='Dashboard'||target==='My dashboard')S.profileMonthStudent='';
- var app=document.getElementById('app'),nav=document.getElementById('nav'),toggle=document.getElementById('menu-toggle');
- if(app)app.classList.remove('menu-open');
- if(nav)nav.classList.remove('open');
- if(toggle){toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Open menu')}
- render();
- if(target==='Dashboard'||target==='My dashboard'){
-   var content=document.getElementById('content');
-   if(content)content.scrollTop=0;
-   window.scrollTo(0,0);
+/* Unified navigation: handle sidebar tabs and in-page tab shortcuts. */
+ function activateTab(target){
+  var roleTabs=ME&&TABS&&TABS[ME.role];
+  if(!roleTabs||roleTabs.indexOf(target)<0)return false;
+  S.tab=target;S.view=null;S.tmp=null;
+  if(target==='Leave'||target==='Rankings'||target==='Dashboard'||target==='My dashboard')S.profileMonthStudent='';
+  var app=document.getElementById('app'),nav=document.getElementById('nav'),toggle=document.getElementById('menu-toggle');
+  if(app)app.classList.remove('menu-open');
+  if(nav)nav.classList.remove('open');
+  if(toggle){toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Open menu')}
+  render();
+  if(target==='Dashboard'||target==='My dashboard')window.scrollTo(0,0);
+  return true;
  }
-},true);
+ var tabsNode=document.getElementById('tabs');
+ if(tabsNode)tabsNode.addEventListener('click',function(e){
+  var b=e.target.closest('[data-page="tab"]');
+  if(!b)return;
+  e.preventDefault();e.stopPropagation();
+  activateTab(b.dataset.id);
+ },true);
+ document.addEventListener('click',function(e){
+  var b=e.target.closest('[data-a="tab"]');
+  if(!b)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  activateTab(b.dataset.id);
+ },true);
 
  if(ME&&location.hash==='#app')render();
 })();
