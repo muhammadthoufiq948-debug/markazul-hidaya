@@ -353,7 +353,7 @@ function prof(id){var s=DB.students.find(function(x){return x.id===id});if(!s){S
  return '<button class="out" data-a="back" style="margin:0 0 14px">Back to students</button><div style="display:flex;gap:16px;align-items:center;margin-bottom:16px"><span class="av" style="width:84px;height:84px;font-size:2.4rem">'+av+'</span><div><h2 class="t" style="margin:0">'+esc(s.name)+'</h2><span class="mut">'+esc(s.cls)+'</span></div></div><h3>Personal information</h3>'+tbl(['Detail','Value'],rows)+'<h3>Monthly attendance</h3>'+tbl(['Month','Present','Absent','Leave','%'],Object.keys(mo).sort().reverse().map(function(m){var a=mo[m];return '<tr><td>'+m+'</td><td>'+a[0]+'</td><td>'+a[1]+'</td><td>'+a[2]+'</td><td>'+Math.round(a[0]/(a[0]+a[1]+a[2])*100)+'%</td></tr>'}))+'<h3>Attendance history</h3>'+tbl(['Date','Status'],ks.slice(0,40).map(function(k){var v=DB.att[k][s.id];return '<tr><td>'+k.split('|')[1]+(k.split('|')[2]?' · Period '+(+k.split('|')[2].slice(1)+1):'')+'</td><td style="color:'+(v==='A'?'var(--red)':v==='L'?'#b7791f':'inherit')+'">'+(v==='A'?'Absent':v==='L'?'Leave':'Present')+'</td></tr>'}))+'<h3>Exam marks</h3>'+tbl(['Month','Score'],DB.marks.filter(function(x){return x.sid===s.id}).sort(function(a,b){return b.m<a.m?-1:1}).map(function(x){return '<tr><td>'+x.m+'</td><td>'+x.v+'</td></tr>'}))+'<h3>Class timetable</h3>'+ptable(s.cls)+(ME.role==='admin'?'<h3>Fees</h3><div class="stats"><div class="stat"><b>'+money(p)+'</b><small>Received</small></div><div class="stat"><b>'+money(du-p)+'</b><small>Balance to receive</small></div></div><button class="x" data-a="arch" data-id="'+s.id+'">'+(s.status==='Archived'?'Restore student':'Archive student')+'</button>':'')}
 
 V.Students=function(){if(S.view)return prof(S.view);var q=(S.q||'').toLowerCase(),adm=ME.role==='admin';
- var form=adm?'<form class="fm" data-f="stu2">'+F('Student name',I('name','',1))+F('Student photo (choose from gallery or camera)','<input type="file" name="photo" accept="image/*">')+F('Roll number',I('roll'))+F('Admission number',I('adm'))+F('Phone (login ID)',I('phone','',1))+F('Email (login ID)',I('email','email',1))+F('Date of birth',I('dob','date'))+F('Gender','<select name="gender"><option>Male</option><option>Female</option></select>')+F('Address',I('address'))+F('Father name',I('fatherName','',1))+F('Father phone number',I('fatherPhone','tel',1))+F('Mother name',I('motherName','',1))+F('Mother phone number',I('motherPhone','tel',1))+F('Class','<select name="cls">'+cOpt()+'</select>')+F('Admission date',I('adm2','date'))+F('Total fees (₹)','<input name="feeTotal" type="number" min="0" step="0.01" placeholder="Enter total fees" required>')+F('Login password',I('pw','',1))+'<button class="b" style="align-self:end">Register student</button></form>':'';
+ var form=adm?'<form class="fm" data-f="stu2">'+F('Student name',I('name','',1))+F('Student photo (choose from gallery or camera)','<input type="file" name="photo" accept="image/*">')+F('Roll number',I('roll'))+F('Admission number',I('adm'))+F('Phone (login ID)',I('phone','',1))+F('Email (login ID)',I('email','email',1))+F('Date of birth',I('dob','date'))+F('Gender','<select name="gender"><option>Male</option><option>Female</option></select>')+F('Address',I('address'))+F('Father name',I('fatherName','',1))+F('Father phone number',I('fatherPhone','tel',1))+F('Mother name',I('motherName','',1))+F('Mother phone number',I('motherPhone','tel',1))+F('Class','<select name="cls">'+cOpt()+'</select>')+F('Admission date',I('adm2','date'))+F('Total fees (₹)','<input name="feeTotal" type="number" min="0" step="0.01" placeholder="Enter total fees" required>')+F('Monthly fee (₹)','<input name="monthlyFee" type="number" min="0" step="0.01" placeholder="Enter monthly fee" value="0" required>')+F('Login password',I('pw','',1))+'<button class="b" style="align-self:end">Register student</button></form>':'';
  var list=DB.students.filter(function(s){return !q||[s.name,s.adm,s.phone,s.cls].join(' ').toLowerCase().indexOf(q)>=0});
  return '<h2 class="t">Students</h2>'+form+'<div class="fm"><input data-sel="q" placeholder="Search by name, admission no., phone or class, then press Enter" value="'+esc(S.q||'')+'"></div>'+tbl(adm?['Name','Adm. no.','Phone','Class','Status','Actions']:['Name','Adm. no.','Phone','Class','Status',''],list.map(function(s){return '<tr><td>'+esc(s.name)+'</td><td>'+esc(s.adm)+'</td><td>'+esc(s.phone)+'</td><td>'+esc(s.cls)+'</td><td>'+(s.status||'Active')+'</td><td><button class="b" data-a="view" data-id="'+s.id+'">View profile</button>'+(adm?' <button class="x" type="button" onclick="return window.deleteStudentRecord(&quot;'+s.id+'&quot;)">Delete</button>':'')+'</td></tr>'}))};
 
@@ -376,7 +376,7 @@ document.addEventListener('submit',function(e){var f=e.target,k=f.dataset.f;if([
  var d={};new FormData(f).forEach(function(v,n){if(typeof v==='string')d[n]=v.trim()});var done=function(m){save();toast(m);render()};
  if(k==='stu2'){if(DB.students.some(function(s){return s.phone===d.phone})){toast('This phone number is already registered');return}
   if(DB.students.some(function(s){return s.email&&s.email.toLowerCase()===d.email.toLowerCase()})){toast('This email is already registered');return}
-  var o={id:uid(),name:d.name,roll:d.roll,adm:d.adm,phone:d.phone,email:d.email,dob:d.dob,gender:d.gender,address:d.address,fatherName:d.fatherName,fatherPhone:d.fatherPhone,motherName:d.motherName,motherPhone:d.motherPhone,guardian:d.fatherName||'',gphone:d.fatherPhone||'',cls:d.cls,batch:'',adm2:d.adm2,feeTotal:Math.max(0,Number(d.feeTotal)||0),pw:d.pw,status:'Active',photo:''},fl=f.photo.files[0];
+  var o={id:uid(),name:d.name,roll:d.roll,adm:d.adm,phone:d.phone,email:d.email,dob:d.dob,gender:d.gender,address:d.address,fatherName:d.fatherName,fatherPhone:d.fatherPhone,motherName:d.motherName,motherPhone:d.motherPhone,guardian:d.fatherName||'',gphone:d.fatherPhone||'',cls:d.cls,batch:'',adm2:d.adm2,feeTotal:Math.max(0,Number(d.feeTotal)||0),monthlyFee:Math.max(0,Number(d.monthlyFee)||0),pw:d.pw,status:'Active',photo:''},fl=f.photo.files[0];
   var fin=function(){DB.students.push(o);done('Student registered')};fl?img(fl,160,.7,function(u){o.photo=u;fin()}):fin()}
  else if(k==='not'){DB.notices.push({id:uid(),t:d.t,b:d.b,date:td()});done('Notice published')}
  else if(k==='lv'){if(d.to<d.from){toast('End date is before start date');return}DB.leaves.push({id:uid(),uid:ME.id,name:ME.name,role:ME.role,from:d.from,to:d.to,r:d.r,st:'Pending'});done('Leave request sent')}
@@ -1272,6 +1272,216 @@ window.deleteStudentRecord=function(id){
  save();toast('Student and related records deleted');render();
  return false;
 };
+</script>
+
+<script>
+/* MARKAZ PUBLIC SCHOOL receipt and admin-only fee controls. */
+(function(){
+ if(typeof DB==='undefined'||typeof ME==='undefined'||typeof TABS==='undefined'||typeof V==='undefined')return;
+ DB.settings=DB.settings||{};
+ DB.fin=DB.fin||[];
+ if(!DB.settings.receiptSchoolName)DB.settings.receiptSchoolName='MARKAZ PUBLIC SCHOOL';
+
+ function isAdmin(){return !!(ME&&ME.role==='admin')}
+ function escReceipt(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+ function moneyReceipt(v){return '₹'+(Math.round((Number(v)||0)*100)/100).toLocaleString('en-IN')}
+ function localDateReceipt(){var d=new Date(),z=function(n){return ('0'+n).slice(-2)};return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())}
+ function monthReceipt(){return localDateReceipt().slice(0,7)}
+ function dateReceipt(v){if(!v)return '-';var d=new Date(String(v).slice(0,10)+'T00:00:00');return isNaN(d.getTime())?String(v):d.toLocaleDateString('en-IN',{day:'2-digit',month:'long',year:'numeric'})}
+ function totalFeeReceipt(st){if(st&&st.feeTotal!==undefined&&st.feeTotal!==null)return Math.max(0,Number(st.feeTotal)||0);return (DB.fin||[]).filter(function(x){return x.sid===st.id&&x.type==='due'}).reduce(function(n,x){return n+(Number(x.amt)||0)},0)}
+ function paidFeeReceipt(st){return (DB.fin||[]).filter(function(x){return x.sid===st.id&&x.type==='paid'}).reduce(function(n,x){return n+(Number(x.amt)||0)},0)}
+ function pendingFeeReceipt(st){return Math.max(0,totalFeeReceipt(st)-paidFeeReceipt(st))}
+ function activeFeeStudents(){return (DB.students||[]).filter(function(st){return st.status!=='Archived'})}
+ function receiptNumber(){return 'MPS-'+localDateReceipt().replace(/-/g,'')+'-'+String(uid()).toUpperCase()}
+ function feeOptions(list){return list.map(function(st,i){return '<option value="'+escReceipt(st.id)+'"'+(i===0?' selected':'')+'>'+escReceipt(st.name)+' · '+escReceipt(st.cls||'')+' · Pending '+escReceipt(moneyReceipt(pendingFeeReceipt(st)))+'</option>'}).join('')}
+
+ function schoolReceiptHTML(tx){
+  var st=(DB.students||[]).find(function(x){return x.id===tx.sid});
+  if(!st||!tx)return '';
+  var school=DB.settings.receiptSchoolName||'MARKAZ PUBLIC SCHOOL';
+  var logo=DB.settings.logo||'',seal=DB.settings.schoolSeal||'',signature=DB.settings.principalSignature||'';
+  var total=totalFeeReceipt(st),paid=paidFeeReceipt(st),pending=pendingFeeReceipt(st);
+  var name=tx.receiptName||st.name,phone=tx.receiptPhone||st.phone||'-';
+  var monthText=tx.feeMonth||'';
+  if(monthText){var md=new Date(monthText+'-01T00:00:00');if(!isNaN(md.getTime()))monthText=md.toLocaleDateString('en-IN',{month:'long',year:'numeric'})}
+  var logoHTML=logo?'<img class="logo" src="'+escReceipt(logo)+'" alt="School logo">':'';
+  var sealHTML=seal?'<img class="seal-img" src="'+escReceipt(seal)+'" alt="School seal">':'<div class="seal-placeholder">SCHOOL SEAL</div>';
+  var signHTML=signature?'<img class="signature-img" src="'+escReceipt(signature)+'" alt="Principal signature">':'<div class="sign-line"></div>';
+  var rno=tx.receiptNo||receiptNumber();
+  return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fee Receipt '+escReceipt(rno)+'</title><style>'
+   +'*{box-sizing:border-box}body{margin:0;padding:24px;background:#eef2f6;color:#162238;font-family:Arial,Helvetica,sans-serif}.receipt{width:100%;max-width:720px;margin:0 auto;background:#fff;border:1px solid #d8e0e9;padding:28px;box-shadow:0 8px 28px rgba(10,26,51,.08)}'
+   +'.head{display:grid;grid-template-columns:76px 1fr 76px;align-items:center;gap:12px;padding-bottom:16px;border-bottom:3px solid #17345c}.logo{max-width:72px;max-height:72px;object-fit:contain}.school{text-align:center}.school h1{font-size:25px;margin:0 0 5px;letter-spacing:.5px;color:#102c50}.school p{margin:0;font-size:12px;color:#526179}.receipt-title{text-align:center;font-weight:800;letter-spacing:2px;font-size:18px;margin:18px 0;color:#17345c}'
+   +'.row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0}.field{border:1px solid #dbe2ea;padding:9px 11px;min-height:48px}.label{display:block;color:#65748a;font-size:10px;text-transform:uppercase;letter-spacing:.7px;margin-bottom:5px}.value{font-size:14px;font-weight:700;overflow-wrap:anywhere}.fee-table{width:100%;border-collapse:collapse;margin:16px 0}.fee-table th{background:#17345c;color:#fff;text-align:left;padding:10px;font-size:12px}.fee-table td{border:1px solid #dbe2ea;padding:10px;font-size:13px}.fee-table td:last-child{text-align:right;font-weight:700}.summary{margin-left:auto;width:100%;max-width:330px}.summary td{padding:7px 9px;border-bottom:1px solid #e4e9ef;font-size:13px}.summary td:last-child{text-align:right;font-weight:700}.paid{font-size:23px;font-weight:800;color:#14805a;text-align:right;margin:14px 0}'
+   +'.foot{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:end;margin-top:36px}.seal-area{text-align:center;min-height:110px;display:flex;flex-direction:column;align-items:center;justify-content:end}.seal-img{max-width:95px;max-height:80px;object-fit:contain}.seal-placeholder{height:70px;width:70px;border:1px dashed #aab4c2;border-radius:50%;display:grid;place-items:center;color:#8995a6;font-size:9px}.sign-area{text-align:center;min-height:110px;display:flex;flex-direction:column;align-items:center;justify-content:end}.signature-img{max-width:150px;max-height:65px;object-fit:contain}.sign-line{width:175px;border-bottom:1px solid #26384f;height:50px}.caption{font-size:11px;font-weight:700;margin-top:7px}.thanks{text-align:center;color:#65748a;font-size:11px;margin-top:18px;padding-top:12px;border-top:1px dashed #bdc7d3}.print{display:block;margin:20px auto 0;border:0;border-radius:8px;background:#17345c;color:#fff;padding:12px 24px;font-weight:700;cursor:pointer}'
+   +'@media(max-width:560px){body{padding:8px}.receipt{padding:15px}.head{grid-template-columns:52px 1fr 12px}.logo{max-width:50px;max-height:56px}.school h1{font-size:19px}.row{gap:7px}.field{padding:8px}.value{font-size:12px}}@page{size:A5 portrait;margin:8mm}@media print{body{padding:0;background:#fff}.receipt{max-width:none;width:100%;border:0;box-shadow:none;margin:0 auto;padding:0}.print{display:none}.head{break-inside:avoid}.foot{break-inside:avoid}}'
+   +'</style></head><body><main class="receipt">'
+   +'<header class="head">'+logoHTML+'<div class="school"><h1>'+escReceipt(school)+'</h1><p>'+escReceipt(DB.settings.address||'')+(DB.settings.phone?' · '+escReceipt(DB.settings.phone):'')+'</p></div><div></div></header>'
+   +'<div class="receipt-title">SCHOOL FEE RECEIPT</div>'
+   +'<div class="row"><div class="field"><span class="label">Receipt number</span><span class="value">'+escReceipt(rno)+'</span></div><div class="field"><span class="label">Date paid</span><span class="value">'+escReceipt(dateReceipt(tx.date))+'</span></div></div>'
+   +'<div class="row"><div class="field"><span class="label">Student name</span><span class="value">'+escReceipt(name)+'</span></div><div class="field"><span class="label">Phone number</span><span class="value">'+escReceipt(phone)+'</span></div></div>'
+   +'<div class="row"><div class="field"><span class="label">Class</span><span class="value">'+escReceipt(st.cls||'-')+'</span></div><div class="field"><span class="label">Admission number</span><span class="value">'+escReceipt(st.adm||'-')+'</span></div></div>'
+   +'<div class="row"><div class="field"><span class="label">Fee month</span><span class="value">'+escReceipt(monthText||'-')+'</span></div><div class="field"><span class="label">Payment mode</span><span class="value">'+escReceipt(tx.paymentMode||'Cash')+'</span></div></div>'
+   +'<table class="fee-table"><tr><th>Particulars</th><th style="text-align:right">Amount (INR)</th></tr><tr><td>'+escReceipt(tx.desc||'Monthly tuition fee')+'</td><td>'+escReceipt(moneyReceipt(tx.amt))+'</td></tr></table>'
+   +'<div class="paid">Amount received: '+escReceipt(moneyReceipt(tx.amt))+'</div>'
+   +'<table class="summary"><tr><td>Total school fees</td><td>'+escReceipt(moneyReceipt(total))+'</td></tr><tr><td>Total paid</td><td>'+escReceipt(moneyReceipt(paid))+'</td></tr><tr><td><b>Pending balance</b></td><td><b>'+escReceipt(moneyReceipt(pending))+'</b></td></tr></table>'
+   +'<div class="foot"><div class="seal-area">'+sealHTML+'<div class="caption">School Seal</div></div><div class="sign-area">'+signHTML+'<div class="caption">Principal Signature</div></div></div>'
+   +'<div class="thanks">Received with thanks. Please keep this receipt for your records.</div><button class="print" onclick="window.print()">Print Receipt</button></main></body></html>';
+ }
+
+ var previousSettings=V.Settings;
+ V.Settings=function(){
+  var base=previousSettings?previousSettings():'<h2 class="t">Settings</h2>';
+  if(!isAdmin())return base;
+  var logoNote=DB.settings.logo?'<p class="mut">A school logo is already uploaded. The receipt will use this logo.</p>':'<p class="mut">Upload the school logo using the existing Logo option above. The receipt will use it automatically.</p>';
+  var sealNote=DB.settings.schoolSeal?'<p class="mut">School seal uploaded.</p>':'';
+  var signNote=DB.settings.principalSignature?'<p class="mut">Principal signature uploaded.</p>':'';
+  return base+'<h3>Fee receipt settings</h3><p class="mut">These settings are used only on printed fee receipts. School logo comes from the existing Logo upload above.</p>'
+   +'<form class="fm" data-f="receiptBrand">'
+   +'<div style="flex:1 1 260px"><small class="mut">Receipt school name</small><input name="receiptSchoolName" value="'+escReceipt(DB.settings.receiptSchoolName||'MARKAZ PUBLIC SCHOOL')+'" required></div>'
+   +'<div style="flex:1 1 220px"><small class="mut">School seal (PNG/JPG)</small><input type="file" name="schoolSeal" accept="image/*">'+sealNote+'</div>'
+   +'<div style="flex:1 1 220px"><small class="mut">Principal signature (PNG/JPG)</small><input type="file" name="principalSignature" accept="image/*">'+signNote+'</div>'
+   +'<div style="flex:1 1 260px">'+logoNote+'</div>'
+   +'<button class="b">Save receipt settings</button></form>';
+ };
+
+ TABS.teacher=TABS.teacher.filter(function(x){return x!=='Fees'&&x!=='Pending Fees'});
+ TABS.student=TABS.student.filter(function(x){return x!=='Fees'&&x!=='Pending Fees'});
+ if(TABS.admin.indexOf('Fees')<0)TABS.admin.push('Fees');
+ if(TABS.admin.indexOf('Pending Fees')<0)TABS.admin.push('Pending Fees');
+
+ V.Fees=function(){
+  if(!isAdmin())return '<h2 class="t">Fees</h2><p class="mut">Only Admin can access fee management.</p>';
+  var students=activeFeeStudents(),paymentStudents=students.filter(function(st){return pendingFeeReceipt(st)>0});
+  var first=paymentStudents[0],firstBalance=first?pendingFeeReceipt(first):0;
+  var initialAmount=first?Math.min(firstBalance,Math.max(0,Number(first.monthlyFee)||0)||firstBalance):0;
+  var rows=students.map(function(st){return '<tr><td>'+escReceipt(st.name)+'</td><td>'+escReceipt(st.cls||'-')+'</td><td>'+moneyReceipt(Number(st.monthlyFee)||0)+'</td><td>'+moneyReceipt(totalFeeReceipt(st))+'</td><td>'+moneyReceipt(paidFeeReceipt(st))+'</td><td>'+moneyReceipt(pendingFeeReceipt(st))+'</td></tr>'});
+  var pendingRows=students.filter(function(st){return pendingFeeReceipt(st)>0}).map(function(st){return '<tr><td>'+escReceipt(st.name)+'</td><td>'+escReceipt(st.phone||'-')+'</td><td>'+escReceipt(st.cls||'-')+'</td><td>'+moneyReceipt(pendingFeeReceipt(st))+'</td></tr>'});
+  var history=(DB.fin||[]).filter(function(x){return x.type==='paid'}).slice().reverse().map(function(x){
+   var st=(DB.students||[]).find(function(y){return y.id===x.sid});
+   return '<tr><td>'+escReceipt(dateReceipt(x.date))+'</td><td>'+escReceipt(x.receiptNo||'-')+'</td><td>'+escReceipt(x.receiptName||(st&&st.name)||'-')+'</td><td>'+escReceipt(x.receiptPhone||(st&&st.phone)||'-')+'</td><td>'+moneyReceipt(x.amt)+'</td><td><button class="b" data-a="printSchoolFeeReceipt" data-id="'+escReceipt(x.id)+'">Print receipt</button></td></tr>';
+  });
+  var paymentForm=paymentStudents.length?'<form class="fm" data-f="schoolFeePayment">'
+   +'<select name="sid" data-fee-student required>'+feeOptions(paymentStudents)+'</select>'
+   +'<input name="receiptName" id="feeReceiptName" placeholder="Student name on receipt" value="'+escReceipt(first.name)+'" required>'
+   +'<input name="receiptPhone" id="feeReceiptPhone" placeholder="Phone number on receipt" value="'+escReceipt(first.phone||'')+'" required>'
+   +'<input name="feeMonth" type="month" value="'+monthReceipt()+'" required>'
+   +'<input name="date" type="date" value="'+localDateReceipt()+'" required>'
+   +'<input name="amount" type="number" min="0.01" max="'+firstBalance+'" step="0.01" value="'+(initialAmount>0?initialAmount:'')+'" placeholder="Amount received (₹)" required>'
+   +'<select name="paymentMode"><option value="Cash" selected>Cash</option><option value="UPI">UPI</option><option value="Bank transfer">Bank transfer</option><option value="Cheque">Cheque</option><option value="Other">Other</option></select>'
+   +'<input name="desc" placeholder="Fee description (e.g. Monthly tuition fee)">'
+   +'<button class="b">Save payment & create receipt</button></form>':'<p class="mut">No pending fees to collect. Register students or review the fee totals first.</p>';
+  return '<h2 class="t">Fees & Receipts</h2><p class="mut">Admin-only fee collection. Enter the payment date and fee month, then save and print the receipt.</p>'
+   +'<h3>Record payment and create receipt</h3>'+paymentForm
+   +'<h3>Student fee summary</h3>'+tbl(['Student','Class','Monthly fee','Total fees','Paid','Pending'],rows)
+   +'<h3>Pending fees</h3>'+tbl(['Student','Phone','Class','Pending amount'],pendingRows)
+   +'<h3>Receipt history</h3>'+tbl(['Date paid','Receipt no.','Student name','Phone','Amount',''],history);
+ };
+
+ V['Pending Fees']=function(){
+  if(!isAdmin())return '<h2 class="t">Pending Fees</h2><p class="mut">Only Admin can view pending fees.</p>';
+  var list=activeFeeStudents().filter(function(st){return pendingFeeReceipt(st)>0});
+  var total=list.reduce(function(n,st){return n+pendingFeeReceipt(st)},0);
+  return '<h2 class="t">Pending Fees</h2><div class="stats"><div class="stat"><b>'+moneyReceipt(total)+'</b><small>Total pending amount</small></div><div class="stat"><b>'+list.length+'</b><small>Students with pending fees</small></div></div>'
+   +tbl(['Student','Phone','Class','Monthly fee','Total fees','Paid','Pending'],list.map(function(st){return '<tr><td>'+escReceipt(st.name)+'</td><td>'+escReceipt(st.phone||'-')+'</td><td>'+escReceipt(st.cls||'-')+'</td><td>'+moneyReceipt(Number(st.monthlyFee)||0)+'</td><td>'+moneyReceipt(totalFeeReceipt(st))+'</td><td>'+moneyReceipt(paidFeeReceipt(st))+'</td><td>'+moneyReceipt(pendingFeeReceipt(st))+'</td></tr>'}));
+ };
+
+ var previousDashboard=V.Dashboard;
+ V.Dashboard=function(){
+  var html=previousDashboard?previousDashboard():'';
+  var start=html.indexOf('<h3>Quick fee payment</h3>');
+  if(start>=0){var end=html.indexOf('</form>',start);if(end>=0)html=html.slice(0,start)+html.slice(end+7)}
+  return html;
+ };
+
+ var previousStudentDashboard=V['My dashboard'];
+ if(previousStudentDashboard)V['My dashboard']=function(){
+  var html=previousStudentDashboard();
+  if(ME&&ME.role==='student')html=html.replace(/<h3>My fee summary<\/h3><div class="stats">[\s\S]*?<\/div><\/div>/,'');
+  return html;
+ };
+
+ function fileToPng(file,maxSide){
+  return new Promise(function(resolve,reject){
+   if(!file){resolve(null);return}
+   var reader=new FileReader();
+   reader.onerror=function(){reject(new Error('Could not read image'))};
+   reader.onload=function(){
+    var image=new Image();
+    image.onerror=function(){reject(new Error('Invalid image file'))};
+    image.onload=function(){
+     var scale=Math.min(1,maxSide/Math.max(image.width,image.height));
+     var canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));
+     var ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);
+     resolve(canvas.toDataURL('image/png'));
+    };
+    image.src=reader.result;
+   };
+   reader.readAsDataURL(file);
+  });
+ }
+
+ document.addEventListener('change',function(e){
+  var select=e.target;
+  if(!select||!select.matches('[data-fee-student]'))return;
+  var st=(DB.students||[]).find(function(x){return x.id===select.value});
+  if(!st)return;
+  var name=document.getElementById('feeReceiptName'),phone=document.getElementById('feeReceiptPhone'),amount=document.querySelector('[data-f="schoolFeePayment"] [name="amount"]');
+  if(name)name.value=st.name||'';
+  if(phone)phone.value=st.phone||'';
+  if(amount){var bal=pendingFeeReceipt(st),m=Math.max(0,Number(st.monthlyFee)||0);amount.max=String(bal);amount.value=bal>0?String(Math.min(bal,m||bal)):''}
+ },true);
+
+ document.addEventListener('submit',function(e){
+  var form=e.target;if(!form||!form.dataset)return;
+  if(form.dataset.f==='receiptBrand'){
+   e.preventDefault();e.stopImmediatePropagation();
+   if(!isAdmin()){toast('Only Admin can change receipt settings');return}
+   var data=new FormData(form);
+   DB.settings.receiptSchoolName=String(data.get('receiptSchoolName')||'MARKAZ PUBLIC SCHOOL').trim()||'MARKAZ PUBLIC SCHOOL';
+   var seal=form.elements.schoolSeal&&form.elements.schoolSeal.files[0];
+   var sign=form.elements.principalSignature&&form.elements.principalSignature.files[0];
+   (async function(){
+    try{
+     if(seal)DB.settings.schoolSeal=await fileToPng(seal,600);
+     if(sign)DB.settings.principalSignature=await fileToPng(sign,600);
+     save();toast('Receipt settings saved');render();
+    }catch(err){toast(err&&err.message?err.message:'Could not save receipt images')}
+   })();
+   return;
+  }
+  if(form.dataset.f==='schoolFeePayment'){
+   e.preventDefault();e.stopImmediatePropagation();
+   if(!isAdmin()){toast('Only Admin can record fee payments');return}
+   var data2=new FormData(form),sid=String(data2.get('sid')||''),st=(DB.students||[]).find(function(x){return x.id===sid});
+   var date=String(data2.get('date')||''),month=String(data2.get('feeMonth')||''),amount=Number(data2.get('amount'));
+   var receiptName=String(data2.get('receiptName')||'').trim(),receiptPhone=String(data2.get('receiptPhone')||'').trim();
+   if(!st){toast('Choose a student');return}
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^\d{4}-\d{2}$/.test(month)){toast('Check the payment date and fee month');return}
+   if(!Number.isFinite(amount)||amount<=0){toast('Enter a valid amount');return}
+   var pending=pendingFeeReceipt(st);
+   if(amount>pending){toast('Payment is greater than the pending balance');return}
+   if(!receiptName||!receiptPhone){toast('Enter the student name and phone number for the receipt');return}
+   var tx={id:uid(),date:date,sid:st.id,type:'paid',amt:amount,desc:String(data2.get('desc')||'Monthly tuition fee').trim()||'Monthly tuition fee',by:ME.name,receiptNo:receiptNumber(),receiptName:receiptName,receiptPhone:receiptPhone,feeMonth:month,paymentMode:String(data2.get('paymentMode')||'Cash')};
+   var w=window.open('','_blank');
+   DB.fin.push(tx);save();toast('Payment saved. Receipt '+tx.receiptNo+' created.');
+   if(w){w.document.open();w.document.write(schoolReceiptHTML(tx));w.document.close()}
+   else toast('Payment saved. Allow pop-ups to print the receipt from history.');
+   render();return;
+  }
+ },true);
+
+ document.addEventListener('click',function(e){
+  var b=e.target.closest('[data-a="printSchoolFeeReceipt"]');if(!b)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if(!isAdmin()){toast('Only Admin can print fee receipts');return}
+  var tx=(DB.fin||[]).find(function(x){return x.id===b.dataset.id&&x.type==='paid'});
+  if(!tx){toast('Receipt not found');return}
+  var w=window.open('','_blank');if(!w){toast('Please allow pop-ups to print the receipt');return}
+  w.document.open();w.document.write(schoolReceiptHTML(tx));w.document.close();
+ },true);
+
+ if(ME&&ME.role!=='admin'&&location.hash==='#app')render();
+})();
 </script>
 
 </body>
