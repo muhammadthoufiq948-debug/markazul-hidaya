@@ -16,6 +16,66 @@ export function LoginView({ branding, onLoginSuccess }: LoginViewProps) {
   const [showPw, setShowPw] = useState(false);
   const [message, setMessage] = useState<{ text: string; isError: boolean } | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [recoveryMode, setRecoveryMode] = useState(false);
+  const [recoveryEmail, setRecoveryEmail] = useState('admin@gmail.com');
+  const [recoveryKey, setRecoveryKey] = useState('');
+  const [recoveryNewPw, setRecoveryNewPw] = useState('');
+  const [showRecoveryPw, setShowRecoveryPw] = useState(false);
+
+  async function handleRecoverySubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!recoveryEmail.trim() || !recoveryKey.trim() || !recoveryNewPw) {
+      setMessage({
+        text: 'Enter Admin email, recovery key, and your new password.',
+        isError: true,
+      });
+      return;
+    }
+
+    setSubmitting(true);
+    setMessage(null);
+    try {
+      const res = await fetch('/api/auth/recover', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: recoveryEmail.trim(),
+          recoveryKey: recoveryKey.trim(),
+          newPassword: recoveryNewPw,
+        }),
+      });
+      const payload = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok || !payload.ok) {
+        setMessage({
+          text: payload.error || 'Could not reset Admin password.',
+          isError: true,
+        });
+        setSubmitting(false);
+        return;
+      }
+
+      setLoginId(recoveryEmail.trim());
+      setPassword(recoveryNewPw);
+      setRecoveryKey('');
+      setRecoveryNewPw('');
+      setRecoveryMode(false);
+      setMessage({
+        text: payload.message || 'Admin password updated. Click Login to sign in.',
+        isError: false,
+      });
+    } catch {
+      setMessage({
+        text: 'Could not reach the server. Please check your connection and try again.',
+        isError: true,
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -169,57 +229,122 @@ export function LoginView({ branding, onLoginSuccess }: LoginViewProps) {
 
       <div className="formside">
         <div className="box">
-          <h1>Welcome back</h1>
-          <p className="lead">Sign in with your registered email or phone number.</p>
-          <form onSubmit={handleSubmit} noValidate>
-            <div className="field">
-              <label htmlFor="id">Email or phone number</label>
-              <input
-                id="id"
-                value={loginId}
-                onChange={(e) => setLoginId(e.target.value)}
-                autoComplete="username"
-                placeholder="name@example.com or phone"
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="pw">Password</label>
-              <div className="pw">
+          <h1>{recoveryMode ? 'Password recovery' : 'Welcome back'}</h1>
+          <p className="lead">
+            {recoveryMode
+              ? 'Teachers & students: ask Admin to reset your password. Admin can reset using the Vercel recovery key.'
+              : 'Sign in with your registered email or phone number.'}
+          </p>
+          {recoveryMode ? (
+            <form onSubmit={handleRecoverySubmit} noValidate>
+              <div className="field">
+                <label htmlFor="rec-email">Admin email</label>
                 <input
-                  id="pw"
-                  type={showPw ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  autoComplete="current-password"
+                  id="rec-email"
+                  type="email"
+                  value={recoveryEmail}
+                  onChange={(e) => setRecoveryEmail(e.target.value)}
+                  autoComplete="username"
+                  placeholder="admin@gmail.com"
                 />
-                <button type="button" onClick={() => setShowPw((v) => !v)}>
-                  {showPw ? 'Hide' : 'Show'}
+              </div>
+              <div className="field">
+                <label htmlFor="rec-key">Recovery key (ADMIN_RECOVERY_KEY)</label>
+                <input
+                  id="rec-key"
+                  type="password"
+                  value={recoveryKey}
+                  onChange={(e) => setRecoveryKey(e.target.value)}
+                  placeholder="Recovery key from Vercel Environment Variables"
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="rec-pw">New password</label>
+                <div className="pw">
+                  <input
+                    id="rec-pw"
+                    type={showRecoveryPw ? 'text' : 'password'}
+                    value={recoveryNewPw}
+                    onChange={(e) => setRecoveryNewPw(e.target.value)}
+                    autoComplete="new-password"
+                    placeholder="Enter any new password"
+                  />
+                  <button type="button" onClick={() => setShowRecoveryPw((v) => !v)}>
+                    {showRecoveryPw ? 'Hide' : 'Show'}
+                  </button>
+                </div>
+              </div>
+              <div className="row">
+                <button
+                  type="button"
+                  className="link"
+                  onClick={() => {
+                    setRecoveryMode(false);
+                    setMessage(null);
+                  }}
+                >
+                  Back to login
                 </button>
               </div>
-            </div>
-            <div className="row">
-              <button
-                type="button"
-                className="link"
-                onClick={() =>
-                  setMessage({
-                    text: 'Password reset needs an email or SMS provider. Ask the admin to reset your password for now.',
-                    isError: false,
-                  })
-                }
-              >
-                Forgot password?
+              <button className="submit" type="submit" disabled={submitting}>
+                {submitting ? 'Resetting...' : 'Reset Admin Password'}
               </button>
-            </div>
-            <button className="submit" type="submit" disabled={submitting}>
-              {submitting ? 'Signing in...' : 'Login'}
-            </button>
-            {message && (
-              <div className={`msg${message.isError ? ' err' : ''}`} role="status">
-                {message.text}
+              {message && (
+                <div className={`msg${message.isError ? ' err' : ''}`} role="status">
+                  {message.text}
+                </div>
+              )}
+            </form>
+          ) : (
+            <form onSubmit={handleSubmit} noValidate>
+              <div className="field">
+                <label htmlFor="id">Email or phone number</label>
+                <input
+                  id="id"
+                  value={loginId}
+                  onChange={(e) => setLoginId(e.target.value)}
+                  autoComplete="username"
+                  placeholder="name@example.com or phone"
+                />
               </div>
-            )}
-          </form>
+              <div className="field">
+                <label htmlFor="pw">Password</label>
+                <div className="pw">
+                  <input
+                    id="pw"
+                    type={showPw ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    autoComplete="current-password"
+                  />
+                  <button type="button" onClick={() => setShowPw((v) => !v)}>
+                    {showPw ? 'Hide' : 'Show'}
+                  </button>
+                </div>
+              </div>
+              <div className="row">
+                <button
+                  type="button"
+                  className="link"
+                  onClick={() => {
+                    if (loginId.includes('@')) setRecoveryEmail(loginId.trim());
+                    setRecoveryMode(true);
+                    setMessage(null);
+                  }}
+                >
+                  Forgot password?
+                </button>
+              </div>
+              <button className="submit" type="submit" disabled={submitting}>
+                {submitting ? 'Signing in...' : 'Login'}
+              </button>
+              {message && (
+                <div className={`msg${message.isError ? ' err' : ''}`} role="status">
+                  {message.text}
+                </div>
+              )}
+            </form>
+          )}
           <Link href="/" className="back">
             Back to home
           </Link>

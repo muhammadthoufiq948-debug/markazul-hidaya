@@ -1333,8 +1333,8 @@ export function SettingsTab({ db, me, onUpdateDB, onToast }: CommonProps) {
       onToast('Enter a valid email address');
       return;
     }
-    if (newPassword.length < 8) {
-      onToast('New password must be at least 8 characters');
+    if (!newPassword) {
+      onToast('Enter a new admin password');
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -1449,9 +1449,8 @@ export function SettingsTab({ db, me, onUpdateDB, onToast }: CommonProps) {
           type="password"
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
-          placeholder="New admin password (minimum 8 characters)"
+          placeholder="New admin password"
           required
-          minLength={8}
           autoComplete="new-password"
         />
         <input
@@ -1460,7 +1459,6 @@ export function SettingsTab({ db, me, onUpdateDB, onToast }: CommonProps) {
           onChange={(e) => setConfirmPassword(e.target.value)}
           placeholder="Confirm new password"
           required
-          minLength={8}
           autoComplete="new-password"
         />
         <button className="b">Update admin login</button>
