@@ -1362,8 +1362,7 @@ window.deleteStudentRecord=function(id){
   });
   return '<h2 class="t">Fees</h2>'
    +designForm
-   +paymentForm
-   +'<h3>Today’s Receipts</h3>'+tbl(['Date','Student Name','Receipt No.',''],todayRows);
+   +paymentForm;
  };
 
  V['Pending Fees']=function(){
@@ -1379,6 +1378,14 @@ window.deleteStudentRecord=function(id){
   var html=previousDashboard?previousDashboard():'';
   var start=html.indexOf('<h3>Quick fee payment</h3>');
   if(start>=0){var end=html.indexOf('</form>',start);if(end>=0)html=html.slice(0,start)+html.slice(end+7)}
+  if(ME&&(ME.role==='admin'||ME.role==='teacher')){
+   var todays=(DB.fin||[]).filter(function(x){return x.type==='paid'&&String(x.date||'').slice(0,10)===localDateReceipt()}).slice().reverse();
+   var rows=todays.map(function(x){
+    var st=(DB.students||[]).find(function(y){return y.id===x.sid});
+    return '<tr><td>'+escReceipt(dateReceipt(x.date))+'</td><td>'+escReceipt(x.receiptName||(st&&st.name)||'-')+'</td><td>'+escReceipt(x.receiptNo||'-')+'</td><td><button class="b" data-a="printSchoolFeeReceipt" data-id="'+escReceipt(x.id)+'">Print Receipt</button></td></tr>';
+   });
+   html+='<h3>Today’s Receipts</h3>'+tbl(['Date','Student Name','Receipt No.',''],rows);
+  }
   return html;
  };
 
