@@ -10,7 +10,7 @@ import {
   todayISO,
   uid,
 } from '@/lib/helpers';
-import type { PeriodEntry, SchoolDB, SessionUser, Teacher } from '@/types/school';
+import type { AttendanceMap, PeriodEntry, SchoolDB, SessionUser, Teacher } from '@/types/school';
 
 interface TeachersTabProps {
   db: SchoolDB;
@@ -190,6 +190,9 @@ interface ClassesTabProps {
 export function ClassesTab({ db, onUpdateDB, onToast }: ClassesTabProps) {
   const [selectedCls, setSelectedCls] = useState(db.classes[0] || '');
   const [newClassName, setNewClassName] = useState('');
+  const [editingCls, setEditingCls] = useState<string | null>(null);
+  const [editClassName, setEditClassName] = useState('');
+  const [editTeacherId, setEditTeacherId] = useState('');
 
   const activeCls = db.classes.includes(selectedCls) ? selectedCls : db.classes[0] || '';
   const currentPeriod: PeriodEntry =
@@ -202,6 +205,32 @@ export function ClassesTab({ db, onUpdateDB, onToast }: ClassesTabProps) {
       (activeCls && (db.periods?.[activeCls]?.[0] || dayPeriods(db, activeCls, 0)[0])) || {};
     setTeacherId(p.t || '');
   }, [activeCls, db]);
+
+  function getClassTeacherId(cls: string): string {
+    return db.periods?.[cls]?.[0]?.t || dayPeriods(db, cls, 0)[0]?.t || '';
+  }
+
+  function buildClassTeacherSchedule(tid: string) {
+    const entry: PeriodEntry = tid ? { t: tid } : {};
+    const allDays: Record<number, PeriodEntry[]> = {};
+    for (let d = 0; d < 7; d++) {
+      allDays[d] = tid ? [{ ...entry }] : [];
+    }
+    return {
+      periodList: tid ? [{ ...entry }] : [],
+      allDays,
+    };
+  }
+
+  function renameAttendanceKeys(map: AttendanceMap | undefined, oldCls: string, nextCls: string): AttendanceMap {
+    const result: AttendanceMap = {};
+    const prefix = `${oldCls}|`;
+    for (const key of Object.keys(map || {})) {
+      const nextKey = key.startsWith(prefix) ? `${nextCls}|${key.slice(prefix.length)}` : key;
+      result[nextKey] = map![key];
+    }
+    return result;
+  }
 
   async function handleAddClass(e: FormEvent) {
     e.preventDefault();
@@ -226,20 +255,77 @@ export function ClassesTab({ db, onUpdateDB, onToast }: ClassesTabProps) {
       onToast('Add a class first');
       return;
     }
-    const entry: PeriodEntry = teacherId ? { t: teacherId } : {};
-    const allDays: Record<number, PeriodEntry[]> = {};
-    for (let d = 0; d < 7; d++) {
-      allDays[d] = teacherId ? [{ ...entry }] : [];
-    }
+    const { periodList, allDays } = buildClassTeacherSchedule(teacherId);
     await onUpdateDB((prev) => ({
       ...prev,
-      periods: { ...prev.periods, [activeCls]: teacherId ? [{ ...entry }] : [] },
+      periods: { ...prev.periods, [activeCls]: periodList },
       tt: {
         ...prev.tt,
         [activeCls]: allDays,
       },
     }));
     onToast(teacherId ? `Class teacher saved for ${activeCls}` : `Class teacher cleared for ${activeCls}`);
+  }
+
+  function startEditClass(cls: string) {
+    setEditingCls(cls);
+    setEditClassName(cls);
+    setEditTeacherId(getClassTeacherId(cls));
+  }
+
+  async function handleSaveEditClass(oldCls: string) {
+    const nextCls = editClassName.trim();
+    if (!nextCls) {
+      onToast('Enter a class name');
+      return;
+    }
+    if (
+      nextCls.toLowerCase() !== oldCls.toLowerCase() &&
+      db.classes.some((c) => c !== oldCls && c.toLowerCase() === nextCls.toLowerCase())
+    ) {
+      onToast('Class already exists');
+      return;
+    }
+
+    const { periodList, allDays } = buildClassTeacherSchedule(editTeacherId);
+    const renamed = nextCls !== oldCls;
+
+    await onUpdateDB((prev) => {
+      const nextPeriods = { ...prev.periods };
+      const nextTt = { ...prev.tt };
+      if (renamed) {
+        delete nextPeriods[oldCls];
+        delete nextTt[oldCls];
+      }
+      nextPeriods[nextCls] = periodList;
+      nextTt[nextCls] = allDays;
+
+      return {
+        ...prev,
+        classes: prev.classes.map((c) => (c === oldCls ? nextCls : c)),
+        periods: nextPeriods,
+        tt: nextTt,
+        students: renamed
+          ? prev.students.map((st) => (st.cls === oldCls ? { ...st, cls: nextCls } : st))
+          : prev.students,
+        homework: renamed
+          ? (prev.homework || []).map((hw) => (hw.cls === oldCls ? { ...hw, cls: nextCls } : hw))
+          : prev.homework,
+        complaints: renamed
+          ? (prev.complaints || []).map((c) => (c.cls === oldCls ? { ...c, cls: nextCls } : c))
+          : prev.complaints,
+        att: renamed ? renameAttendanceKeys(prev.att, oldCls, nextCls) : prev.att,
+        madrasaAtt: renamed
+          ? renameAttendanceKeys(prev.madrasaAtt, oldCls, nextCls)
+          : prev.madrasaAtt,
+      };
+    });
+
+    if (activeCls === oldCls) {
+      setSelectedCls(nextCls);
+    }
+    setEditingCls(null);
+    onToast('Class updated');
   }
 
   async function handleRemoveClass(cls: string) {
@@ -270,7 +356,7 @@ export function ClassesTab({ db, onUpdateDB, onToast }: ClassesTabProps) {
   }
 
   function classTeacherName(cls: string) {
-    const tid = db.periods?.[cls]?.[0]?.t || dayPeriods(db, cls, 0)[0]?.t || '';
+    const tid = getClassTeacherId(cls);
     return db.teachers.find((t) => t.id === tid)?.name || '-';
   }
 
@@ -334,18 +420,80 @@ export function ClassesTab({ db, onUpdateDB, onToast }: ClassesTabProps) {
               <th />
             </tr>
             {db.classes.length ? (
-              db.classes.map((c) => (
-                <tr key={c}>
-                  <td>{c}</td>
-                  <td>{classTeacherName(c)}</td>
-                  <td>{db.students.filter((x) => x.cls === c).length}</td>
-                  <td>
-                    <button type="button" className="x" onClick={() => handleRemoveClass(c)}>
-                      Remove
-                    </button>
-                  </td>
-                </tr>
-              ))
+              db.classes.map((c) => {
+                const isEditing = editingCls === c;
+                return (
+                  <tr key={c}>
+                    <td>
+                      {isEditing ? (
+                        <input
+                          value={editClassName}
+                          onChange={(e) => setEditClassName(e.target.value)}
+                          aria-label="Edit class name"
+                        />
+                      ) : (
+                        c
+                      )}
+                    </td>
+                    <td>
+                      {isEditing ? (
+                        <select
+                          value={editTeacherId}
+                          onChange={(e) => setEditTeacherId(e.target.value)}
+                          aria-label="Edit class teacher"
+                        >
+                          <option value="">Select Class Teacher</option>
+                          {db.teachers.map((t) => (
+                            <option key={t.id} value={t.id}>
+                              {t.name}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        classTeacherName(c)
+                      )}
+                    </td>
+                    <td>{db.students.filter((x) => x.cls === c).length}</td>
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      {isEditing ? (
+                        <>
+                          <button
+                            type="button"
+                            className="b"
+                            onClick={() => void handleSaveEditClass(c)}
+                          >
+                            Save
+                          </button>{' '}
+                          <button
+                            type="button"
+                            className="x"
+                            onClick={() => setEditingCls(null)}
+                          >
+                            Cancel
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            className="b"
+                            onClick={() => startEditClass(c)}
+                          >
+                            Edit
+                          </button>{' '}
+                          <button
+                            type="button"
+                            className="x"
+                            onClick={() => void handleRemoveClass(c)}
+                          >
+                            Remove
+                          </button>
+                        </>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })
             ) : (
               <tr>
                 <td colSpan={4} className="mut">
