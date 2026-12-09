@@ -571,11 +571,58 @@ function pcards(admin){var d=new Date(),wd=S.pday,td=wd===d.getDay(),today=lDate
   return '<div class=\"pcard\"'+(td?' data-a=\"goatt\" data-cls=\"'+esc(x.c)+'\" role=\"button\" tabindex=\"0\"':'')+'><div class=\"pn\">'+(x.i+1)+'</div><div class=\"pi\"><b>'+esc(x.c)+(p.sub?' \u00b7 '+esc(p.sub):'')+'</b><small>'+(p.s?esc(p.s)+' - '+esc(p.e||''):'Time not set')+(admin?' \u00b7 '+esc(tn(p.t)):'')+'</small></div><span class=\"pb'+(now?' now':'')+'\">'+(now?'Now \u00b7 ':'')+(!td?'Scheduled':done?'Attendance marked':'Take attendance')+'</span></div>'}).join('')}
 ptable=function(cls){var P=dayP(cls,S.pday),r=[];for(var i=0;i<1;i++){var p=P[i]||{};r.push('<tr><td>Period '+(i+1)+'</td><td>'+esc(p.sub||'-')+'</td><td>'+esc(tn(p.t))+'</td><td>'+(p.s?esc(p.s)+' - '+esc(p.e||''):'-')+'</td></tr>')}return dayTabs()+tbl(['Period','Subject','Teacher','Time'],r)};
 V['My timetable']=function(){return '<h2 class=\"t\">My timetable</h2>'+dayTabs()+pcards(false)};
-V.Dashboard=function(){var hd=holOn(lDate()),hb=hd?'<div class=\"demo\">Today is a holiday: '+esc(hd.r)+'. No attendance today.</div>':'';
- if(ME.role==='admin')return hb+od9()+'<h3>Periods by day</h3>'+dayTabs()+pcards(true);
- if(ME.role!=='teacher')return hb+od9();
- var istd=S.pday===new Date().getDay();
- return '<h2 class=\"t\">Welcome, '+esc(ME.name)+'</h2>'+hb+congrats()+'<h3>My periods</h3>'+dayTabs()+(hd&&istd?'<p class=\"mut\">Holiday today. No classes.</p>':'<p class=\"mut\">Tap a period to take attendance for that class and period.</p>'+pcards(false))+upHol()+V.Notices(1)};
+V.Dashboard=function(){
+  var today=lDate(),hd=holOn(today),hb=hd?'<div class="demo">Today is a holiday: '+esc(hd.r)+'. No attendance today.</div>':'';
+  if(ME.role==='admin')return hb+od9()+'<h3>Periods by day</h3>'+dayTabs()+pcards(true);
+  if(ME.role!=='teacher')return hb+od9();
+
+  var myClasses=[];
+  (DB.classes||[]).forEach(function(cls){
+   var assigned=false,base=(DB.periods&&DB.periods[cls])||[];
+   base.forEach(function(p){if(p&&p.t===ME.id)assigned=true});
+   var weekly=(DB.tt&&DB.tt[cls])||{};
+   Object.keys(weekly).forEach(function(day){(weekly[day]||[]).forEach(function(p){if(p&&p.t===ME.id)assigned=true})});
+   if(assigned)myClasses.push(cls);
+  });
+  var myStudents=(DB.students||[]).filter(function(st){return st.status!=='Archived'&&myClasses.indexOf(st.cls)>=0});
+  var state={};
+  if(!hd){
+   Object.keys(DB.att||{}).forEach(function(key){
+    var bits=key.split('|'),cls=bits[0],date=bits[1];
+    if(date!==today||myClasses.indexOf(cls)<0)return;
+    var record=DB.att[key]||{};
+    myStudents.forEach(function(st){
+     var v=record[st.id];if(!v)return;
+     if(v==='A')state[st.id]='A';
+     else if(v==='L'&&state[st.id]!=='A')state[st.id]='L';
+     else if(v==='P'&&!state[st.id])state[st.id]='P';
+    });
+   });
+  }
+  function classCounts(cls){
+   var members=myStudents.filter(function(st){return st.cls===cls});
+   var p=0,a=0,l=0;
+   members.forEach(function(st){var v=state[st.id];if(v==='A')a++;else if(v==='L')l++;else if(v==='P')p++});
+   return {total:members.length,p:p,a:a,l:l,unmarked:Math.max(0,members.length-p-a-l)};
+  }
+  var total=myStudents.length,present=0,absent=0,leave=0;
+  myStudents.forEach(function(st){var v=state[st.id];if(v==='P')present++;else if(v==='A')absent++;else if(v==='L')leave++});
+  var unmarked=Math.max(0,total-present-absent-leave);
+  var stat=function(value,label){return '<div class="stat"><b>'+value+'</b><small>'+label+'</small></div>'};
+  var byClass=myClasses.map(function(cls){
+   var q=classCounts(cls),marked=q.p+q.a+q.l;
+   return '<tr><td>'+esc(cls)+'</td><td>'+q.total+'</td><td>'+q.p+'</td><td>'+q.a+'</td><td>'+q.l+'</td><td>'+q.unmarked+'</td><td>'+(marked?Math.round(q.p/marked*100):0)+'%</td></tr>';
+  });
+  var attendanceSummary='<h3>Today’s Student Attendance</h3><div class="stats">'
+   +stat(total,'Total students')+stat(myClasses.length,'Assigned classes')+stat(present,'Present')
+   +stat(absent,'Absent')+stat(leave,'Leave')+stat(unmarked,'Not marked')+'</div>'
+   +tbl(['Class','Students','Present','Absent','Leave','Not marked','Present %'],byClass);
+  var istd=S.pday===new Date().getDay();
+  return '<h2 class="t">Welcome, '+esc(ME.name)+'</h2>'+hb+congrats()+attendanceSummary
+   +'<h3>My periods</h3>'+dayTabs()
+   +(hd&&istd?'<p class="mut">Holiday today. No classes.</p>':'<p class="mut">Tap a period to take attendance for that class and period.</p>'+pcards(false))
+   +upHol()+V.Notices(1);
+};
 var om5=V['My dashboard'];V['My dashboard']=function(){var hd=holOn(lDate());return (hd?'<div class=\"demo\">Today is a holiday: '+esc(hd.r)+'</div>':'')+om5()+upHol()};
 var oat=V.Attendance;V.Attendance=function(){var hd=holOn(S.date);if(!hd)return oat();return '<h2 class=\"t\">Attendance</h2><div class=\"fm\"><select data-sel=\"cls\">'+cOpt(S.cls)+'</select><input type=\"date\" data-sel=\"date\" value=\"'+S.date+'\"></div><div class=\"demo\">'+S.date+' is a holiday: '+esc(hd.r)+'. Attendance is not taken on holidays.</div>'};
 V.Holidays=function(){return '<h2 class=\"t\">Holidays</h2><p class=\"mut\">Mark a day or a range as a holiday. Teachers and students will see it, and attendance is closed on those days.</p><form class=\"fm\" data-f=\"hol\">'+FF('From date','<input type=\"date\" name=\"from\" required>')+FF('To date (optional)','<input type=\"date\" name=\"to\">')+FF('Reason','<input name=\"r\" required placeholder=\"e.g. Eid, exam break\">')+'<button class=\"b\" style=\"align-self:end\">Mark as holiday</button></form>'+tbl(['From','To','Reason',''],DB.hol.slice().sort(function(a,b){return a.from<b.from?1:-1}).map(function(h){return '<tr><td>'+h.from+'</td><td>'+h.to+'</td><td>'+esc(h.r)+'</td><td><button class=\"x\" data-a=\"delhol\" data-id=\"'+h.id+'\">Remove</button></td></tr>'}))};
