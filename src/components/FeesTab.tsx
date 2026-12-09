@@ -30,6 +30,7 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
   const isAdmin = me.role === 'admin';
   const activeStudents = (db.students || []).filter((s) => s.status !== 'Archived');
   const [mode, setMode] = useState<'credit' | 'debit'>('credit');
+  const [clsFilter, setClsFilter] = useState('');
   const [sid, setSid] = useState(activeStudents[0]?.id || '');
   const [date, setDate] = useState(todayISO);
   const [feeMonth, setFeeMonth] = useState(monthISO);
@@ -90,8 +91,13 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
     return <h2 className="t">Fees</h2>;
   }
 
-  const selectedSid = activeStudents.some((s) => s.id === sid) ? sid : activeStudents[0]?.id || '';
-  const selectedStudent = activeStudents.find((s) => s.id === selectedSid);
+  const filteredStudents = clsFilter
+    ? activeStudents.filter((s) => s.cls === clsFilter)
+    : activeStudents;
+  const selectedSid = filteredStudents.some((s) => s.id === sid)
+    ? sid
+    : filteredStudents[0]?.id || '';
+  const selectedStudent = filteredStudents.find((s) => s.id === selectedSid);
   const selectedBalance = selectedStudent ? feeBalance(db, selectedStudent) : 0;
 
   async function handleFeeSubmit(e: FormEvent) {
@@ -288,22 +294,41 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
           </button>
         </div>
         <select
+          value={clsFilter}
+          onChange={(e) => {
+            setClsFilter(e.target.value);
+            setSid('');
+            setAmount('');
+          }}
+          aria-label="Select class"
+        >
+          <option value="">All Classes</option>
+          {(db.classes || []).map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+        <select
           value={selectedSid}
           onChange={(e) => {
             setSid(e.target.value);
             setAmount('');
           }}
-          disabled={!activeStudents.length}
+          disabled={!filteredStudents.length}
+          aria-label="Select student"
           required
         >
-          {activeStudents.length ? (
-            activeStudents.map((st) => (
+          {filteredStudents.length ? (
+            filteredStudents.map((st) => (
               <option key={st.id} value={st.id}>
                 {st.name} · {st.cls || ''} · Pending {money(feeBalance(db, st))}
               </option>
             ))
           ) : (
-            <option value="">No students registered yet</option>
+            <option value="">
+              {activeStudents.length ? 'No students in this class' : 'No students registered yet'}
+            </option>
           )}
         </select>
         <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
@@ -311,7 +336,7 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
         <input
           type="number"
           min="0.01"
-          max={mode === 'credit' && activeStudents.length ? Math.max(selectedBalance, 0.01) : undefined}
+          max={mode === 'credit' && selectedStudent ? Math.max(selectedBalance, 0.01) : undefined}
           step="0.01"
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
@@ -334,7 +359,7 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
           onChange={(e) => setDesc(e.target.value)}
           placeholder="Fee description / note (optional)"
         />
-        <button className="b" type="submit" disabled={!activeStudents.length}>
+        <button className="b" type="submit" disabled={!selectedStudent}>
           {mode === 'credit' ? 'Save Credit & Print Receipt' : 'Save Debit'}
         </button>
       </form>
