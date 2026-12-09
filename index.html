@@ -291,8 +291,8 @@ function render(){
   }
 }
 
-function show(v){['home','login','app'].forEach(function(i){$(i).hidden=i!==v});window.scrollTo(0,0)}
-function route(){var h=location.hash;if(h==='#app'){if(ME){show('app');render()}else location.hash='#login';return}if(h==='#login'){show('login');return}show('home')}
+function show(v){['home','login','app'].forEach(function(i){var el=$(i);if(!el)return;var active=i===v;el.hidden=!active;if(active){el.style.removeProperty('display')}else{el.style.setProperty('display','none','important')}});window.scrollTo(0,0)}
+function route(){var h=location.hash;if(h==='#app'){if(ME&&typeof ME==='object'&&ME.role){show('app');render()}else{show('login');location.hash='#login'}return}if(h==='#login'){show('login');return}show('home')}
 window.addEventListener('hashchange',route);route();
 
 document.addEventListener('click',function(e){var b=e.target.closest('[data-go],[data-a]');if(!b)return;
