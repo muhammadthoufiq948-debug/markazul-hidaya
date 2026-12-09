@@ -47,7 +47,7 @@ export function normalizeDB(raw: Partial<SchoolDB> | null | undefined): SchoolDB
     ...(raw || {}),
     students: Array.isArray(raw?.students) ? raw.students : [],
     teachers: Array.isArray(raw?.teachers) ? raw.teachers : [],
-    classes: (Array.isArray(raw?.classes) && raw.classes.length ? raw.classes : [...DEFAULT_CLASSES]).filter(
+    classes: (Array.isArray(raw?.classes) ? raw.classes : [...DEFAULT_CLASSES]).filter(
       (cls) => cls !== 'BS5'
     ),
     batches: Array.isArray(raw?.batches) ? raw.batches : [],
