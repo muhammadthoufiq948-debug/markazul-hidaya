@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCollection, MongoConfigError } from '@/lib/mongo';
-import { findUser, SESSION_COOKIE, signToken } from '@/lib/auth';
+import { findUser, setSessionCookie, signToken } from '@/lib/auth';
 import { normalizeDB } from '@/lib/defaults';
 import type { SchoolDB } from '@/types/school';
 
@@ -65,13 +65,7 @@ export async function POST(req: NextRequest) {
       { token, user, data: normalizeDB(saved.data), migrated: true },
       { status: 200, headers: { 'Cache-Control': 'no-store' } }
     );
-    res.cookies.set(SESSION_COOKIE, token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      path: '/',
-      maxAge: 60 * 60 * 12,
-    });
+    setSessionCookie(res, token, req);
     return res;
   } catch (err) {
     console.error('MongoDB bootstrap error:', err);

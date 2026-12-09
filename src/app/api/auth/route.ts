@@ -1,19 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCollection, MongoConfigError } from '@/lib/mongo';
-import { findUser, SESSION_COOKIE, signToken, verifyRequest } from '@/lib/auth';
+import { clearSessionCookie, findUser, setSessionCookie, signToken, verifyRequest } from '@/lib/auth';
 import { normalizeDB } from '@/lib/defaults';
 
 export const dynamic = 'force-dynamic';
-
-function setSessionCookie(res: NextResponse, token: string) {
-  res.cookies.set(SESSION_COOKIE, token, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    path: '/',
-    maxAge: 60 * 60 * 12,
-  });
-}
 
 export async function GET(req: NextRequest) {
   try {
@@ -60,7 +50,7 @@ export async function POST(req: NextRequest) {
       { token, user, data },
       { status: 200, headers: { 'Cache-Control': 'no-store' } }
     );
-    setSessionCookie(res, token);
+    setSessionCookie(res, token, req);
     return res;
   } catch (err) {
     console.error('MongoDB authentication error:', err);
@@ -70,14 +60,8 @@ export async function POST(req: NextRequest) {
   }
 }
 
-export async function DELETE() {
+export async function DELETE(req: NextRequest) {
   const res = NextResponse.json({ ok: true }, { status: 200, headers: { 'Cache-Control': 'no-store' } });
-  res.cookies.set(SESSION_COOKIE, '', {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    path: '/',
-    maxAge: 0,
-  });
+  clearSessionCookie(res, req);
   return res;
 }

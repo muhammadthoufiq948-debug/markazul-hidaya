@@ -1,8 +1,34 @@
 import crypto from 'crypto';
-import type { NextRequest } from 'next/server';
+import type { NextRequest, NextResponse } from 'next/server';
 import type { SchoolDB, SessionUser } from '@/types/school';
 
 export const SESSION_COOKIE = 'mh_session';
+const SESSION_MAX_AGE = 60 * 60 * 12;
+
+function isSecureRequest(req: NextRequest): boolean {
+  const forwardedProto = req.headers.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
+  return req.nextUrl.protocol === 'https:' || forwardedProto === 'https';
+}
+
+export function setSessionCookie(res: NextResponse, token: string, req: NextRequest): void {
+  res.cookies.set(SESSION_COOKIE, token, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: isSecureRequest(req),
+    path: '/',
+    maxAge: SESSION_MAX_AGE,
+  });
+}
+
+export function clearSessionCookie(res: NextResponse, req: NextRequest): void {
+  res.cookies.set(SESSION_COOKIE, '', {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: isSecureRequest(req),
+    path: '/',
+    maxAge: 0,
+  });
+}
 
 function getSecret(): Buffer {
   const seed = process.env.AUTH_SECRET || process.env.MONGODB_URI;

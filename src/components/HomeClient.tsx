@@ -1,0 +1,166 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { AppShell } from '@/components/AppShell';
+import {
+  clearClientSession,
+  consumeMigratedFlag,
+  readClientToken,
+  useToast,
+} from '@/lib/clientSession';
+import { normalizeDB } from '@/lib/defaults';
+import type { SchoolDB, SessionUser } from '@/types/school';
+
+interface HomeClientProps {
+  initialUser: SessionUser;
+}
+
+/**
+ * Authenticated home dashboard loader and state container.
+ * Redirects to `/login` when the session is missing or expired.
+ */
+export function HomeClient({ initialUser }: HomeClientProps) {
+  const router = useRouter();
+  const [me] = useState<SessionUser>(initialUser);
+  const [token, setToken] = useState<string>('');
+  const [db, setDb] = useState<SchoolDB | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const { toastMsg, toastOpen, showToast } = useToast();
+  const dbRef = useRef<SchoolDB | null>(null);
+  const tokenRef = useRef<string>('');
+
+  dbRef.current = db;
+  tokenRef.current = token;
+
+  // Apply theme and document title whenever settings change
+  useEffect(() => {
+    const theme = db?.settings?.theme || 'soft';
+    document.documentElement.setAttribute('data-theme', theme);
+    if (db?.settings?.name) {
+      document.title = db.settings.name;
+    }
+  }, [db?.settings?.theme, db?.settings?.name]);
+
+  const handleLogout = useCallback(async () => {
+    clearClientSession();
+    await fetch('/api/auth', { method: 'DELETE' }).catch(() => {});
+    router.replace('/login');
+    router.refresh();
+  }, [router]);
+
+  const loadSchoolData = useCallback(async () => {
+    setLoading(true);
+    setLoadError('');
+
+    const savedToken = readClientToken();
+    const headers: Record<string, string> = {};
+    if (savedToken) headers.Authorization = `Bearer ${savedToken}`;
+
+    try {
+      const dataRes = await fetch('/api/data', { headers, cache: 'no-store' });
+      if (dataRes.status === 401) {
+        await handleLogout();
+        return;
+      }
+      const dataJson = (await dataRes.json().catch(() => ({}))) as {
+        data?: SchoolDB;
+        error?: string;
+      };
+      if (!dataRes.ok || !dataJson.data) {
+        setLoadError(dataJson.error || 'Could not load school data.');
+        return;
+      }
+
+      setToken(savedToken);
+      setDb(normalizeDB(dataJson.data));
+      if (consumeMigratedFlag()) {
+        showToast('Database initialized in MongoDB');
+      }
+    } catch {
+      setLoadError('Could not reach the server. Please check your connection and try again.');
+    } finally {
+      setLoading(false);
+    }
+  }, [handleLogout, showToast]);
+
+  useEffect(() => {
+    void loadSchoolData();
+  }, [loadSchoolData]);
+
+  const handleUpdateDB = useCallback(
+    async (updater: (prev: SchoolDB) => SchoolDB) => {
+      const current = dbRef.current;
+      if (!current) return;
+      const next = normalizeDB(updater(current));
+      setDb(next);
+      setSaving(true);
+
+      try {
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (tokenRef.current) headers.Authorization = `Bearer ${tokenRef.current}`;
+        const res = await fetch('/api/data', {
+          method: 'PUT',
+          headers,
+          body: JSON.stringify({ data: next }),
+        });
+        const payload = (await res.json().catch(() => ({}))) as { error?: string };
+        if (!res.ok) {
+          showToast(payload.error || 'Could not save changes to MongoDB');
+          if (res.status === 401) {
+            await handleLogout();
+          }
+        }
+      } catch {
+        showToast('Network error while saving to MongoDB');
+      } finally {
+        setSaving(false);
+      }
+    },
+    [handleLogout, showToast]
+  );
+
+  return (
+    <>
+      {loading ? (
+        <main className="login" style={{ placeItems: 'center', display: 'grid' }}>
+          <div className="box" style={{ textAlign: 'center' }}>
+            <h1>Markazul Hidaya</h1>
+            <p className="lead" style={{ marginBottom: 0 }}>
+              Loading...
+            </p>
+          </div>
+        </main>
+      ) : db ? (
+        <AppShell
+          db={db}
+          me={me}
+          saving={saving}
+          onUpdateDB={handleUpdateDB}
+          onLogout={handleLogout}
+          onToast={showToast}
+        />
+      ) : (
+        <main className="login" style={{ placeItems: 'center', display: 'grid' }}>
+          <div className="box" style={{ textAlign: 'center' }}>
+            <h1>Markazul Hidaya</h1>
+            <p className="lead">{loadError || 'Unable to load your dashboard.'}</p>
+            <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
+              <button type="button" className="submit" style={{ width: 'auto', paddingInline: '20px' }} onClick={() => void loadSchoolData()}>
+                Retry
+              </button>
+              <button type="button" className="link" onClick={() => void handleLogout()}>
+                Sign out
+              </button>
+            </div>
+          </div>
+        </main>
+      )}
+      <div id="toast" className={toastOpen ? 'on' : undefined} role="status">
+        {toastMsg}
+      </div>
+    </>
+  );
+}
