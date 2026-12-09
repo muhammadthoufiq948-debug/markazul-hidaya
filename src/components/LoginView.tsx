@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import { createDefaultDB } from '@/lib/defaults';
 import type { SchoolDB, SessionUser } from '@/types/school';
 
@@ -214,6 +215,9 @@ export function LoginView({ onLoginSuccess }: LoginViewProps) {
               </div>
             )}
           </form>
+          <Link href="/" className="back">
+            Back to home
+          </Link>
         </div>
       </div>
     </main>

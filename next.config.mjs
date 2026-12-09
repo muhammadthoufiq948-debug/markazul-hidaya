@@ -7,12 +7,12 @@ const nextConfig = {
     return [
       {
         source: '/index.html',
-        destination: '/login',
+        destination: '/',
         permanent: false,
       },
       {
         source: '/home.html',
-        destination: '/login',
+        destination: '/',
         permanent: false,
       },
     ];

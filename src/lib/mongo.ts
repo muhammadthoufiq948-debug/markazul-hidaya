@@ -20,7 +20,8 @@ export class MongoConfigError extends Error {
 }
 
 function getClientPromise(): Promise<MongoClient> {
-  const uri = process.env.MONGODB_URI;
+  const rawUri = (process.env.MONGODB_URI || '').trim();
+  const uri = rawUri.replace(/^["']|["']$/g, '');
   if (!uri) {
     throw new MongoConfigError('MONGODB_URI is not configured in Vercel environment variables.');
   }
@@ -33,6 +34,11 @@ function getClientPromise(): Promise<MongoClient> {
     });
     global._mongoClientPromise = client.connect().catch((err) => {
       global._mongoClientPromise = undefined;
+      if (err instanceof Error && /SSL alert number 80|tlsv1 alert internal error/i.test(err.message)) {
+        throw new Error(
+          'MongoDB Atlas rejected the TLS connection (SSL alert 80). Verify Atlas Network Access allows 0.0.0.0/0 and that the cluster is active.'
+        );
+      }
       throw err;
     });
   }

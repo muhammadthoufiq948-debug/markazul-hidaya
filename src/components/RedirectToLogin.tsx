@@ -7,7 +7,7 @@ export function RedirectToLogin() {
   const router = useRouter();
 
   useEffect(() => {
-    router.replace('/login');
+    router.replace('/');
   }, [router]);
 
   return (
@@ -15,7 +15,7 @@ export function RedirectToLogin() {
       <div className="box" style={{ textAlign: 'center' }}>
         <h1>Markazul Hidaya</h1>
         <p className="lead" style={{ marginBottom: 0 }}>
-          Redirecting to login...
+          Redirecting to home...
         </p>
       </div>
     </main>
