@@ -821,56 +821,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-mku]
   save();render();
  },true);
 
- /* Simplified dashboards: show student information only, without finance or attendance totals. */
- function dashboardActiveStudents(){
-  return (DB.students||[]).filter(function(st){return st.status!=='Archived'});
- }
- function dashboardStat(value,label){
-  return '<div class="stat"><b>'+value+'</b><small>'+label+'</small></div>';
- }
- function dashboardClassRows(classes){
-  return classes.map(function(cls){
-   var count=dashboardActiveStudents().filter(function(st){return st.cls===cls}).length;
-   return '<tr><td>'+esc(cls)+'</td><td>'+count+'</td></tr>';
-  });
- }
- var dashboardHomeworkExtras=typeof hDashboardExtras==='function'?hDashboardExtras:null;
- V.Dashboard=function(){
-  if(!ME)return '<h2 class="t">Dashboard</h2>';
-  var students=dashboardActiveStudents();
-  if(ME.role==='teacher'){
-   var assigned=typeof hClasses==='function'?hClasses():[];
-   var ownStudents=students.filter(function(st){return assigned.indexOf(st.cls)>=0});
-   var html='<h2 class="t">Welcome, '+esc(ME.name)+'</h2>'
-    +'<div class="stats">'+dashboardStat(ownStudents.length,'Total students')+dashboardStat(assigned.length,'Assigned classes')+'</div>'
-    +'<h3>Students by class</h3>'
-    +(assigned.length?tbl(['Class','Students'],dashboardClassRows(assigned)):'<p class="mut">No classes are assigned to you yet.</p>')
-    +'<div class="fm"><button class="b" data-a="tab" data-id="Students">View students</button><button class="b" data-a="tab" data-id="My timetable">My timetable</button><button class="b" data-a="tab" data-id="Notices">Notices</button></div>'
-    +'<h3>My periods</h3>'+dayTabs()+pcards(false)+upHol()+V.Notices(1);
-   return html+(dashboardHomeworkExtras?dashboardHomeworkExtras():'');
-  }
-  if(ME.role!=='admin')return '<h2 class="t">Dashboard</h2>';
-  var classes=DB.classes||[];
-  var html='<h2 class="t">Dashboard</h2>'
-   +'<div class="stats">'+dashboardStat(students.length,'Total students')+dashboardStat((DB.teachers||[]).length,'Total teachers')+dashboardStat(classes.length,'Total classes')+'</div>'
-   +'<h3>Students by class</h3>'
-   +(classes.length?tbl(['Class','Students'],dashboardClassRows(classes)):'<p class="mut">No classes created yet.</p>')
-   +'<div class="fm"><button class="b" data-a="tab" data-id="Students">Manage students</button><button class="b" data-a="tab" data-id="Classes">Manage classes</button><button class="b" data-a="tab" data-id="Notices">Publish notice</button></div>'
-   +'<h3>Periods by day</h3>'+dayTabs()+pcards(true)+V.Notices(1);
-  return html+(dashboardHomeworkExtras?dashboardHomeworkExtras():'');
- };
- var previousCleanStudentDashboard=V['My dashboard'];
- V['My dashboard']=function(){
-  var st=(DB.students||[]).find(function(x){return x.id===ME.id});
-  if(!st)return '<h2 class="t">My dashboard</h2><p class="mut">Student account not found.</p>';
-  var html='<h2 class="t">'+esc(st.name)+'</h2><p class="mut">'+esc(st.cls||'-')+' · Admission no. '+esc(st.adm||'-')+'</p>'
-   +'<div class="stats">'+dashboardStat(esc(st.cls||'-'),'My class')+dashboardStat(esc(st.adm||'-'),'Admission number')+'</div>'
-   +'<h3>My timetable</h3>'+ptable(st.cls)
-   +V.Notices(1);
-  return html+(dashboardHomeworkExtras?dashboardHomeworkExtras():'');
- };
-
- if(ME&&location.hash==='#app')render();
+if(ME&&location.hash==='#app')render();
 })();
 
 </script>
@@ -2085,6 +2036,69 @@ window.deleteStudentRecord=function(id){
   activateTab(b.dataset.id);
  },true);
 
+ 
+ /* Final dashboard override: student overview only; no fee or attendance totals. */
+ function dashboardActiveStudents(){
+  return (DB.students||[]).filter(function(st){return st.status!=='Archived'});
+ }
+ function dashboardStat(value,label){
+  return '<div class="stat"><b>'+value+'</b><small>'+label+'</small></div>';
+ }
+ function dashboardRowsByClass(classes){
+  return classes.map(function(cls){
+   var count=dashboardActiveStudents().filter(function(st){return st.cls===cls}).length;
+   return '<tr><td>'+hEsc(cls)+'</td><td>'+count+'</td></tr>';
+  });
+ }
+ function dashboardStudentRows(students){
+  return students.map(function(st){
+   return '<tr><td>'+hEsc(st.name||'-')+'</td><td>'+hEsc(st.cls||'-')+'</td><td>'+hEsc(st.adm||st.roll||'-')+'</td></tr>';
+  });
+ }
+ function dashboardHomework(){
+  return typeof hDashboardExtras==='function'?hDashboardExtras():'';
+ }
+ V.Dashboard=function(){
+  if(!ME)return '<h2 class="t">Dashboard</h2>';
+  var students=dashboardActiveStudents();
+  if(ME.role==='teacher'){
+   var assigned=hClasses();
+   var ownStudents=students.filter(function(st){return assigned.indexOf(st.cls)>=0});
+   return '<h2 class="t">Welcome, '+hEsc(ME.name)+'</h2>'
+    +'<div class="stats">'+dashboardStat(ownStudents.length,'Total students')+dashboardStat(assigned.length,'Assigned classes')+'</div>'
+    +'<h3>Students by class</h3>'
+    +(assigned.length?tbl(['Class','Students'],dashboardRowsByClass(assigned)):'<p class="mut">No classes are assigned to you yet.</p>')
+    +'<h3>Student details</h3>'
+    +(ownStudents.length?tbl(['Student','Class','Admission no.'],dashboardStudentRows(ownStudents.slice(0,12))):'<p class="mut">No students are assigned to your classes.</p>')
+    +'<div class="fm"><button class="b" data-a="tab" data-id="Students">View students</button><button class="b" data-a="tab" data-id="My timetable">My timetable</button></div>'
+    +V.Notices(1)+dashboardHomework();
+  }
+  if(ME.role!=='admin')return '<h2 class="t">Dashboard</h2>';
+  var classes=DB.classes||[];
+  var recent=students.slice().reverse().slice(0,10);
+  return '<h2 class="t">Dashboard</h2>'
+   +'<div class="stats">'+dashboardStat(students.length,'Total students')+dashboardStat(classes.length,'Total classes')+dashboardStat((DB.teachers||[]).length,'Total teachers')+'</div>'
+   +'<h3>Students by class</h3>'
+   +(classes.length?tbl(['Class','Students'],dashboardRowsByClass(classes)):'<p class="mut">No classes created yet.</p>')
+   +'<h3>Student details</h3>'
+   +(recent.length?tbl(['Student','Class','Admission no.'],dashboardStudentRows(recent)):'<p class="mut">No students registered yet.</p>')
+   +'<div class="fm"><button class="b" data-a="tab" data-id="Students">Manage students</button><button class="b" data-a="tab" data-id="Classes">Manage classes</button></div>'
+   +V.Notices(1)+dashboardHomework();
+ };
+ V['My dashboard']=function(){
+  var st=(DB.students||[]).find(function(x){return x.id===ME.id});
+  if(!st)return '<h2 class="t">My dashboard</h2><p class="mut">Student account not found.</p>';
+  return '<h2 class="t">'+hEsc(st.name)+'</h2>'
+   +'<p class="mut">'+hEsc(st.cls||'-')+' · Admission no. '+hEsc(st.adm||st.roll||'-')+'</p>'
+   +'<div class="stats">'+dashboardStat(hEsc(st.cls||'-'),'My class')+dashboardStat(hEsc(st.adm||st.roll||'-'),'Admission number')+'</div>'
+   +'<h3>My details</h3>'+tbl(['Information','Details'],[
+    '<tr><td>Name</td><td>'+hEsc(st.name||'-')+'</td></tr>',
+    '<tr><td>Class</td><td>'+hEsc(st.cls||'-')+'</td></tr>',
+    '<tr><td>Admission no.</td><td>'+hEsc(st.adm||st.roll||'-')+'</td></tr>',
+    '<tr><td>Phone</td><td>'+hEsc(st.phone||'-')+'</td></tr>'
+   ])+V.Notices(1)+dashboardHomework();
+ };
+ 
  if(ME&&location.hash==='#app')render();
 })();
 </script>
