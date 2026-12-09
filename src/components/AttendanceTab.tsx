@@ -367,8 +367,7 @@ export function MadrasaAttendanceTab({
   onUpdateDB: (updater: (prev: SchoolDB) => SchoolDB) => Promise<void>;
   onToast: (msg: string) => void;
 }) {
-  const hasCustomMadrasaClasses = Boolean(db.madrasaClasses && db.madrasaClasses.length);
-  const allMadrasaClasses = hasCustomMadrasaClasses ? db.madrasaClasses! : db.classes;
+  const allMadrasaClasses = db.classes || [];
   const teacherRecord =
     me?.role === 'teacher' ? db.teachers.find((t) => t.id === me.id) : undefined;
   const availableClasses = (() => {
@@ -378,9 +377,6 @@ export function MadrasaAttendanceTab({
     );
     const merged = new Set<string>(assignedFromMap);
     if (teacherRecord?.madrasaClass) merged.add(teacherRecord.madrasaClass);
-    if (!hasCustomMadrasaClasses) {
-      for (const c of teacherAssignedClasses(db, me.id)) merged.add(c);
-    }
     return allMadrasaClasses.filter((c) => merged.has(c));
   })();
   const [cls, setCls] = useState(availableClasses[0] || '');
@@ -403,19 +399,15 @@ export function MadrasaAttendanceTab({
       <>
         <h2 className="t">Madrasa Attendance</h2>
         <p className="mut">
-          No Madrasa class has been assigned to you as Class Teacher yet. Please ask Admin to assign your Madrasa class in Madrasa Teachers.
+          No Madrasa class has been assigned to you as Class Teacher yet. Please ask Admin to assign your class in Madrasa Teachers.
         </p>
       </>
     );
   }
 
-  const students = db.students.filter((s) => {
-    if (s.status === 'Archived') return false;
-    if (hasCustomMadrasaClasses) {
-      return s.madrasaCls === activeCls || (!s.madrasaCls && s.cls === activeCls);
-    }
-    return s.cls === activeCls;
-  });
+  const students = db.students.filter(
+    (s) => s.status !== 'Archived' && s.cls === activeCls
+  );
 
   async function handleSave() {
     const rec: Record<string, 'P' | 'A'> = {};
