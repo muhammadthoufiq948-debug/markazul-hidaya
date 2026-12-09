@@ -1355,14 +1355,7 @@ window.deleteStudentRecord=function(id){
    +'<input type="hidden" name="receiptSchoolName" value="'+escReceipt(DB.settings.receiptSchoolName||'MARKAZ PUBLIC SCHOOL')+'">'
    +'<select name="receiptStyle" aria-label="Receipt design"><option value="classic"'+((DB.settings.receiptStyle||'classic')==='classic'?' selected':'')+'>Classic receipt</option><option value="modern"'+(DB.settings.receiptStyle==='modern'?' selected':'')+'>Modern receipt</option><option value="minimal"'+(DB.settings.receiptStyle==='minimal'?' selected':'')+'>Minimal receipt</option></select>'
    +'<button class="b">Save Receipt Design</button></form>':'';
-  var todays=(DB.fin||[]).filter(function(x){return x.type==='paid'&&String(x.date||'').slice(0,10)===localDateReceipt()}).slice().reverse();
-  var todayRows=todays.map(function(x){
-   var st=(DB.students||[]).find(function(y){return y.id===x.sid});
-   return '<tr><td>'+escReceipt(dateReceipt(x.date))+'</td><td>'+escReceipt(x.receiptName||(st&&st.name)||'-')+'</td><td>'+escReceipt(x.receiptNo||'-')+'</td><td><button class="b" data-a="printSchoolFeeReceipt" data-id="'+escReceipt(x.id)+'">Print Receipt</button></td></tr>';
-  });
-  return '<h2 class="t">Fees</h2>'
-   +designForm
-   +paymentForm;
+  return '<h2 class="t">Fees</h2>'+designForm+paymentForm;
  };
 
  V['Pending Fees']=function(){
