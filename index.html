@@ -375,7 +375,13 @@ function printStudentMonth(sid,month){
  var rows=entries.map(function(x){return '<tr><td>'+esc(x.date)+'</td><td>'+esc(x.period)+'</td><td>'+esc(x.status)+'</td></tr>'}).join('');
  var w=window.open('','_blank');
  if(!w){toast('Please allow pop-ups to print monthly attendance');return}
- var html='<!doctype html><html><head><meta charset="utf-8"><title>Monthly Attendance - '+esc(st.name)+'</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#17243a}h1,h2{text-align:center;margin:4px}p{text-align:center;color:#526079}.summary{display:flex;justify-content:center;gap:28px;margin:22px 0}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #cbd5e1;padding:9px;text-align:left}th{background:#eef2f7}@page{size:A4 portrait;margin:14mm}@media print{body{padding:0}}</style></head><body><h1>'+esc((DB.settings&&DB.settings.name)||'Markazul Hidaya')+'</h1><h2>Monthly Attendance History</h2><p>'+esc(st.name)+' · '+esc(st.cls)+' · '+esc(month)+'</p><div class="summary"><span>Present: <b>'+present+'</b></span><span>Absent: <b>'+absent+'</b></span><span>Leave: <b>'+leave+'</b></span></div><table><thead><tr><th>Date</th><th>Session</th><th>Status</th></tr></thead><tbody>'+(rows||'<tr><td colspan="3">No attendance records for this month.</td></tr>')+'</tbody></table></body></html>';
+ var html='<!doctype html><html><head><meta charset="utf-8"><title>Monthly Attendance - '+esc(st.name)+'</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#17243a}h1,h2{text-align:center;margin:4px}p{text-align:center;color:#526079}.summary{display:flex;justify-content:center;gap:28px;margin:22px 0}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #cbd5e1;padding:9px;text-align:left}th{background:#eef2f7}@page{size:A4 portrait;margin:14mm}@media print{body{padding:0}}</style></head><body><h1>'+esc((DB.settings&&DB.settings.name)||'Markazul Hidaya')+'</h1><h2>Monthly Attendance History</h2><p>'+esc(st.name)+' · '+esc(st.cls)+' · '+esc(month)+'</p><div class="summary"><span>Present: <b>'+present+'</b></span><span>Absent: <b>'+absent+'</b></span><span>Leave: <b>'+leave+'</b></span></div><table><thead><tr><th>Date</th><th>Session</th><th>Status</th></tr></thead><tbody>'+(rows||'<tr><td colspan="3">No attendance records for this month.</td></tr>')+'</tbody></table>
+<style id="public-page-visibility-guard">
+/* Keep the private dashboard completely hidden on Home and Login routes. */
+main#app.adm[hidden]{display:none!important;visibility:hidden!important}
+main#home[hidden],main#login[hidden]{display:none!important}
+</style>
+</body></html>';
  w.document.open();w.document.write(html);w.document.close();w.focus();setTimeout(function(){try{w.print()}catch(err){}},350);
 }
 
