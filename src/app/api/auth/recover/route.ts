@@ -13,12 +13,17 @@ function keysMatch(provided: string, expected: string): boolean {
 
 export async function POST(req: NextRequest) {
   try {
-    const expectedKey = (process.env.ADMIN_RECOVERY_KEY || process.env.AUTH_SECRET || '').trim();
+    const expectedKey = (
+      process.env.ADMIN_RECOVERY_KEY ||
+      process.env.AUTH_SECRET ||
+      process.env.SESSION_SECRET ||
+      ''
+    ).trim();
     if (!expectedKey) {
       return NextResponse.json(
         {
           error:
-            'Set ADMIN_RECOVERY_KEY (or AUTH_SECRET) in Vercel Environment Variables to enable in-app Admin password recovery, or update data.settings.adminPassword in MongoDB Atlas.',
+            'Set ADMIN_RECOVERY_KEY (or AUTH_SECRET / SESSION_SECRET) in Vercel Environment Variables to enable in-app Admin password recovery, or update data.settings.adminPassword in MongoDB Atlas.',
         },
         { status: 503, headers: { 'Cache-Control': 'no-store' } }
       );
