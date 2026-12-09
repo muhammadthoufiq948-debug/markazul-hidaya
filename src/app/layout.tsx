@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Cormorant_Garamond, Manrope } from 'next/font/google';
+import { getPublicBranding } from '@/lib/publicBranding';
 import './globals.css';
 
 const cormorant = Cormorant_Garamond({
@@ -14,17 +15,21 @@ const manrope = Manrope({
   variable: '--font-sans',
 });
 
-export const metadata: Metadata = {
-  title: 'Markazul Hidaya Kottampadi',
-  description:
-    'Markazul Hidaya Kottampadi: a legacy of knowledge and excellence, blending Islamic values with modern education for tomorrow’s leaders.',
-  openGraph: {
-    title: 'Markazul Hidaya Kottampadi',
+export async function generateMetadata(): Promise<Metadata> {
+  const branding = await getPublicBranding();
+  const title = branding.name || 'MARKAZ PUBLIC SCHOOL';
+  return {
+    title,
     description:
-      'A legacy of knowledge and excellence, blending Islamic values with modern education.',
-    type: 'website',
-  },
-};
+      `${title}: a legacy of knowledge and excellence, blending Islamic values with modern education for tomorrow’s leaders.`,
+    openGraph: {
+      title,
+      description:
+        'A legacy of knowledge and excellence, blending Islamic values with modern education.',
+      type: 'website',
+    },
+  };
+}
 
 export const viewport: Viewport = {
   width: 'device-width',

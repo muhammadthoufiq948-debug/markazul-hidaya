@@ -14,15 +14,17 @@ import type { SchoolDB, SessionUser } from '@/types/school';
 
 interface HomeClientProps {
   initialUser: SessionUser;
+  initialName?: string;
 }
 
 /**
  * Authenticated home dashboard loader and state container.
  * Redirects to `/login` when the session is missing or expired.
  */
-export function HomeClient({ initialUser }: HomeClientProps) {
+export function HomeClient({ initialUser, initialName }: HomeClientProps) {
   const router = useRouter();
   const [me] = useState<SessionUser>(initialUser);
+  const displayName = initialName || 'MARKAZ PUBLIC SCHOOL';
   const [token, setToken] = useState<string>('');
   const [db, setDb] = useState<SchoolDB | null>(null);
   const [loading, setLoading] = useState(true);
@@ -127,7 +129,7 @@ export function HomeClient({ initialUser }: HomeClientProps) {
       {loading ? (
         <main className="login" style={{ placeItems: 'center', display: 'grid' }}>
           <div className="box" style={{ textAlign: 'center' }}>
-            <h1>Markazul Hidaya</h1>
+            <h1>{displayName}</h1>
             <p className="lead" style={{ marginBottom: 0 }}>
               Loading...
             </p>
@@ -145,7 +147,7 @@ export function HomeClient({ initialUser }: HomeClientProps) {
       ) : (
         <main className="login" style={{ placeItems: 'center', display: 'grid' }}>
           <div className="box" style={{ textAlign: 'center' }}>
-            <h1>Markazul Hidaya</h1>
+            <h1>{displayName}</h1>
             <p className="lead">{loadError || 'Unable to load your dashboard.'}</p>
             <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
               <button type="button" className="submit" style={{ width: 'auto', paddingInline: '20px' }} onClick={() => void loadSchoolData()}>

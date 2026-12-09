@@ -13,7 +13,7 @@ export function RedirectToLogin() {
   return (
     <main className="login" style={{ placeItems: 'center', display: 'grid' }}>
       <div className="box" style={{ textAlign: 'center' }}>
-        <h1>Markazul Hidaya</h1>
+        <h1>MARKAZ PUBLIC SCHOOL</h1>
         <p className="lead" style={{ marginBottom: 0 }}>
           Redirecting to home...
         </p>
