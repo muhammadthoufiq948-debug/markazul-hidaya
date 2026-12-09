@@ -189,24 +189,19 @@ interface ClassesTabProps {
 
 export function ClassesTab({ db, onUpdateDB, onToast }: ClassesTabProps) {
   const [selectedCls, setSelectedCls] = useState(db.classes[0] || '');
-  const [day, setDay] = useState(() => new Date().getDay());
   const [newClassName, setNewClassName] = useState('');
 
   const activeCls = db.classes.includes(selectedCls) ? selectedCls : db.classes[0] || '';
-  const currentPeriod: PeriodEntry = (activeCls && dayPeriods(db, activeCls, day)[0]) || {};
+  const currentPeriod: PeriodEntry =
+    (activeCls && (db.periods?.[activeCls]?.[0] || dayPeriods(db, activeCls, 0)[0])) || {};
 
-  const [sub, setSub] = useState(currentPeriod.sub || '');
   const [teacherId, setTeacherId] = useState(currentPeriod.t || '');
-  const [startTime, setStartTime] = useState(currentPeriod.s || '');
-  const [endTime, setEndTime] = useState(currentPeriod.e || '');
 
   useEffect(() => {
-    const p = (activeCls && dayPeriods(db, activeCls, day)[0]) || {};
-    setSub(p.sub || '');
+    const p =
+      (activeCls && (db.periods?.[activeCls]?.[0] || dayPeriods(db, activeCls, 0)[0])) || {};
     setTeacherId(p.t || '');
-    setStartTime(p.s || '');
-    setEndTime(p.e || '');
-  }, [activeCls, day, db]);
+  }, [activeCls, db]);
 
   async function handleAddClass(e: FormEvent) {
     e.preventDefault();
@@ -221,41 +216,30 @@ export function ClassesTab({ db, onUpdateDB, onToast }: ClassesTabProps) {
     }
     await onUpdateDB((prev) => ({ ...prev, classes: [...prev.classes, cn] }));
     setSelectedCls(cn);
-    setDay(0);
     setNewClassName('');
     onToast('Class added');
   }
 
-  async function handleSaveDay() {
-    if (!activeCls) return;
-    const entry: PeriodEntry = { sub, t: teacherId, s: startTime, e: endTime };
-    await onUpdateDB((prev) => ({
-      ...prev,
-      periods: { ...prev.periods, [activeCls]: [entry] },
-      tt: {
-        ...prev.tt,
-        [activeCls]: {
-          ...(prev.tt[activeCls] || {}),
-          [day]: [entry],
-        },
-      },
-    }));
-    onToast(`Timetable saved for ${DAYS[day]}`);
-  }
-
-  async function handleCopyToAllDays() {
-    if (!activeCls) return;
-    const entry: PeriodEntry = { sub, t: teacherId, s: startTime, e: endTime };
+  async function handleSaveClassTeacher(e: FormEvent) {
+    e.preventDefault();
+    if (!activeCls) {
+      onToast('Add a class first');
+      return;
+    }
+    const entry: PeriodEntry = teacherId ? { t: teacherId } : {};
     const allDays: Record<number, PeriodEntry[]> = {};
     for (let d = 0; d < 7; d++) {
-      allDays[d] = [{ ...entry }];
+      allDays[d] = teacherId ? [{ ...entry }] : [];
     }
     await onUpdateDB((prev) => ({
       ...prev,
-      periods: { ...prev.periods, [activeCls]: [{ ...entry }] },
-      tt: { ...prev.tt, [activeCls]: allDays },
+      periods: { ...prev.periods, [activeCls]: teacherId ? [{ ...entry }] : [] },
+      tt: {
+        ...prev.tt,
+        [activeCls]: allDays,
+      },
     }));
-    onToast('Copied to all days');
+    onToast(teacherId ? `Class teacher saved for ${activeCls}` : `Class teacher cleared for ${activeCls}`);
   }
 
   async function handleRemoveClass(cls: string) {
@@ -285,102 +269,59 @@ export function ClassesTab({ db, onUpdateDB, onToast }: ClassesTabProps) {
     }
   }
 
+  function classTeacherName(cls: string) {
+    const tid = db.periods?.[cls]?.[0]?.t || dayPeriods(db, cls, 0)[0]?.t || '';
+    return db.teachers.find((t) => t.id === tid)?.name || '-';
+  }
+
   return (
     <>
-      <h2 className="t">Classes and timetable</h2>
+      <h2 className="t">Classes</h2>
       <form className="fm" onSubmit={handleAddClass}>
         <input
           value={newClassName}
           onChange={(e) => setNewClassName(e.target.value)}
-          placeholder="Enter new class name (e.g. BS1)"
+          placeholder="Enter new class name (e.g. LKG A)"
           required
         />
         <button className="b">Add class</button>
       </form>
 
-      <div className="fm">
-        <select value={activeCls} onChange={(e) => setSelectedCls(e.target.value)}>
-          {db.classes.map((c) => (
-            <option key={c} value={c}>
-              {c}
+      <h3>Assign Class Teacher</h3>
+      <form className="fm" onSubmit={handleSaveClassTeacher}>
+        <select
+          value={activeCls}
+          onChange={(e) => setSelectedCls(e.target.value)}
+          disabled={!db.classes.length}
+          aria-label="Class"
+        >
+          {db.classes.length ? (
+            db.classes.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))
+          ) : (
+            <option value="">No classes added yet</option>
+          )}
+        </select>
+        <select
+          value={teacherId}
+          onChange={(e) => setTeacherId(e.target.value)}
+          disabled={!db.classes.length}
+          aria-label="Class teacher"
+        >
+          <option value="">Select Class Teacher</option>
+          {db.teachers.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
             </option>
           ))}
         </select>
-      </div>
-
-      <div className="fm" style={{ gap: 6 }}>
-        {DAYS.map((name, idx) => (
-          <button
-            key={name}
-            type="button"
-            className="out"
-            style={{
-              margin: 0,
-              flex: '0 0 auto',
-              ...(idx === day
-                ? { background: 'var(--green)', color: '#fff', borderColor: 'var(--green)' }
-                : {}),
-            }}
-            onClick={() => setDay(idx)}
-          >
-            {name}
-          </button>
-        ))}
-      </div>
-
-      <div className="tw">
-        <table>
-          <tbody>
-            <tr>
-              <th>Period</th>
-              <th>Subject</th>
-              <th>Teacher</th>
-              <th>Start</th>
-              <th>End</th>
-            </tr>
-            <tr>
-              <td>Period 1</td>
-              <td>
-                <input
-                  value={sub}
-                  onChange={(e) => setSub(e.target.value)}
-                  placeholder="Subject"
-                />
-              </td>
-              <td>
-                <select value={teacherId} onChange={(e) => setTeacherId(e.target.value)}>
-                  <option value="">Teacher</option>
-                  {db.teachers.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
-                  ))}
-                </select>
-              </td>
-              <td>
-                <input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
-              </td>
-              <td>
-                <input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div className="fm">
-        <button type="button" className="b" onClick={handleSaveDay}>
-          Save {DAYS[day]}
+        <button type="submit" className="b" disabled={!db.classes.length}>
+          Save Class Teacher
         </button>
-        <button
-          type="button"
-          className="out"
-          style={{ margin: 0, flex: '0 0 auto' }}
-          onClick={handleCopyToAllDays}
-        >
-          Copy this day to all days
-        </button>
-      </div>
+      </form>
 
       <h3>Classes overview</h3>
       <div className="tw">
@@ -388,20 +329,30 @@ export function ClassesTab({ db, onUpdateDB, onToast }: ClassesTabProps) {
           <tbody>
             <tr>
               <th>Class</th>
+              <th>Class Teacher</th>
               <th>Students</th>
               <th />
             </tr>
-            {db.classes.map((c) => (
-              <tr key={c}>
-                <td>{c}</td>
-                <td>{db.students.filter((x) => x.cls === c).length}</td>
-                <td>
-                  <button type="button" className="x" onClick={() => handleRemoveClass(c)}>
-                    Remove
-                  </button>
+            {db.classes.length ? (
+              db.classes.map((c) => (
+                <tr key={c}>
+                  <td>{c}</td>
+                  <td>{classTeacherName(c)}</td>
+                  <td>{db.students.filter((x) => x.cls === c).length}</td>
+                  <td>
+                    <button type="button" className="x" onClick={() => handleRemoveClass(c)}>
+                      Remove
+                    </button>
+                  </td>
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td colSpan={4} className="mut">
+                  No classes added yet.
                 </td>
               </tr>
-            ))}
+            )}
           </tbody>
         </table>
       </div>
@@ -423,60 +374,35 @@ export function ClassesTimetableReadOnly({ db, me }: { db: SchoolDB; me: Session
   if (!classes.length) {
     return (
       <>
-        <h2 className="t">Classes and timetable</h2>
-        <p className="mut">No timetable is available for your account yet.</p>
+        <h2 className="t">Classes</h2>
+        <p className="mut">No classes are assigned to your account yet.</p>
       </>
     );
   }
 
-  const rows: { day: string; cls: string; sub: string; teacher: string; time: string }[] = [];
-  for (const c of classes) {
-    for (let d = 0; d < 7; d++) {
-      const schedule = (db.tt?.[c]?.[d]) || db.periods?.[c] || [];
-      const p = schedule[0];
-      if (!p || (!p.sub && !p.t && !p.s && !p.e)) continue;
-      const teacherName = db.teachers.find((t) => t.id === p.t)?.name || '-';
-      rows.push({
-        day: DAYS[d],
-        cls: c,
-        sub: p.sub || '-',
-        teacher: teacherName,
-        time: `${p.s || '-'} - ${p.e || '-'}`,
-      });
-    }
-  }
-
   return (
     <>
-      <h2 className="t">Classes and timetable</h2>
-      <p className="mut">Timetable in English, from Sunday to Saturday.</p>
+      <h2 className="t">Classes &amp; Class Teachers</h2>
       <div className="tw">
         <table>
           <tbody>
             <tr>
-              <th>Day</th>
               <th>Class</th>
-              <th>Subject</th>
-              <th>Teacher</th>
-              <th>Time</th>
+              <th>Class Teacher</th>
+              <th>Students</th>
             </tr>
-            {rows.length ? (
-              rows.map((r, i) => (
-                <tr key={`${r.day}-${r.cls}-${i}`}>
-                  <td>{r.day}</td>
-                  <td>{r.cls}</td>
-                  <td>{r.sub}</td>
-                  <td>{r.teacher}</td>
-                  <td>{r.time}</td>
+            {classes.map((c) => {
+              const tid = db.periods?.[c]?.[0]?.t || dayPeriods(db, c, 0)[0]?.t || '';
+              const teacherName = db.teachers.find((t) => t.id === tid)?.name || '-';
+              const count = db.students.filter((s) => s.status !== 'Archived' && s.cls === c).length;
+              return (
+                <tr key={c}>
+                  <td>{c}</td>
+                  <td>{teacherName}</td>
+                  <td>{count}</td>
                 </tr>
-              ))
-            ) : (
-              <tr>
-                <td colSpan={5} className="mut">
-                  Nothing here yet.
-                </td>
-              </tr>
-            )}
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -569,13 +495,8 @@ export function MyTimetableTab({ db, me, onGoAttendance }: MyTimetableTabProps) 
             >
               <div className="pn">{x.i + 1}</div>
               <div className="pi">
-                <b>
-                  {x.c}
-                  {x.p.sub ? ` · ${x.p.sub}` : ''}
-                </b>
-                <small>
-                  {x.p.s ? `${x.p.s} - ${x.p.e || ''}` : 'Time not set'} · {lab}
-                </small>
+                <b>{x.c}</b>
+                <small>Class Teacher · {lab}</small>
               </div>
               <span className={`pb${isNow ? ' now' : ''}`}>
                 {hl ? 'Holiday' : `${isNow ? 'Now · ' : ''}${done ? 'Attendance marked' : 'Take attendance'}`}
