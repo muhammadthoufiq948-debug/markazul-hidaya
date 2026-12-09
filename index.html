@@ -292,7 +292,7 @@ function render(){
 }
 
 function show(v){['home','login','app'].forEach(function(i){$(i).hidden=i!==v});window.scrollTo(0,0)}
-function route(){var h=location.hash;if(h==='#app'){if(ME){show('app');render()}else location.hash='#login';return}show('login')}
+function route(){var h=location.hash;if(h==='#app'){if(ME){show('app');render()}else location.hash='#login';return}if(h==='#login'){show('login');return}show('home')}
 window.addEventListener('hashchange',route);route();
 
 document.addEventListener('click',function(e){var b=e.target.closest('[data-go],[data-a]');if(!b)return;
