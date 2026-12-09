@@ -1820,23 +1820,11 @@ window.deleteStudentRecord=function(id){
    +'<h3>My Saved Submission Receipts</h3>'+tbl(['Date','Teacher','Task','Receipt No.','Status',''],tsReceiptRows())+'</section>';
  }
 
- if(TABS.admin.indexOf('Teacher Submissions')<0)TABS.admin.push('Teacher Submissions');
- if(TABS.teacher.indexOf('Teacher Submissions')<0)TABS.teacher.push('Teacher Submissions');
-
- var oldDashboard=V.Dashboard;
- V.Dashboard=function(){
-  var html=oldDashboard?oldDashboard():'';
+ /* Keep teacher submission work inside the existing Homework dashboard. */
+ var existingHomeworkPage=V.Homework;
+ V.Homework=function(){
+  var html=existingHomeworkPage?existingHomeworkPage():'';
   return html+tsDashboardSection();
- };
- V['Teacher Submissions']=function(){
-  if(ME.role==='admin')return '<h2 class="t">Teacher Submissions</h2>'
-   +'<h3>Create submission task</h3><form class="fm" data-f="teacherTaskCreate"><input name="title" placeholder="Task title" required><input name="dueDate" type="date" min="'+tsDate()+'" required><textarea name="details" rows="2" placeholder="Instructions" required style="flex:3 1 260px"></textarea><button class="b">Create Task</button></form>'
-   +'<h3>Teacher submission status</h3>'+tsAdminStatusTable()
-   +'<h3>Saved receipts</h3>'+tbl(['Date','Teacher','Task','Receipt No.','Status',''],tsReceiptRows());
-  if(ME.role==='teacher')return '<h2 class="t">Teacher Submissions</h2>'
-   +(DB.teacherSubmissionTasks.slice().reverse().map(tsTaskCard).join('')||'<p class="mut">No submission tasks assigned by Admin.</p>')
-   +'<h3>My saved receipts</h3>'+tbl(['Date','Teacher','Task','Receipt No.','Status',''],tsReceiptRows());
-  return '<h2 class="t">Teacher Submissions</h2>';
  };
 
  function tsReadFile(file){
