@@ -33,6 +33,31 @@ function renameClassKeyMap<T>(
   return result;
 }
 
+function assignTeacherMadrasaClass(
+  prev: SchoolDB,
+  tid: string,
+  nextCls: string
+): { madrasaClassTeachers: Record<string, string>; teachers: Teacher[] } {
+  const nextMap = { ...(prev.madrasaClassTeachers || {}) };
+  for (const key of Object.keys(nextMap)) {
+    if (nextMap[key] === tid && key !== nextCls) {
+      delete nextMap[key];
+    }
+  }
+  if (nextCls) nextMap[nextCls] = tid;
+
+  return {
+    madrasaClassTeachers: nextMap,
+    teachers: prev.teachers.map((t) => {
+      if (t.id === tid) return { ...t, madrasaClass: nextCls };
+      if (nextCls && t.madrasaClass === nextCls && t.id !== tid) {
+        return { ...t, madrasaClass: '' };
+      }
+      return t;
+    }),
+  };
+}
+
 export function TeachersTab({ db, portal = 'school', onUpdateDB, onToast }: TeachersTabProps) {
   const isMadrasa = portal === 'madrasa';
   const visibleTeachers = (db.teachers || []).filter(
@@ -51,6 +76,17 @@ export function TeachersTab({ db, portal = 'school', onUpdateDB, onToast }: Teac
   const [editingMadrasaCls, setEditingMadrasaCls] = useState<string | null>(null);
   const [editMadrasaClsName, setEditMadrasaClsName] = useState('');
   const [editMadrasaTeacherId, setEditMadrasaTeacherId] = useState('');
+  const [editingTeacherId, setEditingTeacherId] = useState<string | null>(null);
+  const [editTeacherForm, setEditTeacherForm] = useState({
+    name: '',
+    phone: '',
+    email: '',
+    pw: '',
+    madrasaClass: '',
+    gender: '',
+    dob: '',
+    address: '',
+  });
 
   useEffect(() => {
     setMadrasaTeacherId((activeMadrasaCls && madrasaClassTeachers[activeMadrasaCls]) || '');
@@ -95,34 +131,89 @@ export function TeachersTab({ db, portal = 'school', onUpdateDB, onToast }: Teac
       photo,
     };
 
-    await onUpdateDB((prev) => ({
-      ...prev,
-      teachers: [...prev.teachers, teacher],
-      madrasaClassTeachers:
-        isMadrasa && assignedMadrasaCls
-          ? { ...(prev.madrasaClassTeachers || {}), [assignedMadrasaCls]: teacher.id }
-          : prev.madrasaClassTeachers,
-    }));
+    await onUpdateDB((prev) => {
+      const nextTeachers = [...prev.teachers, teacher];
+      if (!isMadrasa || !assignedMadrasaCls) {
+        return { ...prev, teachers: nextTeachers };
+      }
+      return {
+        ...prev,
+        ...assignTeacherMadrasaClass(
+          { ...prev, teachers: nextTeachers },
+          teacher.id,
+          assignedMadrasaCls
+        ),
+      };
+    });
     form.reset();
     onToast(isMadrasa ? 'Madrasa teacher registered' : 'Teacher registered');
   }
 
   async function handleMadrasaClassChange(tid: string, madrasaClass: string) {
+    await onUpdateDB((prev) => ({
+      ...prev,
+      ...assignTeacherMadrasaClass(prev, tid, madrasaClass),
+    }));
+    onToast('Madrasa class updated');
+  }
+
+  function startEditTeacher(t: Teacher) {
+    setEditingTeacherId(t.id);
+    setEditTeacherForm({
+      name: t.name || '',
+      phone: t.phone || '',
+      email: t.email || '',
+      pw: '',
+      madrasaClass: t.madrasaClass || '',
+      gender: t.gender || '',
+      dob: t.dob || '',
+      address: t.address || '',
+    });
+  }
+
+  async function handleSaveEditTeacher(tid: string) {
+    const name = editTeacherForm.name.trim();
+    const email = editTeacherForm.email.trim();
+    if (!name || !email) {
+      onToast('Name and email are required');
+      return;
+    }
+    if (db.teachers.some((t) => t.id !== tid && t.email.toLowerCase() === email.toLowerCase())) {
+      onToast('This email is already registered');
+      return;
+    }
+
     await onUpdateDB((prev) => {
-      const nextMap = { ...(prev.madrasaClassTeachers || {}) };
-      for (const key of Object.keys(nextMap)) {
-        if (nextMap[key] === tid && key !== madrasaClass) {
-          delete nextMap[key];
-        }
+      const updatedTeachers = prev.teachers.map((t) =>
+        t.id === tid
+          ? {
+              ...t,
+              name,
+              phone: editTeacherForm.phone.trim(),
+              email,
+              pw: editTeacherForm.pw.trim() || t.pw,
+              gender: editTeacherForm.gender,
+              dob: editTeacherForm.dob,
+              address: editTeacherForm.address.trim(),
+              madrasaClass: isMadrasa ? editTeacherForm.madrasaClass : t.madrasaClass,
+            }
+          : t
+      );
+      if (!isMadrasa) {
+        return { ...prev, teachers: updatedTeachers };
       }
-      if (madrasaClass) nextMap[madrasaClass] = tid;
       return {
         ...prev,
-        teachers: prev.teachers.map((t) => (t.id === tid ? { ...t, madrasaClass } : t)),
-        madrasaClassTeachers: nextMap,
+        ...assignTeacherMadrasaClass(
+          { ...prev, teachers: updatedTeachers },
+          tid,
+          editTeacherForm.madrasaClass
+        ),
       };
     });
-    onToast('Madrasa class updated');
+
+    setEditingTeacherId(null);
+    onToast(isMadrasa ? 'Madrasa teacher updated' : 'Teacher updated');
   }
 
   async function handleAddMadrasaClass(e: FormEvent) {
@@ -261,10 +352,18 @@ export function TeachersTab({ db, portal = 'school', onUpdateDB, onToast }: Teac
 
   async function handleRemoveTeacher(tid: string) {
     if (!window.confirm('Remove this teacher?')) return;
-    await onUpdateDB((prev) => ({
-      ...prev,
-      teachers: prev.teachers.filter((t) => t.id !== tid),
-    }));
+    await onUpdateDB((prev) => {
+      const nextMap = { ...(prev.madrasaClassTeachers || {}) };
+      for (const key of Object.keys(nextMap)) {
+        if (nextMap[key] === tid) delete nextMap[key];
+      }
+      return {
+        ...prev,
+        teachers: prev.teachers.filter((t) => t.id !== tid),
+        madrasaClassTeachers: nextMap,
+      };
+    });
+    if (editingTeacherId === tid) setEditingTeacherId(null);
   }
 
   return (
@@ -342,45 +441,191 @@ export function TeachersTab({ db, portal = 'school', onUpdateDB, onToast }: Teac
               <th />
             </tr>
             {visibleTeachers.length ? (
-              visibleTeachers.map((t) => (
-                <tr key={t.id}>
-                  <td>
-                    <span className="av" style={{ width: 44, height: 44, fontSize: '1.2rem' }}>
-                      {t.photo ? <img src={t.photo} alt="" /> : t.name.charAt(0)}
-                    </span>
-                  </td>
-                  <td>{t.name}</td>
-                  <td>{t.phone || '-'}</td>
-                  <td>{t.email}</td>
-                  {isMadrasa && (
+              visibleTeachers.map((t) => {
+                const isEditing = editingTeacherId === t.id;
+                return (
+                  <tr key={t.id}>
                     <td>
-                      <select
-                        value={t.madrasaClass || ''}
-                        onChange={(e) => void handleMadrasaClassChange(t.id, e.target.value)}
-                        aria-label={`Madrasa class for ${t.name}`}
-                      >
-                        <option value="">Not assigned</option>
-                        {madrasaClasses.map((cls) => (
-                          <option key={cls} value={cls}>
-                            {cls}
-                          </option>
-                        ))}
-                      </select>
+                      <span className="av" style={{ width: 44, height: 44, fontSize: '1.2rem' }}>
+                        {t.photo ? <img src={t.photo} alt="" /> : t.name.charAt(0)}
+                      </span>
                     </td>
-                  )}
-                  <td>{t.gender || '-'}</td>
-                  <td>{t.dob || '-'}</td>
-                  <td>{t.address || '-'}</td>
-                  <td>
-                    <input type="file" accept="image/*" onChange={(e) => handlePhotoChange(e, t.id)} />
-                  </td>
-                  <td>
-                    <button type="button" className="x" onClick={() => handleRemoveTeacher(t.id)}>
-                      Remove
-                    </button>
-                  </td>
-                </tr>
-              ))
+                    <td>
+                      {isEditing ? (
+                        <input
+                          value={editTeacherForm.name}
+                          onChange={(e) =>
+                            setEditTeacherForm((f) => ({ ...f, name: e.target.value }))
+                          }
+                          aria-label="Edit teacher name"
+                        />
+                      ) : (
+                        t.name
+                      )}
+                    </td>
+                    <td>
+                      {isEditing ? (
+                        <input
+                          type="tel"
+                          inputMode="tel"
+                          value={editTeacherForm.phone}
+                          onChange={(e) =>
+                            setEditTeacherForm((f) => ({ ...f, phone: e.target.value }))
+                          }
+                          aria-label="Edit teacher phone"
+                        />
+                      ) : (
+                        t.phone || '-'
+                      )}
+                    </td>
+                    <td>
+                      {isEditing ? (
+                        <>
+                          <input
+                            type="email"
+                            value={editTeacherForm.email}
+                            onChange={(e) =>
+                              setEditTeacherForm((f) => ({ ...f, email: e.target.value }))
+                            }
+                            aria-label="Edit teacher email"
+                          />
+                          <input
+                            type="password"
+                            value={editTeacherForm.pw}
+                            onChange={(e) =>
+                              setEditTeacherForm((f) => ({ ...f, pw: e.target.value }))
+                            }
+                            placeholder="New password (optional)"
+                            style={{ marginTop: 6 }}
+                            aria-label="Edit teacher password"
+                          />
+                        </>
+                      ) : (
+                        t.email
+                      )}
+                    </td>
+                    {isMadrasa && (
+                      <td>
+                        {isEditing ? (
+                          <select
+                            value={editTeacherForm.madrasaClass}
+                            onChange={(e) =>
+                              setEditTeacherForm((f) => ({ ...f, madrasaClass: e.target.value }))
+                            }
+                            aria-label={`Edit Madrasa class for ${t.name}`}
+                          >
+                            <option value="">Not assigned</option>
+                            {madrasaClasses.map((cls) => (
+                              <option key={cls} value={cls}>
+                                {cls}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <select
+                            value={t.madrasaClass || ''}
+                            onChange={(e) => void handleMadrasaClassChange(t.id, e.target.value)}
+                            aria-label={`Madrasa class for ${t.name}`}
+                          >
+                            <option value="">Not assigned</option>
+                            {madrasaClasses.map((cls) => (
+                              <option key={cls} value={cls}>
+                                {cls}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                      </td>
+                    )}
+                    <td>
+                      {isEditing ? (
+                        <select
+                          value={editTeacherForm.gender}
+                          onChange={(e) =>
+                            setEditTeacherForm((f) => ({ ...f, gender: e.target.value }))
+                          }
+                          aria-label="Edit teacher gender"
+                        >
+                          <option value="">Select gender</option>
+                          <option>Male</option>
+                          <option>Female</option>
+                          <option>Other</option>
+                        </select>
+                      ) : (
+                        t.gender || '-'
+                      )}
+                    </td>
+                    <td>
+                      {isEditing ? (
+                        <input
+                          type="date"
+                          value={editTeacherForm.dob}
+                          onChange={(e) =>
+                            setEditTeacherForm((f) => ({ ...f, dob: e.target.value }))
+                          }
+                          aria-label="Edit teacher date of birth"
+                        />
+                      ) : (
+                        t.dob || '-'
+                      )}
+                    </td>
+                    <td>
+                      {isEditing ? (
+                        <textarea
+                          rows={2}
+                          value={editTeacherForm.address}
+                          onChange={(e) =>
+                            setEditTeacherForm((f) => ({ ...f, address: e.target.value }))
+                          }
+                          aria-label="Edit teacher address"
+                        />
+                      ) : (
+                        t.address || '-'
+                      )}
+                    </td>
+                    <td>
+                      <input type="file" accept="image/*" onChange={(e) => handlePhotoChange(e, t.id)} />
+                    </td>
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      {isEditing ? (
+                        <>
+                          <button
+                            type="button"
+                            className="b"
+                            onClick={() => void handleSaveEditTeacher(t.id)}
+                          >
+                            Save
+                          </button>{' '}
+                          <button
+                            type="button"
+                            className="x"
+                            onClick={() => setEditingTeacherId(null)}
+                          >
+                            Cancel
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            className="b"
+                            onClick={() => startEditTeacher(t)}
+                          >
+                            Edit
+                          </button>{' '}
+                          <button
+                            type="button"
+                            className="x"
+                            onClick={() => handleRemoveTeacher(t.id)}
+                          >
+                            Remove
+                          </button>
+                        </>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })
             ) : (
               <tr>
                 <td colSpan={isMadrasa ? 10 : 9} className="mut">
