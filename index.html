@@ -1431,7 +1431,7 @@ window.deleteStudentRecord=function(id){
    var st=(DB.students||[]).find(function(y){return y.id===x.sid});
    return '<tr><td>'+escReceipt(dateReceipt(x.date))+'</td><td>'+escReceipt(x.receiptName||(st&&st.name)||'-')+'</td><td>'+escReceipt(x.receiptNo||'-')+'</td><td><button class="b" data-a="showFeeReceiptV2" data-id="'+escReceipt(x.id)+'">Show</button> <button class="b" data-a="printFeeReceiptV2" data-id="'+escReceipt(x.id)+'">Print</button> <button class="b" data-a="downloadFeeReceiptV2" data-id="'+escReceipt(x.id)+'">Download</button></td></tr>';
   });
-  return '<h2 class="t">Today’s Receipts</h2>'+tbl(['Date','Student Name','Receipt No.',''],rows);
+  return base+'<h2 class="t">Today’s Receipts</h2>'+tbl(['Date','Student Name','Receipt No.',''],rows);
  };
 
  var previousStudentDashboard=V['My dashboard'];
@@ -1913,6 +1913,21 @@ window.deleteStudentRecord=function(id){
   if(!b)return;
   e.preventDefault();e.stopImmediatePropagation();tsPrint(b.dataset.id);
  },true);
+/* Final role-aware navigation handler: always switch to the selected page. */
+document.addEventListener('click',function(e){
+ var b=e.target.closest('[data-a="tab"]');
+ if(!b||!ME)return;
+ var roleTabs=TABS&&TABS[ME.role],target=b.dataset.id;
+ if(!roleTabs||roleTabs.indexOf(target)<0)return;
+ e.preventDefault();e.stopImmediatePropagation();
+ S.tab=target;S.view=null;
+ var app=document.getElementById('app'),nav=document.getElementById('nav'),toggle=document.getElementById('menu-toggle');
+ if(app)app.classList.remove('menu-open');
+ if(nav)nav.classList.remove('open');
+ if(toggle){toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Open menu')}
+ render();
+},true);
+
  if(ME&&location.hash==='#app')render();
 })();
 </script>
