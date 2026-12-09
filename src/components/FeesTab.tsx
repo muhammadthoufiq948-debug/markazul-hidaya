@@ -325,12 +325,8 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
     onToast(adjDirection === 'add' ? 'Fee increased successfully' : 'Fee reduced / discount applied');
   }
 
-  const totalCharged = activeStudents.reduce((acc, st) => acc + feeTotal(db, st), 0);
-  const totalReceived = activeStudents.reduce((acc, st) => acc + feePaid(db, st), 0);
   const pendingStudents = activeStudents.filter((st) => feeBalance(db, st) > 0);
   const pendingTotal = pendingStudents.reduce((acc, st) => acc + feeBalance(db, st), 0);
-  const allTransactions = (db.fin || []).slice().reverse();
-  const allPaidReceipts = allTransactions.filter((x) => x.type === 'paid');
   const allAdjustments = (db.feeAdjustments || []).slice().reverse();
   const studentById = new Map(db.students.map((st) => [st.id, st]));
 
@@ -339,14 +335,6 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
       <h2 className="t">Fees</h2>
 
       <div className="stats">
-        <div className="stat">
-          <b>{money(totalReceived)}</b>
-          <small>Total Received (Credit)</small>
-        </div>
-        <div className="stat">
-          <b>{money(totalCharged)}</b>
-          <small>Total Fees Charged (Debit)</small>
-        </div>
         <div className="stat">
           <b>{money(pendingTotal)}</b>
           <small>Total Pending</small>
@@ -583,126 +571,6 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
               <tr>
                 <td colSpan={6} className="mut">
                   No pending fees.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      <h3>Student Fee Summary</h3>
-      <div className="tw">
-        <table>
-          <tbody>
-            <tr>
-              <th>Student</th>
-              <th>Class</th>
-              <th>Monthly Fee</th>
-              <th>Total Fee</th>
-              <th>Paid (Credit)</th>
-              <th>Pending</th>
-            </tr>
-            {activeStudents.length ? (
-              activeStudents.map((st) => (
-                <tr key={st.id}>
-                  <td>{st.name}</td>
-                  <td>{st.cls || '-'}</td>
-                  <td>{money(Number(st.monthlyFee) || 0)}</td>
-                  <td>{money(feeTotal(db, st))}</td>
-                  <td>{money(feePaid(db, st))}</td>
-                  <td>{money(feeBalance(db, st))}</td>
-                </tr>
-              ))
-            ) : (
-              <tr>
-                <td colSpan={6} className="mut">
-                  No students registered yet.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      <h3>All Payment Receipts</h3>
-      <div className="tw">
-        <table>
-          <tbody>
-            <tr>
-              <th>Date</th>
-              <th>Receipt No.</th>
-              <th>Student</th>
-              <th>Class</th>
-              <th>Amount</th>
-              <th>Mode</th>
-              <th>Note</th>
-              <th>Actions</th>
-            </tr>
-            {allPaidReceipts.length ? (
-              allPaidReceipts.map((tx) => {
-                const st = studentById.get(tx.sid);
-                return (
-                  <tr key={tx.id}>
-                    <td>{shortReceiptDate(tx.date)}</td>
-                    <td>{tx.receiptNo || '-'}</td>
-                    <td>{tx.receiptName || st?.name || '(removed)'}</td>
-                    <td>{st?.cls || '-'}</td>
-                    <td>{money(tx.amt)}</td>
-                    <td>{tx.paymentMode || 'Cash'}</td>
-                    <td>{tx.desc || '-'}</td>
-                    <td>
-                      <ReceiptActionButtons tx={tx} />
-                    </td>
-                  </tr>
-                );
-              })
-            ) : (
-              <tr>
-                <td colSpan={8} className="mut">
-                  No payment receipts saved yet.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      <h3>Debit &amp; Credit History</h3>
-      <div className="tw">
-        <table>
-          <tbody>
-            <tr>
-              <th>Date</th>
-              <th>Student</th>
-              <th>Type</th>
-              <th>Fee Month</th>
-              <th>Mode</th>
-              <th>Amount</th>
-              <th>Note</th>
-              <th>By</th>
-              <th>Receipt</th>
-            </tr>
-            {allTransactions.length ? (
-              allTransactions.map((tx) => {
-                const st = studentById.get(tx.sid);
-                return (
-                  <tr key={tx.id}>
-                    <td>{shortReceiptDate(tx.date)}</td>
-                    <td>{tx.receiptName || st?.name || '(removed)'}</td>
-                    <td>{tx.type === 'paid' ? 'Credit (Received)' : 'Debit (Fee Added)'}</td>
-                    <td>{tx.feeMonth || '-'}</td>
-                    <td>{tx.type === 'paid' ? tx.paymentMode || 'Cash' : '-'}</td>
-                    <td>{money(tx.amt)}</td>
-                    <td>{tx.desc || '-'}</td>
-                    <td>{tx.by || '-'}</td>
-                    <td>{tx.type === 'paid' ? <ReceiptActionButtons tx={tx} /> : '-'}</td>
-                  </tr>
-                );
-              })
-            ) : (
-              <tr>
-                <td colSpan={9} className="mut">
-                  No debit or credit transactions recorded yet.
                 </td>
               </tr>
             )}
