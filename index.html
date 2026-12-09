@@ -1976,19 +1976,27 @@ window.deleteStudentRecord=function(id){
   if(!b)return;
   e.preventDefault();e.stopImmediatePropagation();tsPrint(b.dataset.id);
  },true);
-/* Final role-aware navigation handler: always switch to the selected page. */
+/* Dashboard navigation fix: intercept navigation before page-specific handlers.
+   Always render the selected role's real dashboard home, never stale page content. */
 document.addEventListener('click',function(e){
  var b=e.target.closest('[data-page="tab"],[data-a="tab"]');
  if(!b||!ME)return;
  var roleTabs=TABS&&TABS[ME.role],target=b.dataset.id;
  if(!roleTabs||roleTabs.indexOf(target)<0)return;
- e.preventDefault();e.stopImmediatePropagation();
- S.tab=target;S.view=null;
+ e.preventDefault();
+ e.stopImmediatePropagation();
+ S.tab=target;
+ S.view=null;
  var app=document.getElementById('app'),nav=document.getElementById('nav'),toggle=document.getElementById('menu-toggle');
  if(app)app.classList.remove('menu-open');
  if(nav)nav.classList.remove('open');
  if(toggle){toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Open menu')}
  render();
+ if(target==='Dashboard'||target==='My dashboard'){
+   var content=document.getElementById('content');
+   if(content)content.scrollTop=0;
+   window.scrollTo(0,0);
+ }
 },true);
 
  if(ME&&location.hash==='#app')render();
