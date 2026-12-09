@@ -1288,7 +1288,7 @@ window.deleteStudentRecord=function(id){
  function localDateReceipt(){var d=new Date(),z=function(n){return ('0'+n).slice(-2)};return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())}
  function monthReceipt(){return localDateReceipt().slice(0,7)}
  function dateReceipt(v){if(!v)return '-';var d=new Date(String(v).slice(0,10)+'T00:00:00');return isNaN(d.getTime())?String(v):d.toLocaleDateString('en-IN',{day:'2-digit',month:'long',year:'numeric'})}
- function totalFeeReceipt(st){if(st&&st.feeTotal!==undefined&&st.feeTotal!==null)return Math.max(0,Number(st.feeTotal)||0);return (DB.fin||[]).filter(function(x){return x.sid===st.id&&x.type==='due'}).reduce(function(n,x){return n+(Number(x.amt)||0)},0)}
+ function totalFeeReceipt(st){if(!st)return 0;var configured=Number(st.feeTotal);if(st.feeTotal!==undefined&&st.feeTotal!==null&&configured>0)return Math.max(0,configured);var due=(DB.fin||[]).filter(function(x){return x.sid===st.id&&x.type==='due'}).reduce(function(n,x){return n+(Number(x.amt)||0)},0);return due>0?due:Math.max(0,Number(st.monthlyFee)||0)}
  function paidFeeReceipt(st){return (DB.fin||[]).filter(function(x){return x.sid===st.id&&x.type==='paid'}).reduce(function(n,x){return n+(Number(x.amt)||0)},0)}
  function pendingFeeReceipt(st){return Math.max(0,totalFeeReceipt(st)-paidFeeReceipt(st))}
  function activeFeeStudents(){return (DB.students||[]).filter(function(st){return st.status!=='Archived'})}
@@ -1335,8 +1335,8 @@ window.deleteStudentRecord=function(id){
 
  TABS.teacher=TABS.teacher.filter(function(x){return x!=='Fees'&&x!=='Pending Fees'});
  TABS.student=TABS.student.filter(function(x){return x!=='Fees'&&x!=='Pending Fees'});
+ TABS.admin=TABS.admin.filter(function(x){return x!=='Pending Fees'});
  if(TABS.admin.indexOf('Fees')<0)TABS.admin.push('Fees');
- if(TABS.admin.indexOf('Pending Fees')<0)TABS.admin.push('Pending Fees');
 
  V.Fees=function(){
   if(!isAdmin())return '<h2 class="t">Fees</h2><p class="mut">Only Admin can access fee management.</p>';
@@ -1347,11 +1347,11 @@ window.deleteStudentRecord=function(id){
   var pendingRows=students.filter(function(st){return pendingFeeReceipt(st)>0}).map(function(st){return '<tr><td>'+escReceipt(st.name)+'</td><td>'+escReceipt(st.phone||'-')+'</td><td>'+escReceipt(st.cls||'-')+'</td><td>'+moneyReceipt(pendingFeeReceipt(st))+'</td></tr>'});
   var history=(DB.fin||[]).filter(function(x){return x.type==='paid'}).slice().reverse().map(function(x){
    var st=(DB.students||[]).find(function(y){return y.id===x.sid});
-   return '<tr><td>'+escReceipt(dateReceipt(x.date))+'</td><td>'+escReceipt(x.receiptNo||'-')+'</td><td>'+escReceipt(x.receiptName||(st&&st.name)||'-')+'</td><td>'+escReceipt(x.receiptPhone||(st&&st.phone)||'-')+'</td><td>'+moneyReceipt(x.amt)+'</td><td><button class="b" data-a="printSchoolFeeReceipt" data-id="'+escReceipt(x.id)+'">Print receipt</button></td></tr>';
+   return '<tr><td>'+escReceipt(dateReceipt(x.date))+'</td><td>'+escReceipt(x.receiptNo||'-')+'</td><td>'+escReceipt(x.receiptName||(st&&st.name)||'-')+'</td><td>'+escReceipt(x.receiptPhone||(st&&st.phone)||'-')+'</td><td>'+moneyReceipt(x.amt)+'</td><td><button class="b" data-a="printSchoolFeeReceipt" data-id="'+escReceipt(x.id)+'">🖨 Print Receipt</button></td></tr>';
   });
   var todayReceipts=(DB.fin||[]).filter(function(x){return x.type==='paid'&&String(x.date||'').slice(0,10)===localDateReceipt()}).slice().reverse().map(function(x){
    var st=(DB.students||[]).find(function(y){return y.id===x.sid});
-   return '<tr><td>'+escReceipt(x.receiptNo||'-')+'</td><td>'+escReceipt(x.receiptName||(st&&st.name)||'-')+'</td><td>'+moneyReceipt(x.amt)+'</td><td><button class="b" data-a="printSchoolFeeReceipt" data-id="'+escReceipt(x.id)+'">Print today’s receipt</button></td></tr>';
+   return '<tr><td>'+escReceipt(x.receiptNo||'-')+'</td><td>'+escReceipt(x.receiptName||(st&&st.name)||'-')+'</td><td>'+moneyReceipt(x.amt)+'</td><td><button class="b" data-a="printSchoolFeeReceipt" data-id="'+escReceipt(x.id)+'">🖨 Print Receipt</button></td></tr>';
   });
   var adjustmentHistory=(DB.feeAdjustments||[]).slice().reverse().map(function(a){
    var st=(DB.students||[]).find(function(y){return y.id===a.sid});
@@ -1369,7 +1369,7 @@ window.deleteStudentRecord=function(id){
    +'<input name="receiptPhone" id="feeReceiptPhone" placeholder="Phone number on receipt" value="'+escReceipt(first.phone||'')+'" required>'
    +'<input name="feeMonth" type="month" value="'+monthReceipt()+'" required>'
    +'<input name="date" type="date" value="'+localDateReceipt()+'" required>'
-   +'<input name="amount" type="number" min="0.01" max="'+firstBalance+'" step="0.01" value="'+(initialAmount>0?initialAmount:'')+'" placeholder="Amount received (₹)" required>'
+   +'<input name="amount" type="number" min="0.01" max="'+firstBalance+'" step="0.01" value="" placeholder="Enter actual amount received (₹)" required>'
    +'<select name="paymentMode"><option value="Cash" selected>Cash</option><option value="UPI">UPI</option><option value="Bank transfer">Bank transfer</option><option value="Cheque">Cheque</option><option value="Other">Other</option></select>'
    +'<input name="desc" placeholder="Fee description (e.g. Monthly tuition fee)">'
    +'<button class="b">Save payment & create receipt</button></form>':'<p class="mut">No pending fees to collect. Register students or review the fee totals first.</p>';
@@ -1439,7 +1439,7 @@ window.deleteStudentRecord=function(id){
   var name=document.getElementById('feeReceiptName'),phone=document.getElementById('feeReceiptPhone'),amount=document.querySelector('[data-f="schoolFeePayment"] [name="amount"]');
   if(name)name.value=st.name||'';
   if(phone)phone.value=st.phone||'';
-  if(amount){var bal=pendingFeeReceipt(st),m=Math.max(0,Number(st.monthlyFee)||0);amount.max=String(bal);amount.value=bal>0?String(Math.min(bal,m||bal)):''}
+  if(amount){var bal=pendingFeeReceipt(st);amount.max=String(bal);amount.value=''}
  },true);
 
  document.addEventListener('submit',function(e){
