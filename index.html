@@ -1340,7 +1340,7 @@ window.deleteStudentRecord=function(id){
  if(TABS.admin.indexOf('Fees')<0)TABS.admin.push('Fees');
 
  V.Fees=function(){
-  if(!ME||(ME.role!=='admin'&&ME.role!=='teacher'))return '<h2 class="t">Fees</h2><p class="mut">Fees dashboard is available to Admin and Teachers.</p>';
+  if(!ME||(ME.role!=='admin'&&ME.role!=='teacher'))return '<h2 class="t">Fees</h2>';
   var students=activeFeeStudents();
   var paymentStudents=students.filter(function(st){return pendingFeeReceipt(st)>0});
   var first=paymentStudents[0],firstBalance=first?pendingFeeReceipt(first):0;
@@ -1350,10 +1350,20 @@ window.deleteStudentRecord=function(id){
    +'<input name="date" type="date" value="'+localDateReceipt()+'" required>'
    +'<input name="amount" type="number" min="0.01" max="'+firstBalance+'" step="0.01" value="" placeholder="Enter amount paid (₹)" aria-label="Enter amount paid" required>'
    +'<select name="paymentMode"><option value="Cash" selected>Cash</option><option value="UPI">UPI</option><option value="Bank transfer">Bank transfer</option><option value="Cheque">Cheque</option><option value="Other">Other</option></select>'
-   +'<input name="desc" placeholder="Fee description (optional)">'
-   +'<button class="b">Save Payment & Print Receipt</button></form>':'<p class="mut">No pending fee balance is available for payment.</p>';
-  return '<h2 class="t">Fees</h2><p class="mut">Select a student, enter the amount received, and save the payment. A separate receipt will open after saving.</p>'
-   +paymentForm;
+   +'<button class="b">Save Payment & Print Receipt</button></form>':'<p class="mut">No students with pending fees.</p>';
+  var designForm=isAdmin()?'<form class="fm" data-f="receiptBrand">'
+   +'<input type="hidden" name="receiptSchoolName" value="'+escReceipt(DB.settings.receiptSchoolName||'MARKAZ PUBLIC SCHOOL')+'">'
+   +'<select name="receiptStyle" aria-label="Receipt design"><option value="classic"'+((DB.settings.receiptStyle||'classic')==='classic'?' selected':'')+'>Classic receipt</option><option value="modern"'+(DB.settings.receiptStyle==='modern'?' selected':'')+'>Modern receipt</option><option value="minimal"'+(DB.settings.receiptStyle==='minimal'?' selected':'')+'>Minimal receipt</option></select>'
+   +'<button class="b">Save Receipt Design</button></form>':'';
+  var todays=(DB.fin||[]).filter(function(x){return x.type==='paid'&&String(x.date||'').slice(0,10)===localDateReceipt()}).slice().reverse();
+  var todayRows=todays.map(function(x){
+   var st=(DB.students||[]).find(function(y){return y.id===x.sid});
+   return '<tr><td>'+escReceipt(dateReceipt(x.date))+'</td><td>'+escReceipt(x.receiptName||(st&&st.name)||'-')+'</td><td>'+escReceipt(x.receiptNo||'-')+'</td><td><button class="b" data-a="printSchoolFeeReceipt" data-id="'+escReceipt(x.id)+'">Print Receipt</button></td></tr>';
+  });
+  return '<h2 class="t">Fees</h2>'
+   +designForm
+   +paymentForm
+   +'<h3>Today’s Receipts</h3>'+tbl(['Date','Student Name','Receipt No.',''],todayRows);
  };
 
  V['Pending Fees']=function(){
@@ -1460,7 +1470,7 @@ window.deleteStudentRecord=function(id){
  document.addEventListener('click',function(e){
   var b=e.target.closest('[data-a="printSchoolFeeReceipt"]');if(!b)return;
   e.preventDefault();e.stopImmediatePropagation();
-  if(!isAdmin()){toast('Only Admin can print fee receipts');return}
+  if(!ME||(ME.role!=='admin'&&ME.role!=='teacher')){toast('Only Admin and Teachers can print fee receipts');return}
   var tx=(DB.fin||[]).find(function(x){return x.id===b.dataset.id&&x.type==='paid'});
   if(!tx){toast('Receipt not found');return}
   var w=window.open('','_blank');if(!w){toast('Please allow pop-ups to print the receipt');return}
