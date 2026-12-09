@@ -1333,59 +1333,27 @@ window.deleteStudentRecord=function(id){
   return base;
  };
 
- TABS.teacher=TABS.teacher.filter(function(x){return x!=='Fees'&&x!=='Pending Fees'});
+ TABS.teacher=TABS.teacher.filter(function(x){return x!=='Pending Fees'});
+ if(TABS.teacher.indexOf('Fees')<0)TABS.teacher.push('Fees');
  TABS.student=TABS.student.filter(function(x){return x!=='Fees'&&x!=='Pending Fees'});
  TABS.admin=TABS.admin.filter(function(x){return x!=='Pending Fees'});
  if(TABS.admin.indexOf('Fees')<0)TABS.admin.push('Fees');
 
  V.Fees=function(){
-  if(!isAdmin())return '<h2 class="t">Fees</h2><p class="mut">Only Admin can access fee management.</p>';
-  var students=activeFeeStudents(),paymentStudents=students.filter(function(st){return pendingFeeReceipt(st)>0});
+  if(!ME||(ME.role!=='admin'&&ME.role!=='teacher'))return '<h2 class="t">Fees</h2><p class="mut">Fees dashboard is available to Admin and Teachers.</p>';
+  var students=activeFeeStudents();
+  var paymentStudents=students.filter(function(st){return pendingFeeReceipt(st)>0});
   var first=paymentStudents[0],firstBalance=first?pendingFeeReceipt(first):0;
-  var initialAmount=first?Math.min(firstBalance,Math.max(0,Number(first.monthlyFee)||0)||firstBalance):0;
-  var rows=students.map(function(st){return '<tr><td>'+escReceipt(st.name)+'</td><td>'+escReceipt(st.cls||'-')+'</td><td>'+moneyReceipt(Number(st.monthlyFee)||0)+'</td><td>'+moneyReceipt(totalFeeReceipt(st))+'</td><td>'+moneyReceipt(paidFeeReceipt(st))+'</td><td>'+moneyReceipt(pendingFeeReceipt(st))+'</td></tr>'});
-  var pendingRows=students.filter(function(st){return pendingFeeReceipt(st)>0}).map(function(st){return '<tr><td>'+escReceipt(st.name)+'</td><td>'+escReceipt(st.phone||'-')+'</td><td>'+escReceipt(st.cls||'-')+'</td><td>'+moneyReceipt(pendingFeeReceipt(st))+'</td></tr>'});
-  var history=(DB.fin||[]).filter(function(x){return x.type==='paid'}).slice().reverse().map(function(x){
-   var st=(DB.students||[]).find(function(y){return y.id===x.sid});
-   return '<tr><td>'+escReceipt(dateReceipt(x.date))+'</td><td>'+escReceipt(x.receiptNo||'-')+'</td><td>'+escReceipt(x.receiptName||(st&&st.name)||'-')+'</td><td>'+escReceipt(x.receiptPhone||(st&&st.phone)||'-')+'</td><td>'+moneyReceipt(x.amt)+'</td><td><button class="b" data-a="printSchoolFeeReceipt" data-id="'+escReceipt(x.id)+'">🖨 Print Receipt</button></td></tr>';
-  });
-  var todayReceipts=(DB.fin||[]).filter(function(x){return x.type==='paid'&&String(x.date||'').slice(0,10)===localDateReceipt()}).slice().reverse().map(function(x){
-   var st=(DB.students||[]).find(function(y){return y.id===x.sid});
-   return '<tr><td>'+escReceipt(x.receiptNo||'-')+'</td><td>'+escReceipt(x.receiptName||(st&&st.name)||'-')+'</td><td>'+moneyReceipt(x.amt)+'</td><td><button class="b" data-a="printSchoolFeeReceipt" data-id="'+escReceipt(x.id)+'">🖨 Print Receipt</button></td></tr>';
-  });
-  var adjustmentHistory=(DB.feeAdjustments||[]).slice().reverse().map(function(a){
-   var st=(DB.students||[]).find(function(y){return y.id===a.sid});
-   return '<tr><td>'+escReceipt(dateReceipt(a.date))+'</td><td>'+escReceipt(st?st.name:'-')+'</td><td>'+(a.direction==='add'?'Fee increased':'Discount / reduced')+'</td><td>'+moneyReceipt(a.amount)+'</td><td>'+escReceipt(a.note||'-')+'</td></tr>';
-  });
-  var adjustmentForm=students.length?'<h3>Increase / Reduce Fee</h3><form class="fm" data-f="feeAdjustment">'
-   +'<select name="sid" required>'+feeOptions(students)+'</select>'
-   +'<select name="direction"><option value="add">Increase fee</option><option value="reduce">Reduce fee / Discount</option></select>'
-   +'<input name="amount" type="number" min="0.01" step="0.01" placeholder="Adjustment amount (₹)" required>'
-   +'<input name="note" placeholder="Reason (optional)">'
-   +'<button class="b">Apply adjustment</button></form>':'';
   var paymentForm=paymentStudents.length?'<form class="fm" data-f="schoolFeePayment">'
    +'<select name="sid" data-fee-student required>'+feeOptions(paymentStudents)+'</select>'
-   +'<input name="receiptName" id="feeReceiptName" placeholder="Student name on receipt" value="'+escReceipt(first.name)+'" required>'
-   +'<input name="receiptPhone" id="feeReceiptPhone" placeholder="Phone number on receipt" value="'+escReceipt(first.phone||'')+'" required>'
    +'<input name="feeMonth" type="month" value="'+monthReceipt()+'" required>'
    +'<input name="date" type="date" value="'+localDateReceipt()+'" required>'
-   +'<input name="amount" type="number" min="0.01" max="'+firstBalance+'" step="0.01" value="" placeholder="Enter actual amount received (₹)" required>'
+   +'<input name="amount" type="number" min="0.01" max="'+firstBalance+'" step="0.01" value="" placeholder="Enter amount paid (₹)" aria-label="Enter amount paid" required>'
    +'<select name="paymentMode"><option value="Cash" selected>Cash</option><option value="UPI">UPI</option><option value="Bank transfer">Bank transfer</option><option value="Cheque">Cheque</option><option value="Other">Other</option></select>'
-   +'<input name="desc" placeholder="Fee description (e.g. Monthly tuition fee)">'
-   +'<button class="b">Save payment & create receipt</button></form>':'<p class="mut">No pending fees to collect. Register students or review the fee totals first.</p>';
-  var logoNote=DB.settings.logo?'<p class="mut">School logo uploaded.</p>':'';
-  var brandForm='<h3>Receipt design and school details</h3><form class="fm" data-f="receiptBrand">'
-   +'<div style="flex:1 1 240px"><small class="mut">School name on receipt</small><input name="receiptSchoolName" value="'+escReceipt(DB.settings.receiptSchoolName||'MARKAZ PUBLIC SCHOOL')+'" required></div>'
-   +'<div style="flex:1 1 220px"><small class="mut">School logo (optional PNG/JPG)</small><input type="file" name="schoolLogo" accept="image/*">'+logoNote+'</div>'
-   +'<div style="flex:1 1 220px"><small class="mut">Receipt design</small><select name="receiptStyle"><option value="classic"'+((DB.settings.receiptStyle||'classic')==='classic'?' selected':'')+'>Classic standard</option><option value="modern"'+(DB.settings.receiptStyle==='modern'?' selected':'')+'>Modern border</option><option value="minimal"'+(DB.settings.receiptStyle==='minimal'?' selected':'')+'>Minimal clean</option></select></div>'
-   +'<button class="b">Save receipt design</button></form>';
-  return '<h2 class="t">Fees & Receipts</h2><p class="mut">Admin-only fee collection. Enter the payment date and fee month, then save and print the receipt.</p>'
-   +brandForm+adjustmentForm+'<h3>Record payment and create receipt</h3>'+paymentForm
-   +'<h3>Student fee summary</h3>'+tbl(['Student','Class','Monthly fee','Total fees','Paid','Pending'],rows)
-   +'<h3>Pending fees</h3>'+tbl(['Student','Phone','Class','Pending amount'],pendingRows)
-   +'<h3>Today’s receipts ('+todayReceipts.length+')</h3>'+tbl(['Receipt no.','Student','Amount',''],todayReceipts)
-   +'<h3>All receipt history</h3>'+tbl(['Date paid','Receipt no.','Student name','Phone','Amount',''],history)
-   +'<h3>Fee adjustment history</h3>'+tbl(['Date','Student','Adjustment','Amount','Reason'],adjustmentHistory);
+   +'<input name="desc" placeholder="Fee description (optional)">'
+   +'<button class="b">Save Payment & Print Receipt</button></form>':'<p class="mut">No pending fee balance is available for payment.</p>';
+  return '<h2 class="t">Fees</h2><p class="mut">Select a student, enter the amount received, and save the payment. A separate receipt will open after saving.</p>'
+   +paymentForm;
  };
 
  V['Pending Fees']=function(){
@@ -1436,9 +1404,7 @@ window.deleteStudentRecord=function(id){
   if(!select||!select.matches('[data-fee-student]'))return;
   var st=(DB.students||[]).find(function(x){return x.id===select.value});
   if(!st)return;
-  var name=document.getElementById('feeReceiptName'),phone=document.getElementById('feeReceiptPhone'),amount=document.querySelector('[data-f="schoolFeePayment"] [name="amount"]');
-  if(name)name.value=st.name||'';
-  if(phone)phone.value=st.phone||'';
+  var amount=document.querySelector('[data-f="schoolFeePayment"] [name="amount"]');
   if(amount){var bal=pendingFeeReceipt(st);amount.max=String(bal);amount.value=''}
  },true);
 
@@ -1473,17 +1439,16 @@ window.deleteStudentRecord=function(id){
   }
   if(form.dataset.f==='schoolFeePayment'){
    e.preventDefault();e.stopImmediatePropagation();
-   if(!isAdmin()){toast('Only Admin can record fee payments');return}
+   if(!ME||(ME.role!=='admin'&&ME.role!=='teacher')){toast('Only Admin and Teachers can record fee payments');return}
    var data2=new FormData(form),sid=String(data2.get('sid')||''),st=(DB.students||[]).find(function(x){return x.id===sid});
    var date=String(data2.get('date')||''),month=String(data2.get('feeMonth')||''),amount=Number(data2.get('amount'));
-   var receiptName=String(data2.get('receiptName')||'').trim(),receiptPhone=String(data2.get('receiptPhone')||'').trim();
+   var receiptName=st?String(st.name||'').trim():'',receiptPhone=st?String(st.phone||'').trim():'';
    if(!st){toast('Choose a student');return}
    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^\d{4}-\d{2}$/.test(month)){toast('Check the payment date and fee month');return}
    if(!Number.isFinite(amount)||amount<=0){toast('Enter a valid amount');return}
    var pending=pendingFeeReceipt(st);
    if(amount>pending){toast('Payment is greater than the pending balance');return}
-   if(!receiptName||!receiptPhone){toast('Enter the student name and phone number for the receipt');return}
-   var tx={id:uid(),date:date,sid:st.id,type:'paid',amt:amount,desc:String(data2.get('desc')||'Monthly tuition fee').trim()||'Monthly tuition fee',by:ME.name,receiptNo:receiptNumber(),receiptName:receiptName,receiptPhone:receiptPhone,feeMonth:month,paymentMode:String(data2.get('paymentMode')||'Cash'),totalFeeAtPayment:totalFeeReceipt(st),paidAfter:paidFeeReceipt(st)+amount,balanceAfter:Math.max(0,pending-amount)};
+   var tx={id:uid(),date:date,sid:st.id,type:'paid',amt:amount,desc:String(data2.get('desc')||'Monthly tuition fee').trim()||'Monthly tuition fee',by:ME.name,receiptNo:receiptNumber(),receiptName:receiptName||st.name||'',receiptPhone:receiptPhone||st.phone||'-',feeMonth:month,paymentMode:String(data2.get('paymentMode')||'Cash'),totalFeeAtPayment:totalFeeReceipt(st),paidAfter:paidFeeReceipt(st)+amount,balanceAfter:Math.max(0,pending-amount)};
    var w=window.open('','_blank');
    DB.fin.push(tx);save();toast('Payment saved. Receipt '+tx.receiptNo+' created.');
    if(w){w.document.open();w.document.write(schoolReceiptHTML(tx));w.document.close()}
