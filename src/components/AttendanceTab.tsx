@@ -3,7 +3,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   byRoll,
-  dayPeriods,
   holOn,
   monthISO,
   safeDate,
@@ -29,7 +28,6 @@ export function AttendanceTab({
   me,
   initialCls,
   initialDate,
-  initialPer,
   onViewStudentProfile,
   onUpdateDB,
   onToast,
@@ -40,15 +38,14 @@ export function AttendanceTab({
 
   const [cls, setCls] = useState(initialCls || availableClasses[0] || '');
   const [date, setDate] = useState(initialDate || todayISO());
-  const [per, setPer] = useState(initialPer ?? '');
   const [reportMonth, setReportMonth] = useState(monthISO);
   const [draft, setDraft] = useState<Record<string, AttendanceStatus>>({});
 
   const activeCls = availableClasses.includes(cls) ? cls : availableClasses[0] || '';
-  const attKey = `${activeCls}|${date}${per !== '' ? `|p${per}` : ''}`;
+  const attKey = `${activeCls}|${date}`;
 
   useEffect(() => {
-    const saved = db.att?.[attKey] || {};
+    const saved = db.att?.[attKey] || db.att?.[`${attKey}|p0`] || {};
     const next: Record<string, AttendanceStatus> = {};
     for (const sid of Object.keys(saved)) {
       next[sid] = saved[sid] === 'A' ? 'A' : saved[sid] === 'L' ? 'L' : 'P';
@@ -171,29 +168,13 @@ export function AttendanceTab({
       <>
         <h2 className="t">Attendance</h2>
         <p className="mut">
-          No class has been assigned to your teacher account yet. Please ask Admin to assign your class in Classes and timetable.
+          No class has been assigned to you as Class Teacher yet. Please ask Admin to assign your class in Classes.
         </p>
       </>
     );
   }
 
   const holiday = holOn(db, date);
-  const weekday = new Date(date + 'T00:00:00').getDay();
-  const periodsForDay = activeCls ? dayPeriods(db, activeCls, weekday) : [];
-  const teacherAssignedPeriods = periodsForDay
-    .map((p, i) => ({ p, i }))
-    .filter(({ p }) => p && p.t === me.id);
-
-  const effectivePer =
-    me.role === 'teacher'
-      ? teacherAssignedPeriods.some((x) => String(x.i) === per)
-        ? per
-        : teacherAssignedPeriods[0]
-          ? String(teacherAssignedPeriods[0].i)
-          : ''
-      : per;
-
-  const effectiveKey = `${activeCls}|${date}${effectivePer !== '' ? `|p${effectivePer}` : ''}`;
 
   const classStudents = db.students
     .filter((s) => s.cls === activeCls && s.status !== 'Archived')
@@ -207,9 +188,7 @@ export function AttendanceTab({
 
   function canTeacherMark(): boolean {
     if (me.role !== 'teacher') return true;
-    if (effectivePer === '') return false;
-    const p = periodsForDay[Number(effectivePer)];
-    return Boolean(p && p.t === me.id);
+    return Boolean(activeCls && availableClasses.includes(activeCls));
   }
 
   async function handleSaveAttendance() {
@@ -217,8 +196,12 @@ export function AttendanceTab({
       onToast('This day is a holiday');
       return;
     }
+    if (!activeCls) {
+      onToast('No class selected');
+      return;
+    }
     if (me.role === 'teacher' && !canTeacherMark()) {
-      onToast('Only the assigned teacher can take attendance for this period');
+      onToast('Only the assigned Class Teacher can take attendance for this class');
       return;
     }
     const record: Record<string, AttendanceStatus> = {};
@@ -228,7 +211,7 @@ export function AttendanceTab({
     }
     await onUpdateDB((prev) => ({
       ...prev,
-      att: { ...prev.att, [effectiveKey]: record },
+      att: { ...prev.att, [attKey]: record },
     }));
     onToast('Attendance saved');
   }
@@ -254,27 +237,6 @@ export function AttendanceTab({
     );
   }
 
-  if (me.role === 'teacher' && !teacherAssignedPeriods.length) {
-    return (
-      <>
-        <h2 className="t">Attendance</h2>
-        <div className="fm">
-          <select value={activeCls} onChange={(e) => setCls(e.target.value)}>
-            {availableClasses.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value || todayISO())} />
-        </div>
-        <div className="demo">
-          No attendance period is assigned to you for {date}. Select another date or ask Admin to assign your period.
-        </div>
-      </>
-    );
-  }
-
   return (
     <>
       <h2 className="t">Attendance</h2>
@@ -287,20 +249,6 @@ export function AttendanceTab({
           ))}
         </select>
         <input type="date" value={date} onChange={(e) => setDate(e.target.value || todayISO())} />
-        <select value={effectivePer} onChange={(e) => setPer(e.target.value)}>
-          {me.role === 'admin' && <option value="">Whole day</option>}
-          {[0].map((i) => {
-            const p = periodsForDay[i] || {};
-            if (me.role === 'teacher' && p.t !== me.id) return null;
-            return (
-              <option key={i} value={String(i)}>
-                Period {i + 1}
-                {p.sub ? ` · ${p.sub}` : ''}
-                {p.s ? ` · ${p.s}-${p.e || ''}` : ''}
-              </option>
-            );
-          })}
-        </select>
       </div>
 
       {classStudents.length ? (
@@ -410,16 +358,20 @@ export function AttendanceTab({
 
 export function MadrasaAttendanceTab({
   db,
+  me,
   onUpdateDB,
   onToast,
 }: {
   db: SchoolDB;
+  me?: SessionUser;
   onUpdateDB: (updater: (prev: SchoolDB) => SchoolDB) => Promise<void>;
   onToast: (msg: string) => void;
 }) {
-  const [cls, setCls] = useState(db.classes[0] || '');
+  const availableClasses =
+    me?.role === 'teacher' ? teacherAssignedClasses(db, me.id) : db.classes;
+  const [cls, setCls] = useState(availableClasses[0] || '');
   const [date, setDate] = useState(todayISO);
-  const activeCls = db.classes.includes(cls) ? cls : db.classes[0] || '';
+  const activeCls = availableClasses.includes(cls) ? cls : availableClasses[0] || '';
   const k = `${activeCls}|${date}`;
   const [draft, setDraft] = useState<Record<string, 'P' | 'A'>>({});
 
@@ -431,6 +383,17 @@ export function MadrasaAttendanceTab({
     }
     setDraft(next);
   }, [k, db.madrasaAtt]);
+
+  if (me?.role === 'teacher' && !availableClasses.length) {
+    return (
+      <>
+        <h2 className="t">Madrasa Attendance</h2>
+        <p className="mut">
+          No class has been assigned to you as Class Teacher yet. Please ask Admin to assign your class in Classes.
+        </p>
+      </>
+    );
+  }
 
   const students = db.students.filter((s) => s.cls === activeCls && s.status !== 'Archived');
 
@@ -451,7 +414,7 @@ export function MadrasaAttendanceTab({
       <h2 className="t">Madrasa Attendance</h2>
       <div className="fm">
         <select value={activeCls} onChange={(e) => setCls(e.target.value)}>
-          {db.classes.map((c) => (
+          {availableClasses.map((c) => (
             <option key={c} value={c}>
               {c}
             </option>

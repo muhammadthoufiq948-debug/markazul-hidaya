@@ -133,7 +133,7 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
           />
         );
       case 'Madrasa Attendance':
-        return <MadrasaAttendanceTab db={db} onUpdateDB={onUpdateDB} onToast={onToast} />;
+        return <MadrasaAttendanceTab db={db} me={me} onUpdateDB={onUpdateDB} onToast={onToast} />;
       case 'Teacher Attendance':
         return <TeacherAttendanceTab db={db} me={me} onUpdateDB={onUpdateDB} onToast={onToast} />;
       case 'My attendance':

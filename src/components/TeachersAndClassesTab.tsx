@@ -624,7 +624,9 @@ export function MyTimetableTab({ db, me, onGoAttendance }: MyTimetableTabProps) 
       ) : (
         cards.map((x) => {
           const isNow = isToday && x.p.s && x.p.e && hm >= x.p.s && hm <= x.p.e;
-          const done = Boolean(db.att?.[`${x.c}|${dt}|p${x.i}`]);
+          const done = Boolean(
+            db.att?.[`${x.c}|${dt}`] || db.att?.[`${x.c}|${dt}|p${x.i}`]
+          );
           return (
             <div
               key={`${x.c}-${x.i}`}
@@ -632,12 +634,12 @@ export function MyTimetableTab({ db, me, onGoAttendance }: MyTimetableTabProps) 
               role="button"
               tabIndex={0}
               onClick={() => {
-                if (!hl) onGoAttendance(x.c, dt, String(x.i));
+                if (!hl) onGoAttendance(x.c, dt, '');
               }}
               onKeyDown={(e) => {
                 if ((e.key === 'Enter' || e.key === ' ') && !hl) {
                   e.preventDefault();
-                  onGoAttendance(x.c, dt, String(x.i));
+                  onGoAttendance(x.c, dt, '');
                 }
               }}
             >
