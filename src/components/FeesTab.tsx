@@ -43,10 +43,6 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
   const [receiptStyle, setReceiptStyle] = useState<'classic' | 'modern' | 'minimal'>(
     db.settings.receiptStyle || 'classic'
   );
-  const [adjSid, setAdjSid] = useState(activeStudents[0]?.id || '');
-  const [adjDirection, setAdjDirection] = useState<'add' | 'reduce'>('add');
-  const [adjAmount, setAdjAmount] = useState('');
-  const [adjNote, setAdjNote] = useState('');
 
   if (me.role === 'student') {
     const myReceipts = (db.fin || [])
@@ -244,55 +240,8 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
     onToast('Custom receipt design removed');
   }
 
-  async function handleFeeAdjustment(e: FormEvent) {
-    e.preventDefault();
-    if (!isAdmin) return;
-    const targetSid = activeStudents.some((s) => s.id === adjSid) ? adjSid : activeStudents[0]?.id || '';
-    const targetStudent = activeStudents.find((s) => s.id === targetSid);
-    if (!targetStudent) {
-      onToast('Register a student first');
-      return;
-    }
-    const amt = Number(adjAmount);
-    if (!Number.isFinite(amt) || amt <= 0) {
-      onToast('Enter a valid amount');
-      return;
-    }
-    const currentTotal = feeTotal(db, targetStudent);
-    const paid = feePaid(db, targetStudent);
-    if (adjDirection === 'reduce' && amt > Math.max(0, currentTotal - paid)) {
-      onToast('Cannot reduce the total below the amount already paid');
-      return;
-    }
-    const nextTotal = adjDirection === 'add' ? currentTotal + amt : currentTotal - amt;
-
-    await onUpdateDB((prev) => ({
-      ...prev,
-      students: prev.students.map((st) =>
-        st.id === targetStudent.id ? { ...st, feeTotal: nextTotal } : st
-      ),
-      feeAdjustments: [
-        ...(prev.feeAdjustments || []),
-        {
-          id: uid(),
-          sid: targetStudent.id,
-          date: todayISO(),
-          direction: adjDirection,
-          amount: amt,
-          note: adjNote.trim() || (adjDirection === 'add' ? 'Fee increase' : 'Discount'),
-          by: me.name,
-        },
-      ],
-    }));
-    setAdjAmount('');
-    setAdjNote('');
-    onToast(adjDirection === 'add' ? 'Fee increased successfully' : 'Fee reduced / discount applied');
-  }
-
   const pendingStudents = activeStudents.filter((st) => feeBalance(db, st) > 0);
   const pendingTotal = pendingStudents.reduce((acc, st) => acc + feeBalance(db, st), 0);
-  const allAdjustments = (db.feeAdjustments || []).slice().reverse();
-  const studentById = new Map(db.students.map((st) => [st.id, st]));
 
   return (
     <>
@@ -392,51 +341,6 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
 
       {isAdmin && (
         <>
-          <h3>Fee Increase / Discount</h3>
-          <form className="fm" onSubmit={handleFeeAdjustment}>
-            <select
-              value={activeStudents.some((s) => s.id === adjSid) ? adjSid : activeStudents[0]?.id || ''}
-              onChange={(e) => setAdjSid(e.target.value)}
-              disabled={!activeStudents.length}
-              required
-            >
-              {activeStudents.length ? (
-                activeStudents.map((st) => (
-                  <option key={st.id} value={st.id}>
-                    {st.name} · {st.cls || ''} · Total {money(feeTotal(db, st))} · Pending{' '}
-                    {money(feeBalance(db, st))}
-                  </option>
-                ))
-              ) : (
-                <option value="">No students registered yet</option>
-              )}
-            </select>
-            <select
-              value={adjDirection}
-              onChange={(e) => setAdjDirection(e.target.value as 'add' | 'reduce')}
-            >
-              <option value="add">Increase Fee (+)</option>
-              <option value="reduce">Reduce / Discount (-)</option>
-            </select>
-            <input
-              type="number"
-              min="0.01"
-              step="0.01"
-              value={adjAmount}
-              onChange={(e) => setAdjAmount(e.target.value)}
-              placeholder="Adjustment amount (₹)"
-              required
-            />
-            <input
-              value={adjNote}
-              onChange={(e) => setAdjNote(e.target.value)}
-              placeholder="Reason / note (optional)"
-            />
-            <button className="b" type="submit" disabled={!activeStudents.length}>
-              Apply Adjustment
-            </button>
-          </form>
-
           <h3>Receipt Design</h3>
           <form className="fm" onSubmit={handleSaveReceiptDesign}>
             <div style={{ flex: '1 1 220px' }}>
@@ -541,39 +445,6 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
           </tbody>
         </table>
       </div>
-
-      {allAdjustments.length > 0 && (
-        <>
-          <h3>Fee Adjustments Log</h3>
-          <div className="tw">
-            <table>
-              <tbody>
-                <tr>
-                  <th>Date</th>
-                  <th>Student</th>
-                  <th>Adjustment</th>
-                  <th>Amount</th>
-                  <th>Note</th>
-                  <th>By</th>
-                </tr>
-                {allAdjustments.map((adj) => {
-                  const st = studentById.get(adj.sid);
-                  return (
-                    <tr key={adj.id}>
-                      <td>{shortReceiptDate(adj.date)}</td>
-                      <td>{st?.name || '(removed)'}</td>
-                      <td>{adj.direction === 'add' ? 'Increase (+)' : 'Discount (-)'}</td>
-                      <td>{money(adj.amount)}</td>
-                      <td>{adj.note || '-'}</td>
-                      <td>{adj.by || '-'}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
     </>
   );
 }
