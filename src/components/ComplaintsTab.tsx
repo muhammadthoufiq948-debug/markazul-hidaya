@@ -12,6 +12,7 @@ interface ComplaintsTabProps {
 }
 
 export function ComplaintsTab({ db, me, onUpdateDB, onToast }: ComplaintsTabProps) {
+  const activeStudents = (db.students || []).filter((s) => s.status !== 'Archived');
   const myStudent =
     me.role === 'student' ? (db.students || []).find((s) => s.id === me.id) : undefined;
   const teacherClasses = me.role === 'teacher' ? teacherAssignedClasses(db, me.id) : [];
@@ -25,21 +26,43 @@ export function ComplaintsTab({ db, me, onUpdateDB, onToast }: ComplaintsTabProp
   const [selectedCls, setSelectedCls] = useState(
     me.role === 'student' ? myStudent?.cls || 'All Classes' : 'All Classes'
   );
+  const [selectedSid, setSelectedSid] = useState(me.role === 'student' ? me.id : '');
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
+
+  const studentOptions =
+    me.role === 'student'
+      ? myStudent
+        ? [myStudent]
+        : []
+      : activeStudents.filter((st) => {
+          if (selectedCls !== 'All Classes' && st.cls !== selectedCls) return false;
+          if (me.role === 'teacher' && teacherClasses.length && !teacherClasses.includes(st.cls)) {
+            return false;
+          }
+          return true;
+        });
+
+  const resolvedSid =
+    me.role === 'student'
+      ? me.id
+      : studentOptions.some((s) => s.id === selectedSid)
+        ? selectedSid
+        : '';
 
   const complaints = (db.complaints || []) as ComplaintItem[];
   const visibleComplaints = complaints
     .filter((c) => {
       if (me.role === 'admin') return true;
       if (c.uid === me.id) return true;
-      const targetCls = c.cls || 'All Classes';
-      if (targetCls === 'All Classes') return true;
       if (me.role === 'student') {
-        return Boolean(myStudent?.cls && targetCls === myStudent.cls);
+        if (c.sid) return c.sid === me.id;
+        const targetCls = c.cls || 'All Classes';
+        return targetCls === 'All Classes' || Boolean(myStudent?.cls && targetCls === myStudent.cls);
       }
       if (me.role === 'teacher') {
-        return teacherClasses.includes(targetCls);
+        const targetCls = c.cls || 'All Classes';
+        return targetCls === 'All Classes' || teacherClasses.includes(targetCls);
       }
       return false;
     })
@@ -59,12 +82,18 @@ export function ComplaintsTab({ db, me, onUpdateDB, onToast }: ComplaintsTabProp
         ? myStudent?.cls || 'All Classes'
         : selectedCls || 'All Classes';
 
+    const targetStudent = resolvedSid
+      ? activeStudents.find((s) => s.id === resolvedSid) || myStudent
+      : undefined;
+
     const item: ComplaintItem = {
       id: uid(),
       uid: me.id || '',
       name: me.name || 'User',
       role: me.role,
-      cls: clsValue,
+      cls: targetStudent?.cls || clsValue,
+      sid: targetStudent?.id || undefined,
+      studentName: targetStudent?.name || undefined,
       subject: subject.trim() || 'Complaint',
       message: cleanMsg,
       date: todayISO(),
@@ -104,14 +133,17 @@ export function ComplaintsTab({ db, me, onUpdateDB, onToast }: ComplaintsTabProp
     <>
       <h2 className="t">Complaint Box</h2>
       <p className="mut">
-        Select a class (or All Classes) and submit a complaint or notice. Students in that class
-        will see complaints posted for their class.
+        Select a class and optionally a student, then submit a complaint or feedback. Targeted
+        students (or all students in that class) will see it in their Complaint Box.
       </p>
 
       <form className="fm" onSubmit={handleSubmit}>
         <select
           value={selectedCls}
-          onChange={(e) => setSelectedCls(e.target.value)}
+          onChange={(e) => {
+            setSelectedCls(e.target.value);
+            setSelectedSid('');
+          }}
           disabled={me.role === 'student'}
           aria-label="Class"
         >
@@ -123,6 +155,23 @@ export function ComplaintsTab({ db, me, onUpdateDB, onToast }: ComplaintsTabProp
           ))}
           {me.role === 'student' && !classOptions.length && (
             <option value="All Classes">All Classes</option>
+          )}
+        </select>
+        <select
+          value={resolvedSid}
+          onChange={(e) => setSelectedSid(e.target.value)}
+          disabled={me.role === 'student'}
+          aria-label="Student name"
+        >
+          {me.role !== 'student' && <option value="">All Students</option>}
+          {studentOptions.map((st) => (
+            <option key={st.id} value={st.id}>
+              {st.name}
+              {st.cls ? ` (${st.cls})` : ''}
+            </option>
+          ))}
+          {me.role === 'student' && !studentOptions.length && (
+            <option value={me.id}>{me.name}</option>
           )}
         </select>
         <input
@@ -149,6 +198,7 @@ export function ComplaintsTab({ db, me, onUpdateDB, onToast }: ComplaintsTabProp
               <tr>
                 <th>Date</th>
                 <th>Class</th>
+                <th>Student</th>
                 <th>From</th>
                 <th>Subject</th>
                 <th>Message</th>
@@ -159,6 +209,7 @@ export function ComplaintsTab({ db, me, onUpdateDB, onToast }: ComplaintsTabProp
                 <tr key={c.id}>
                   <td>{c.date || '-'}</td>
                   <td>{c.cls || 'All Classes'}</td>
+                  <td>{c.studentName || 'All Students'}</td>
                   <td>
                     {c.name} ({c.role})
                   </td>

@@ -190,6 +190,8 @@ export interface ComplaintItem {
   name: string;
   role: UserRole | string;
   cls?: string;
+  sid?: string;
+  studentName?: string;
   subject: string;
   message: string;
   date: string;
