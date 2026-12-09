@@ -1493,5 +1493,182 @@ window.deleteStudentRecord=function(id){
 })();
 </script>
 
+
+<script>
+/* Dashboard Complaint Box and Homework assignment/submission module. */
+(function(){
+ if(typeof DB==='undefined'||typeof ME==='undefined'||typeof TABS==='undefined'||typeof V==='undefined')return;
+ DB.complaints=Array.isArray(DB.complaints)?DB.complaints:[];
+ DB.homework=Array.isArray(DB.homework)?DB.homework:[];
+
+ function hEsc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+ function hDate(){return new Date().toISOString().slice(0,10)}
+ function hToday(){var d=new Date();return d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}
+ function hUid(){return uid()}
+ function hClasses(){
+  if(ME.role==='admin')return (DB.classes||[]).slice();
+  if(ME.role!=='teacher')return [];
+  var found={};
+  (DB.classes||[]).forEach(function(c){
+   (DB.periods&&DB.periods[c]||[]).forEach(function(p){if(p&&p.t===ME.id)found[c]=true});
+   var days=DB.tt&&DB.tt[c]||{};
+   Object.keys(days).forEach(function(d){(days[d]||[]).forEach(function(p){if(p&&p.t===ME.id)found[c]=true})});
+  });
+  return Object.keys(found);
+ }
+ function hVisibleHomework(){
+  if(ME.role==='admin')return DB.homework.slice().sort(function(a,b){return String(b.createdAt||'').localeCompare(String(a.createdAt||''))});
+  if(ME.role==='teacher'){
+   var allowed=hClasses();
+   return DB.homework.filter(function(x){return allowed.indexOf(x.cls)>=0}).slice().sort(function(a,b){return String(b.createdAt||'').localeCompare(String(a.createdAt||''))});
+  }
+  var st=(DB.students||[]).find(function(x){return x.id===ME.id});
+  return st?DB.homework.filter(function(x){return x.cls===st.cls}).slice().sort(function(a,b){return String(a.dueDate||'').localeCompare(String(b.dueDate||''))}):[];
+ }
+ function hComplaintBox(){
+  var mine=DB.complaints.filter(function(x){return ME.role==='admin'||x.uid===ME.id}).slice().reverse();
+  var rows=mine.map(function(x){
+   var action=ME.role==='admin'&&x.status!=='Resolved'?'<button class="b" data-a="resolveComplaint" data-id="'+hEsc(x.id)+'">Mark Resolved</button>':'';
+   return '<tr><td>'+hEsc(x.date||'-')+'</td><td>'+hEsc(x.name||'-')+'<br><small>'+hEsc(x.role||'')+'</small></td><td>'+hEsc(x.subject||'Complaint')+'</td><td>'+hEsc(x.message||'')+'</td><td>'+hEsc(x.status||'Open')+'</td><td>'+action+'</td></tr>';
+  });
+  return '<section class="stat" style="margin-top:18px"><h3 style="margin-top:0">Complaint Box</h3>'
+   +'<form class="fm" data-f="dashboardComplaint">'
+   +'<input name="subject" placeholder="Complaint subject" required>'
+   +'<textarea name="message" rows="3" placeholder="Write your complaint here..." required style="flex:3 1 280px"></textarea>'
+   +'<button class="b">Submit Complaint</button></form>'
+   +'<h3>Complaints</h3>'+tbl(['Date','Submitted By','Subject','Details','Status',''],rows)
+   +'</section>';
+ }
+ function hDashboardExtras(){
+  return '<div class="fm" style="margin-top:14px"><button class="b" data-a="tab" data-id="Homework">Homework</button></div>'+hComplaintBox();
+ }
+
+ var oldAdminDashboard=V.Dashboard;
+ V.Dashboard=function(){
+  var html=oldAdminDashboard?oldAdminDashboard():'';
+  return html+hDashboardExtras();
+ };
+ var oldStudentDashboard=V['My dashboard'];
+ if(oldStudentDashboard)V['My dashboard']=function(){
+  var html=oldStudentDashboard();
+  return html+hDashboardExtras();
+ };
+
+ if(TABS.admin.indexOf('Homework')<0)TABS.admin.push('Homework');
+ if(TABS.teacher.indexOf('Homework')<0)TABS.teacher.push('Homework');
+ if(TABS.student.indexOf('Homework')<0)TABS.student.push('Homework');
+
+ V.Homework=function(){
+  var assigned=hClasses();
+  var assignForm='';
+  if(ME.role==='admin'||ME.role==='teacher'){
+   var classOpts=assigned.map(function(c){return '<option value="'+hEsc(c)+'">'+hEsc(c)+'</option>'}).join('');
+   assignForm='<h3>Assign Homework</h3>'
+    +(classOpts?'<form class="fm" data-f="homeworkAssign">'
+     +'<select name="cls" required>'+classOpts+'</select>'
+     +'<input name="subject" placeholder="Subject" required>'
+     +'<input name="title" placeholder="Homework title" required>'
+     +'<input name="dueDate" type="date" min="'+hDate()+'" required>'
+     +'<textarea name="details" rows="3" placeholder="Homework instructions / questions" required style="flex:3 1 280px"></textarea>'
+     +'<button class="b">Assign Homework</button></form>':'<p class="mut">No classes are assigned to this teacher. Admin can assign homework to any class.</p>');
+  }
+  var items=hVisibleHomework();
+  var content=items.map(function(hw){
+   var submissions=Array.isArray(hw.submissions)?hw.submissions:[];
+   if(ME.role==='student'){
+    var mine=submissions.filter(function(x){return x.sid===ME.id});
+    var previous=mine.map(function(x){return '<div class="demo">Uploaded: '+hEsc(x.date||'-')+' · '+hEsc(x.fileName||'File submitted')+(x.note?' · '+hEsc(x.note):'')+'</div>'}).join('');
+    return '<div class="stat" style="margin-bottom:14px"><h3 style="margin-top:0">'+hEsc(hw.title)+'</h3><p><b>'+hEsc(hw.subject)+'</b> · '+hEsc(hw.cls)+'</p><p>Due: '+hEsc(hw.dueDate||'-')+'</p><p>'+hEsc(hw.details||'')+'</p>'+previous
+     +'<form class="fm" data-f="homeworkSubmit" data-hw-id="'+hEsc(hw.id)+'">'
+     +'<input type="file" name="workFile" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx" required>'
+     +'<input name="note" placeholder="Note to teacher (optional)">'
+     +'<button class="b">Upload Completed Homework</button></form></div>';
+   }
+   var submitted=submissions.map(function(x,i){
+    return '<tr><td>'+hEsc(x.studentName||'-')+'</td><td>'+hEsc(x.date||'-')+'</td><td>'+hEsc(x.fileName||'-')+'</td><td><button class="b" data-a="downloadHomework" data-id="'+hEsc(hw.id)+'" data-index="'+i+'">Download</button></td></tr>';
+   });
+   return '<div class="stat" style="margin-bottom:14px"><h3 style="margin-top:0">'+hEsc(hw.title)+'</h3><p><b>'+hEsc(hw.subject)+'</b> · '+hEsc(hw.cls)+' · Due '+hEsc(hw.dueDate||'-')+'</p><p>'+hEsc(hw.details||'')+'</p><small>Assigned by '+hEsc(hw.by||'-')+' · '+submissions.length+' submission(s)</small>'
+    +'<h4>Student submissions</h4>'+tbl(['Student','Uploaded Date','File',''],submitted)+'</div>';
+  }).join('');
+  return '<h2 class="t">Homework</h2>'+assignForm+(content||'<p class="mut">No homework available.</p>');
+ };
+
+ function readHomeworkFile(file){
+  return new Promise(function(resolve,reject){
+   if(!file){reject(new Error('Choose a file to upload'));return}
+   if(file.size>1200*1024){reject(new Error('File must be 1.2 MB or smaller'));return}
+   var reader=new FileReader();
+   reader.onerror=function(){reject(new Error('Could not read the selected file'))};
+   reader.onload=function(){resolve(String(reader.result||''))};
+   reader.readAsDataURL(file);
+  });
+ }
+
+ document.addEventListener('submit',function(e){
+  var form=e.target;if(!form||!form.dataset)return;
+  if(form.dataset.f==='dashboardComplaint'){
+   e.preventDefault();e.stopImmediatePropagation();
+   var d=new FormData(form),subject=String(d.get('subject')||'').trim(),message=String(d.get('message')||'').trim();
+   if(!message){toast('Enter complaint details');return}
+   DB.complaints.push({id:hUid(),uid:ME.id||'',name:ME.name||'User',role:ME.role||'',subject:subject||'Complaint',message:message,date:hDate(),status:'Open'});
+   save();toast('Complaint submitted');render();return;
+  }
+  if(form.dataset.f==='homeworkAssign'){
+   e.preventDefault();e.stopImmediatePropagation();
+   if(ME.role!=='admin'&&ME.role!=='teacher'){toast('Only Admin and Teachers can assign homework');return}
+   var a=new FormData(form),cls=String(a.get('cls')||''),allowed=hClasses();
+   if(allowed.indexOf(cls)<0){toast('You cannot assign homework to this class');return}
+   var title=String(a.get('title')||'').trim(),subject=String(a.get('subject')||'').trim(),details=String(a.get('details')||'').trim(),due=String(a.get('dueDate')||'');
+   if(!title||!subject||!details||!/^\d{4}-\d{2}-\d{2}$/.test(due)){toast('Complete all homework details');return}
+   DB.homework.push({id:hUid(),cls:cls,title:title,subject:subject,details:details,dueDate:due,by:ME.name||'',byId:ME.id||'',createdAt:new Date().toISOString(),submissions:[]});
+   save();toast('Homework assigned');render();return;
+  }
+  if(form.dataset.f==='homeworkSubmit'){
+   e.preventDefault();e.stopImmediatePropagation();
+   if(ME.role!=='student'){toast('Only students can upload homework');return}
+   var hw=(DB.homework||[]).find(function(x){return x.id===form.dataset.hwId});
+   var student=(DB.students||[]).find(function(x){return x.id===ME.id});
+   if(!hw||!student||hw.cls!==student.cls){toast('Homework not found for your class');return}
+   var input=form.elements.workFile,file=input&&input.files&&input.files[0],note=String(new FormData(form).get('note')||'').trim();
+   (async function(){
+    try{
+     var data=await readHomeworkFile(file);
+     hw.submissions=Array.isArray(hw.submissions)?hw.submissions:[];
+     hw.submissions.push({sid:student.id,studentName:student.name,date:hDate(),fileName:file.name,fileType:file.type||'application/octet-stream',fileData:data,note:note});
+     save();toast('Homework uploaded successfully');render();
+    }catch(err){toast(err&&err.message?err.message:'Homework upload failed')}
+   })();return;
+  }
+ },true);
+
+ document.addEventListener('click',function(e){
+  var b=e.target.closest('[data-a]');
+  if(!b)return;
+  if(b.dataset.a==='resolveComplaint'){
+   e.preventDefault();e.stopImmediatePropagation();
+   if(ME.role!=='admin'){toast('Only Admin can update complaints');return}
+   var item=DB.complaints.find(function(x){return x.id===b.dataset.id});
+   if(!item){toast('Complaint not found');return}
+   item.status='Resolved';item.resolvedAt=hDate();save();toast('Complaint marked resolved');render();return;
+  }
+  if(b.dataset.a==='downloadHomework'){
+   e.preventDefault();e.stopImmediatePropagation();
+   if(ME.role!=='admin'&&ME.role!=='teacher'){toast('Only teachers and Admin can download submissions');return}
+   var hw=(DB.homework||[]).find(function(x){return x.id===b.dataset.id});
+   var sub=hw&&hw.submissions&&hw.submissions[Number(b.dataset.index)];
+   if(!sub||!sub.fileData){toast('Uploaded file not found');return}
+   try{
+    var parts=sub.fileData.split(','),mime=(sub.fileType||'application/octet-stream'),binary=atob(parts[1]||''),bytes=new Uint8Array(binary.length);
+    for(var i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+    var blob=new Blob([bytes],{type:mime}),url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download=sub.fileName||'homework-upload';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},1500);
+   }catch(err){toast('Could not download this file')}
+   return;
+  }
+ },true);
+
+ if(ME&&location.hash==='#app')render();
+})();
+</script>
 </body>
 </html>
