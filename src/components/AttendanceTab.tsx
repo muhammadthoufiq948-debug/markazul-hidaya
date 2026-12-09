@@ -1,0 +1,664 @@
+'use client';
+
+import { useEffect, useState, type FormEvent } from 'react';
+import {
+  byRoll,
+  dayPeriods,
+  holOn,
+  monthISO,
+  safeDate,
+  teacherAssignedClasses,
+  todayISO,
+} from '@/lib/helpers';
+import { buildMonthlyAttendanceHTML, openHtmlWindow } from '@/lib/printables';
+import type { AttendanceStatus, SchoolDB, SessionUser } from '@/types/school';
+
+interface AttendanceTabProps {
+  db: SchoolDB;
+  me: SessionUser;
+  initialCls?: string;
+  initialDate?: string;
+  initialPer?: string;
+  onViewStudentProfile: (sid: string) => void;
+  onUpdateDB: (updater: (prev: SchoolDB) => SchoolDB) => Promise<void>;
+  onToast: (msg: string) => void;
+}
+
+export function AttendanceTab({
+  db,
+  me,
+  initialCls,
+  initialDate,
+  initialPer,
+  onViewStudentProfile,
+  onUpdateDB,
+  onToast,
+}: AttendanceTabProps) {
+  const [studentMonth, setStudentMonth] = useState(monthISO);
+  const teacherAllowed = me.role === 'teacher' ? teacherAssignedClasses(db, me.id) : db.classes;
+  const availableClasses = me.role === 'teacher' ? teacherAllowed : db.classes;
+
+  const [cls, setCls] = useState(initialCls || availableClasses[0] || '');
+  const [date, setDate] = useState(initialDate || todayISO());
+  const [per, setPer] = useState(initialPer ?? '');
+  const [reportMonth, setReportMonth] = useState(monthISO);
+  const [draft, setDraft] = useState<Record<string, AttendanceStatus>>({});
+
+  const activeCls = availableClasses.includes(cls) ? cls : availableClasses[0] || '';
+  const attKey = `${activeCls}|${date}${per !== '' ? `|p${per}` : ''}`;
+
+  useEffect(() => {
+    const saved = db.att?.[attKey] || {};
+    const next: Record<string, AttendanceStatus> = {};
+    for (const sid of Object.keys(saved)) {
+      next[sid] = saved[sid] === 'A' ? 'A' : saved[sid] === 'L' ? 'L' : 'P';
+    }
+    setDraft(next);
+  }, [attKey, db.att]);
+
+  // Student read-only attendance view
+  if (me.role === 'student') {
+    const s = db.students.find((x) => x.id === me.id);
+    if (!s) {
+      return (
+        <>
+          <h2 className="t">Attendance</h2>
+          <p className="mut">Student account not found.</p>
+        </>
+      );
+    }
+
+    const days: Record<string, AttendanceStatus> = {};
+    for (const k of Object.keys(db.att || {})) {
+      const parts = k.split('|');
+      const d = parts[1] || '';
+      const status = db.att[k]?.[s.id];
+      if (parts[0] === s.cls && d.slice(0, 7) === studentMonth && status) {
+        if (!days[d]) days[d] = status;
+        else if (status === 'A' || days[d] === 'A') days[d] = 'A';
+        else if (status === 'L' || days[d] === 'L') days[d] = 'L';
+      }
+    }
+
+    const sortedDates = Object.keys(days).sort().reverse();
+    let present = 0;
+    let absent = 0;
+    let leave = 0;
+    sortedDates.forEach((d) => {
+      if (days[d] === 'A') absent++;
+      else if (days[d] === 'L') leave++;
+      else present++;
+    });
+
+    return (
+      <>
+        <h2 className="t">My Attendance</h2>
+        <p className="mut">
+          {s.name} · {s.cls}
+        </p>
+        <div className="fm">
+          <input
+            type="month"
+            value={studentMonth}
+            onChange={(e) => setStudentMonth(e.target.value || monthISO())}
+          />
+          <button
+            type="button"
+            className="b"
+            onClick={() => {
+              const html = buildMonthlyAttendanceHTML(db, s, studentMonth);
+              if (!openHtmlWindow(html, true)) {
+                onToast('Please allow pop-ups to print monthly attendance');
+              }
+            }}
+          >
+            Print Full Month
+          </button>
+        </div>
+        <div className="stats">
+          <div className="stat">
+            <b>{present}</b>
+            <small>Present</small>
+          </div>
+          <div className="stat">
+            <b>{absent}</b>
+            <small>Absent</small>
+          </div>
+          <div className="stat">
+            <b>{leave}</b>
+            <small>Leave</small>
+          </div>
+        </div>
+        <div className="tw">
+          <table>
+            <tbody>
+              <tr>
+                <th>Date</th>
+                <th>Status</th>
+              </tr>
+              {sortedDates.length ? (
+                sortedDates.map((d) => {
+                  const v = days[d];
+                  return (
+                    <tr key={d}>
+                      <td>{safeDate(d)}</td>
+                      <td
+                        style={{
+                          color: v === 'A' ? 'var(--red)' : v === 'L' ? '#b7791f' : 'var(--green-d)',
+                        }}
+                      >
+                        {v === 'A' ? 'Absent' : v === 'L' ? 'Leave' : 'Present'}
+                      </td>
+                    </tr>
+                  );
+                })
+              ) : (
+                <tr>
+                  <td colSpan={2} className="mut">
+                    Nothing here yet.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </>
+    );
+  }
+
+  if (me.role === 'teacher' && !availableClasses.length) {
+    return (
+      <>
+        <h2 className="t">Attendance</h2>
+        <p className="mut">
+          No class has been assigned to your teacher account yet. Please ask Admin to assign your class in Classes and timetable.
+        </p>
+      </>
+    );
+  }
+
+  const holiday = holOn(db, date);
+  const weekday = new Date(date + 'T00:00:00').getDay();
+  const periodsForDay = activeCls ? dayPeriods(db, activeCls, weekday) : [];
+  const teacherAssignedPeriods = periodsForDay
+    .map((p, i) => ({ p, i }))
+    .filter(({ p }) => p && p.t === me.id);
+
+  const effectivePer =
+    me.role === 'teacher'
+      ? teacherAssignedPeriods.some((x) => String(x.i) === per)
+        ? per
+        : teacherAssignedPeriods[0]
+          ? String(teacherAssignedPeriods[0].i)
+          : ''
+      : per;
+
+  const effectiveKey = `${activeCls}|${date}${effectivePer !== '' ? `|p${effectivePer}` : ''}`;
+
+  const classStudents = db.students
+    .filter((s) => s.cls === activeCls && s.status !== 'Archived')
+    .sort(byRoll);
+
+  function toggleStudent(sid: string) {
+    const cur = draft[sid] || 'P';
+    const next: AttendanceStatus = cur === 'P' ? 'A' : cur === 'A' ? 'L' : 'P';
+    setDraft((prev) => ({ ...prev, [sid]: next }));
+  }
+
+  function canTeacherMark(): boolean {
+    if (me.role !== 'teacher') return true;
+    if (effectivePer === '') return false;
+    const p = periodsForDay[Number(effectivePer)];
+    return Boolean(p && p.t === me.id);
+  }
+
+  async function handleSaveAttendance() {
+    if (holiday) {
+      onToast('This day is a holiday');
+      return;
+    }
+    if (me.role === 'teacher' && !canTeacherMark()) {
+      onToast('Only the assigned teacher can take attendance for this period');
+      return;
+    }
+    const record: Record<string, AttendanceStatus> = {};
+    for (const s of classStudents) {
+      const v = draft[s.id];
+      record[s.id] = v === 'A' || v === 'L' ? v : 'P';
+    }
+    await onUpdateDB((prev) => ({
+      ...prev,
+      att: { ...prev.att, [effectiveKey]: record },
+    }));
+    onToast('Attendance saved');
+  }
+
+  if (holiday) {
+    return (
+      <>
+        <h2 className="t">Attendance</h2>
+        <div className="fm">
+          <select value={activeCls} onChange={(e) => setCls(e.target.value)}>
+            {availableClasses.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value || todayISO())} />
+        </div>
+        <div className="demo">
+          {date} is a holiday: {holiday.r}. Attendance is not taken on holidays.
+        </div>
+      </>
+    );
+  }
+
+  if (me.role === 'teacher' && !teacherAssignedPeriods.length) {
+    return (
+      <>
+        <h2 className="t">Attendance</h2>
+        <div className="fm">
+          <select value={activeCls} onChange={(e) => setCls(e.target.value)}>
+            {availableClasses.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value || todayISO())} />
+        </div>
+        <div className="demo">
+          No attendance period is assigned to you for {date}. Select another date or ask Admin to assign your period.
+        </div>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <h2 className="t">Attendance</h2>
+      <div className="fm">
+        <select value={activeCls} onChange={(e) => setCls(e.target.value)}>
+          {availableClasses.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+        <input type="date" value={date} onChange={(e) => setDate(e.target.value || todayISO())} />
+        <select value={effectivePer} onChange={(e) => setPer(e.target.value)}>
+          {me.role === 'admin' && <option value="">Whole day</option>}
+          {[0].map((i) => {
+            const p = periodsForDay[i] || {};
+            if (me.role === 'teacher' && p.t !== me.id) return null;
+            return (
+              <option key={i} value={String(i)}>
+                Period {i + 1}
+                {p.sub ? ` · ${p.sub}` : ''}
+                {p.s ? ` · ${p.s}-${p.e || ''}` : ''}
+              </option>
+            );
+          })}
+        </select>
+      </div>
+
+      {classStudents.length ? (
+        <>
+          <div className="wl">
+            {classStudents.map((s) => {
+              const st = draft[s.id] || 'P';
+              const clsName = st === 'A' ? ' ab' : st === 'L' ? ' lv' : '';
+              const label = st === 'A' ? 'Absent' : st === 'L' ? 'Leave' : 'Present';
+              return (
+                <div
+                  key={s.id}
+                  className={`wa${clsName}`}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => toggleStudent(s.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      toggleStudent(s.id);
+                    }
+                  }}
+                >
+                  <span className="rn">{s.roll || '-'}</span>
+                  <span
+                    className="av"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onViewStudentProfile(s.id);
+                    }}
+                    title="View profile"
+                  >
+                    {s.photo ? <img src={s.photo} alt="" /> : s.name.charAt(0)}
+                  </span>
+                  <b>{s.name}</b>
+                  <small>{label}</small>
+                </div>
+              );
+            })}
+          </div>
+          <button type="button" className="b" onClick={handleSaveAttendance}>
+            Save attendance
+          </button>
+        </>
+      ) : (
+        <p className="mut">No students in this class yet.</p>
+      )}
+
+      <h3>Monthly report</h3>
+      <div className="fm">
+        <input
+          type="month"
+          value={reportMonth}
+          onChange={(e) => setReportMonth(e.target.value || monthISO())}
+        />
+      </div>
+      <div className="tw">
+        <table>
+          <tbody>
+            <tr>
+              <th>Roll</th>
+              <th>Student</th>
+              <th>Present</th>
+              <th>Absent</th>
+              <th>Leave</th>
+              <th>Attendance %</th>
+            </tr>
+            {classStudents.length ? (
+              classStudents.map((s) => {
+                let p = 0;
+                let a = 0;
+                let l = 0;
+                for (const q of Object.keys(db.att || {})) {
+                  const parts = q.split('|');
+                  const v = db.att[q]?.[s.id];
+                  if (parts[0] === s.cls && (parts[1] || '').slice(0, 7) === reportMonth && v) {
+                    if (v === 'A') a++;
+                    else if (v === 'L') l++;
+                    else p++;
+                  }
+                }
+                const total = p + a + l;
+                return (
+                  <tr key={s.id}>
+                    <td>{s.roll || '-'}</td>
+                    <td>{s.name}</td>
+                    <td>{p}</td>
+                    <td>{a}</td>
+                    <td>{l}</td>
+                    <td>{total ? Math.round((p / total) * 100) : 0}%</td>
+                  </tr>
+                );
+              })
+            ) : (
+              <tr>
+                <td colSpan={6} className="mut">
+                  Nothing here yet.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+export function MadrasaAttendanceTab({
+  db,
+  onUpdateDB,
+  onToast,
+}: {
+  db: SchoolDB;
+  onUpdateDB: (updater: (prev: SchoolDB) => SchoolDB) => Promise<void>;
+  onToast: (msg: string) => void;
+}) {
+  const [cls, setCls] = useState(db.classes[0] || '');
+  const [date, setDate] = useState(todayISO);
+  const activeCls = db.classes.includes(cls) ? cls : db.classes[0] || '';
+  const k = `${activeCls}|${date}`;
+  const [draft, setDraft] = useState<Record<string, 'P' | 'A'>>({});
+
+  useEffect(() => {
+    const sv = db.madrasaAtt?.[k] || {};
+    const next: Record<string, 'P' | 'A'> = {};
+    for (const id of Object.keys(sv)) {
+      next[id] = sv[id] === 'A' ? 'A' : 'P';
+    }
+    setDraft(next);
+  }, [k, db.madrasaAtt]);
+
+  const students = db.students.filter((s) => s.cls === activeCls && s.status !== 'Archived');
+
+  async function handleSave() {
+    const rec: Record<string, 'P' | 'A'> = {};
+    students.forEach((s) => {
+      rec[s.id] = draft[s.id] === 'A' ? 'A' : 'P';
+    });
+    await onUpdateDB((prev) => ({
+      ...prev,
+      madrasaAtt: { ...prev.madrasaAtt, [k]: rec },
+    }));
+    onToast('Madrasa attendance saved');
+  }
+
+  return (
+    <>
+      <h2 className="t">Madrasa Attendance</h2>
+      <div className="fm">
+        <select value={activeCls} onChange={(e) => setCls(e.target.value)}>
+          {db.classes.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+        <input type="date" value={date} onChange={(e) => setDate(e.target.value || todayISO())} />
+      </div>
+      {students.length ? (
+        <>
+          <p className="mut">Everyone starts as Present. Tap a student to mark Absent.</p>
+          <div className="sg">
+            {students.map((s) => {
+              const ab = draft[s.id] === 'A';
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  className={`sc${ab ? ' ab' : ''}`}
+                  onClick={() =>
+                    setDraft((prev) => ({ ...prev, [s.id]: ab ? 'P' : 'A' }))
+                  }
+                >
+                  <span className="av">
+                    {s.photo ? <img src={s.photo} alt="" /> : s.name.charAt(0)}
+                  </span>
+                  <b>{s.name}</b>
+                  <small>{ab ? 'Absent' : 'Present'}</small>
+                </button>
+              );
+            })}
+          </div>
+          <button type="button" className="b" onClick={handleSave}>
+            Save attendance
+          </button>
+        </>
+      ) : (
+        <p className="mut">No students in this class yet. Register students first.</p>
+      )}
+    </>
+  );
+}
+
+export function TeacherAttendanceTab({
+  db,
+  me,
+  onUpdateDB,
+  onToast,
+}: {
+  db: SchoolDB;
+  me: SessionUser;
+  onUpdateDB: (updater: (prev: SchoolDB) => SchoolDB) => Promise<void>;
+  onToast: (msg: string) => void;
+}) {
+  const [date, setDate] = useState(todayISO);
+  if (me.role !== 'admin') {
+    return (
+      <>
+        <h2 className="t">Teacher Attendance</h2>
+        <p className="mut">Only the admin can manage Teacher attendance.</p>
+      </>
+    );
+  }
+
+  const saved = db.tatt?.[date] || {};
+  const active = db.teachers.filter((t) => t.status !== 'Archived');
+  const marked = Object.keys(saved).length;
+
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const record: Record<string, 'P' | 'A'> = {};
+    active.forEach((t) => {
+      record[t.id] = fd.get(`status_${t.id}`) === 'A' ? 'A' : 'P';
+    });
+    await onUpdateDB((prev) => ({
+      ...prev,
+      tatt: { ...prev.tatt, [date]: record },
+    }));
+    onToast('Teacher attendance saved');
+  }
+
+  return (
+    <>
+      <h2 className="t">Teacher Attendance</h2>
+      <p className="mut">Admin only: mark every Teacher present or absent for the selected date.</p>
+      <div className="fm">
+        <input type="date" value={date} onChange={(e) => setDate(e.target.value || todayISO())} />
+      </div>
+      {active.length ? (
+        <form key={date} className="fm" style={{ display: 'block' }} onSubmit={handleSubmit}>
+          <div className="tw">
+            <table>
+              <tbody>
+                <tr>
+                  <th>Teacher</th>
+                  <th>Email</th>
+                  <th>Attendance</th>
+                </tr>
+                {active.map((t) => (
+                  <tr key={t.id}>
+                    <td>{t.name}</td>
+                    <td>{t.email || '-'}</td>
+                    <td>
+                      <select name={`status_${t.id}`} defaultValue={saved[t.id] || 'P'}>
+                        <option value="P">Present</option>
+                        <option value="A">Absent</option>
+                      </select>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <button className="b">Save Teacher attendance</button>
+        </form>
+      ) : (
+        <p className="mut">No Teachers registered yet.</p>
+      )}
+      <p className="mut">
+        {marked} attendance record(s) saved for {date}.
+      </p>
+    </>
+  );
+}
+
+export function MyAttendanceTab({ db, me }: { db: SchoolDB; me: SessionUser }) {
+  const [month, setMonth] = useState(monthISO);
+  if (me.role !== 'teacher') {
+    return (
+      <>
+        <h2 className="t">My attendance</h2>
+        <p className="mut">This page is available only to Teacher accounts.</p>
+      </>
+    );
+  }
+  const t = db.teachers.find((x) => x.id === me.id);
+  if (!t) {
+    return (
+      <>
+        <h2 className="t">My attendance</h2>
+        <p className="mut">Teacher account not found.</p>
+      </>
+    );
+  }
+
+  const days = Object.keys(db.tatt || {})
+    .filter((d) => d.slice(0, 7) === month && db.tatt[d]?.[me.id])
+    .sort()
+    .reverse();
+  let present = 0;
+  let absent = 0;
+  days.forEach((d) => (db.tatt[d][me.id] === 'A' ? absent++ : present++));
+  const rate = days.length ? Math.round((present / days.length) * 100) : 0;
+
+  return (
+    <>
+      <h2 className="t">My attendance</h2>
+      <p className="mut">
+        {t.name} · {t.email || ''}
+      </p>
+      <div className="fm">
+        <input type="month" value={month} onChange={(e) => setMonth(e.target.value || monthISO())} />
+      </div>
+      <div className="stats">
+        <div className="stat">
+          <b>{present}</b>
+          <small>Present days</small>
+        </div>
+        <div className="stat">
+          <b>{absent}</b>
+          <small>Absent days</small>
+        </div>
+        <div className="stat">
+          <b>{rate}%</b>
+          <small>Attendance percentage</small>
+        </div>
+      </div>
+      <h3>Attendance history</h3>
+      <div className="tw">
+        <table>
+          <tbody>
+            <tr>
+              <th>Date</th>
+              <th>Status</th>
+            </tr>
+            {days.length ? (
+              days.map((d) => {
+                const st = db.tatt[d][me.id];
+                return (
+                  <tr key={d}>
+                    <td>{d}</td>
+                    <td style={{ color: st === 'A' ? 'var(--red)' : 'var(--green-d)' }}>
+                      {st === 'A' ? 'Absent' : 'Present'}
+                    </td>
+                  </tr>
+                );
+              })
+            ) : (
+              <tr>
+                <td colSpan={2} className="mut">
+                  Nothing here yet.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}

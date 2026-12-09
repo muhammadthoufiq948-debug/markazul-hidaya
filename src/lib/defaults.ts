@@ -1,0 +1,99 @@
+import type { SchoolDB } from '@/types/school';
+
+export const DEFAULT_CLASSES = ['HS1', 'HS2', 'BS1', 'BS2', 'BS3', 'BS5'];
+
+export function createDefaultDB(): SchoolDB {
+  return {
+    students: [],
+    teachers: [],
+    classes: [...DEFAULT_CLASSES],
+    batches: [],
+    periods: {},
+    tt: {},
+    att: {},
+    madrasaAtt: {},
+    tatt: {},
+    fin: [],
+    marks: [],
+    examMarks: [],
+    notices: [],
+    leaves: [],
+    hol: [],
+    profileRequests: [],
+    homework: [],
+    teacherSubmissionTasks: [],
+    teacherSubmissions: [],
+    feeAdjustments: [],
+    complaints: [],
+    settings: {
+      name: 'Markazul Hidaya Kottampadi',
+      theme: 'soft',
+      receiptSchoolName: 'MARKAZ PUBLIC SCHOOL',
+      receiptStyle: 'classic',
+      v2: 1,
+      v3: 1,
+    },
+    cls7: 1,
+    bs4Removed: 1,
+    tt7: 1,
+    nb: 1,
+  };
+}
+
+export function normalizeDB(raw: Partial<SchoolDB> | null | undefined): SchoolDB {
+  const base = createDefaultDB();
+  const db: SchoolDB = {
+    ...base,
+    ...(raw || {}),
+    students: Array.isArray(raw?.students) ? raw.students : [],
+    teachers: Array.isArray(raw?.teachers) ? raw.teachers : [],
+    classes: Array.isArray(raw?.classes) && raw.classes.length ? raw.classes : [...DEFAULT_CLASSES],
+    batches: Array.isArray(raw?.batches) ? raw.batches : [],
+    periods: raw?.periods && typeof raw.periods === 'object' ? raw.periods : {},
+    tt: raw?.tt && typeof raw.tt === 'object' ? raw.tt : {},
+    att: raw?.att && typeof raw.att === 'object' ? raw.att : {},
+    madrasaAtt: raw?.madrasaAtt && typeof raw.madrasaAtt === 'object' ? raw.madrasaAtt : {},
+    tatt: raw?.tatt && typeof raw.tatt === 'object' ? raw.tatt : {},
+    fin: Array.isArray(raw?.fin) ? raw.fin : [],
+    marks: Array.isArray(raw?.marks) ? raw.marks : [],
+    examMarks: Array.isArray(raw?.examMarks) ? raw.examMarks : [],
+    notices: Array.isArray(raw?.notices) ? raw.notices : [],
+    leaves: Array.isArray(raw?.leaves) ? raw.leaves : [],
+    hol: Array.isArray(raw?.hol) ? raw.hol : [],
+    profileRequests: Array.isArray(raw?.profileRequests) ? raw.profileRequests : [],
+    homework: Array.isArray(raw?.homework) ? raw.homework : [],
+    teacherSubmissionTasks: Array.isArray(raw?.teacherSubmissionTasks) ? raw.teacherSubmissionTasks : [],
+    teacherSubmissions: Array.isArray(raw?.teacherSubmissions) ? raw.teacherSubmissions : [],
+    feeAdjustments: Array.isArray(raw?.feeAdjustments) ? raw.feeAdjustments : [],
+    complaints: Array.isArray(raw?.complaints) ? raw.complaints : [],
+    settings: {
+      ...base.settings,
+      ...(raw?.settings && typeof raw.settings === 'object' ? raw.settings : {}),
+    },
+  };
+
+  if (db.settings.name === 'Markazul Hidaya Pottamudi') {
+    db.settings.name = 'Markazul Hidaya Kottampadi';
+  }
+  if (!db.settings.receiptSchoolName) {
+    db.settings.receiptSchoolName = 'MARKAZ PUBLIC SCHOOL';
+  }
+  if (!db.settings.theme) {
+    db.settings.theme = 'soft';
+  }
+
+  // Ensure every class has Sunday..Saturday 1-period arrays initialized cleanly
+  const nextTt: SchoolDB['tt'] = { ...db.tt };
+  for (const cls of db.classes) {
+    const existingClassTt = nextTt[cls] || {};
+    const normalizedDays: Record<number, SchoolDB['periods'][string]> = {};
+    for (let d = 0; d < 7; d++) {
+      const dayEntries = existingClassTt[d] ?? db.periods[cls] ?? [];
+      normalizedDays[d] = Array.isArray(dayEntries) && dayEntries.length && dayEntries[0] ? [dayEntries[0]] : [];
+    }
+    nextTt[cls] = normalizedDays;
+  }
+  db.tt = nextTt;
+
+  return db;
+}

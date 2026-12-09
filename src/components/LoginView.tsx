@@ -1,0 +1,221 @@
+'use client';
+
+import { useState, type FormEvent } from 'react';
+import { createDefaultDB } from '@/lib/defaults';
+import type { SchoolDB, SessionUser } from '@/types/school';
+
+interface LoginViewProps {
+  onLoginSuccess: (payload: { token: string; user: SessionUser; data: SchoolDB; migrated?: boolean }) => void;
+}
+
+export function LoginView({ onLoginSuccess }: LoginViewProps) {
+  const [loginId, setLoginId] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPw, setShowPw] = useState(false);
+  const [message, setMessage] = useState<{ text: string; isError: boolean } | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!loginId.trim() || !password) {
+      setMessage({ text: 'Enter your email or phone number and your password.', isError: true });
+      return;
+    }
+
+    setSubmitting(true);
+    setMessage(null);
+
+    try {
+      const res = await fetch('/api/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: loginId.trim(), password }),
+      });
+
+      const payload = (await res.json().catch(() => ({}))) as {
+        code?: string;
+        error?: string;
+        token?: string;
+        user?: SessionUser;
+        data?: SchoolDB;
+      };
+
+      if (res.status === 404 && payload.code === 'DATABASE_EMPTY') {
+        let initialData: Partial<SchoolDB> = createDefaultDB();
+        try {
+          const legacyRaw = window.localStorage.getItem('cm');
+          if (legacyRaw) {
+            const parsed = JSON.parse(legacyRaw);
+            if (parsed && Array.isArray(parsed.students) && Array.isArray(parsed.teachers)) {
+              initialData = parsed;
+            }
+          }
+        } catch {
+          // Ignore malformed legacy localStorage
+        }
+
+        const bootRes = await fetch('/api/bootstrap', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: loginId.trim(), password, data: initialData }),
+        });
+        const bootPayload = (await bootRes.json().catch(() => ({}))) as {
+          error?: string;
+          token?: string;
+          user?: SessionUser;
+          data?: SchoolDB;
+          migrated?: boolean;
+        };
+
+        if (!bootRes.ok || !bootPayload.token || !bootPayload.user || !bootPayload.data) {
+          setMessage({
+            text: bootPayload.error || 'Could not initialize MongoDB. Sign in as Admin.',
+            isError: true,
+          });
+          setSubmitting(false);
+          return;
+        }
+
+        onLoginSuccess({
+          token: bootPayload.token,
+          user: bootPayload.user,
+          data: bootPayload.data,
+          migrated: true,
+        });
+        return;
+      }
+
+      if (!res.ok || !payload.token || !payload.user || !payload.data) {
+        setMessage({
+          text: payload.error || 'Email, phone number or password is incorrect.',
+          isError: true,
+        });
+        setSubmitting(false);
+        return;
+      }
+
+      onLoginSuccess({
+        token: payload.token,
+        user: payload.user,
+        data: payload.data,
+      });
+    } catch {
+      setMessage({
+        text: 'Could not reach the server. Please check your connection and try again.',
+        isError: true,
+      });
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <main id="login" className="login">
+      <aside className="side">
+        <div className="bg" id="bgSide">
+          <img
+            src="/images/campus-bg.jpg"
+            alt=""
+            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+          />
+        </div>
+        <div className="isl" aria-hidden="true">
+          <svg className="a" viewBox="0 0 400 400">
+            <rect x="70" y="70" width="260" height="260" />
+            <rect x="70" y="70" width="260" height="260" transform="rotate(45 200 200)" />
+            <circle cx="200" cy="200" r="150" />
+            <rect x="120" y="120" width="160" height="160" />
+            <rect x="120" y="120" width="160" height="160" transform="rotate(45 200 200)" />
+            <circle cx="200" cy="200" r="60" />
+          </svg>
+          <svg className="b" viewBox="0 0 400 400">
+            <rect x="70" y="70" width="260" height="260" />
+            <rect x="70" y="70" width="260" height="260" transform="rotate(45 200 200)" />
+            <circle cx="200" cy="200" r="150" />
+            <rect x="120" y="120" width="160" height="160" />
+            <rect x="120" y="120" width="160" height="160" transform="rotate(45 200 200)" />
+            <circle cx="200" cy="200" r="60" />
+          </svg>
+          <svg className="m" viewBox="0 0 100 100">
+            <path d="M62 8A44 44 0 1 0 62 92A36 36 0 1 1 62 8z" />
+          </svg>
+          <svg className="s" style={{ left: '18%', top: '12%' }} viewBox="0 0 20 20">
+            <path d="M10 0L12 8L20 10L12 12L10 20L8 12L0 10L8 8z" />
+          </svg>
+          <svg className="s" style={{ left: '60%', top: '24%', animationDelay: '1s' }} viewBox="0 0 20 20">
+            <path d="M10 0L12 8L20 10L12 12L10 20L8 12L0 10L8 8z" />
+          </svg>
+          <svg className="s" style={{ left: '36%', top: '46%', animationDelay: '2s' }} viewBox="0 0 20 20">
+            <path d="M10 0L12 8L20 10L12 12L10 20L8 12L0 10L8 8z" />
+          </svg>
+        </div>
+        <div className="crest" aria-hidden="true">
+          <img
+            src="/images/logo.png"
+            alt=""
+            style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: '50%' }}
+          />
+        </div>
+        <div>
+          <h2>Markazul Hidaya Kottampadi</h2>
+          <p>Knowledge, character and community, in one place.</p>
+        </div>
+      </aside>
+
+      <div className="formside">
+        <div className="box">
+          <h1>Welcome back</h1>
+          <p className="lead">Sign in with your registered email or phone number.</p>
+          <form onSubmit={handleSubmit} noValidate>
+            <div className="field">
+              <label htmlFor="id">Email or phone number</label>
+              <input
+                id="id"
+                value={loginId}
+                onChange={(e) => setLoginId(e.target.value)}
+                autoComplete="username"
+                placeholder="name@example.com or phone"
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="pw">Password</label>
+              <div className="pw">
+                <input
+                  id="pw"
+                  type={showPw ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="current-password"
+                />
+                <button type="button" onClick={() => setShowPw((v) => !v)}>
+                  {showPw ? 'Hide' : 'Show'}
+                </button>
+              </div>
+            </div>
+            <div className="row">
+              <button
+                type="button"
+                className="link"
+                onClick={() =>
+                  setMessage({
+                    text: 'Password reset needs an email or SMS provider. Ask the admin to reset your password for now.',
+                    isError: false,
+                  })
+                }
+              >
+                Forgot password?
+              </button>
+            </div>
+            <button className="submit" type="submit" disabled={submitting}>
+              {submitting ? 'Signing in...' : 'Login'}
+            </button>
+            {message && (
+              <div className={`msg${message.isError ? ' err' : ''}`} role="status">
+                {message.text}
+              </div>
+            )}
+          </form>
+        </div>
+      </div>
+    </main>
+  );
+}
