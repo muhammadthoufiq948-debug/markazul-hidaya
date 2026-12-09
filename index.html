@@ -1338,12 +1338,19 @@ window.deleteStudentRecord=function(id){
 
  TABS.teacher=TABS.teacher.filter(function(x){return x!=='Pending Fees'});
  if(TABS.teacher.indexOf('Fees')<0)TABS.teacher.push('Fees');
- TABS.student=TABS.student.filter(function(x){return x!=='Fees'&&x!=='Pending Fees'});
+ TABS.student=TABS.student.filter(function(x){return x!=='Pending Fees'});
+ if(TABS.student.indexOf('Fees')<0)TABS.student.push('Fees');
  TABS.admin=TABS.admin.filter(function(x){return x!=='Pending Fees'});
  if(TABS.admin.indexOf('Fees')<0)TABS.admin.push('Fees');
 
  V.Fees=function(){
-  if(!ME||(ME.role!=='admin'&&ME.role!=='teacher'))return '<h2 class="t">Fees</h2>';
+  if(!ME)return '<h2 class="t">Fees</h2>';
+  if(ME.role==='student'){
+   var myReceipts=(DB.fin||[]).filter(function(x){return x.type==='paid'&&x.sid===ME.id}).slice().reverse();
+   var myRows=myReceipts.map(function(x){return '<tr><td>'+escReceipt(dateReceipt(x.date))+'</td><td>'+escReceipt(x.receiptNo||'-')+'</td><td>'+moneyReceipt(x.amt)+'</td><td><button class="b" data-a="showFeeReceiptV2" data-id="'+escReceipt(x.id)+'">Show</button> <button class="b" data-a="printFeeReceiptV2" data-id="'+escReceipt(x.id)+'">Print</button> <button class="b" data-a="downloadFeeReceiptV2" data-id="'+escReceipt(x.id)+'">Download</button></td></tr>'});
+   return '<h2 class="t">My Payment Receipts</h2>'+tbl(['Date','Receipt No.','Amount',''],myRows);
+  }
+  if(ME.role!=='admin'&&ME.role!=='teacher')return '<h2 class="t">Fees</h2>';
   var students=activeFeeStudents();
   var first=students[0],firstBalance=first?pendingFeeReceipt(first):0;
   var paymentForm=students.length?'<form class="fm" data-f="schoolFeePayment">'
@@ -1367,12 +1374,17 @@ window.deleteStudentRecord=function(id){
    +'<button class="b">Save Receipt Design</button></form>':'';
   var pendingStudents=students.filter(function(st){return pendingFeeReceipt(st)>0});
   var pendingTotal=pendingStudents.reduce(function(n,st){return n+pendingFeeReceipt(st)},0);
-  var pendingRows=pendingStudents.map(function(st){return '<tr><td>'+escReceipt(st.name)+'</td><td>'+escReceipt(st.cls||'-')+'</td><td>'+moneyReceipt(totalFeeReceipt(st))+'</td><td>'+moneyReceipt(paidFeeReceipt(st))+'</td><td>'+moneyReceipt(pendingFeeReceipt(st))+'</td></tr>'});
+  function feeReceiptActions(st){
+   var receipts=(DB.fin||[]).filter(function(x){return x.type==='paid'&&x.sid===st.id}).slice().reverse();
+   if(!receipts.length)return '<span class="mut">No receipts</span>';
+   return receipts.map(function(x){return '<div style="margin:4px 0;white-space:nowrap"><small>'+escReceipt(x.receiptNo||'Receipt')+'</small><br><button class="b" data-a="showFeeReceiptV2" data-id="'+escReceipt(x.id)+'">Show</button> <button class="b" data-a="printFeeReceiptV2" data-id="'+escReceipt(x.id)+'">Print</button> <button class="b" data-a="downloadFeeReceiptV2" data-id="'+escReceipt(x.id)+'">Download</button></div>'}).join('');
+  }
+  var pendingRows=pendingStudents.map(function(st){return '<tr><td>'+escReceipt(st.name)+'</td><td>'+escReceipt(st.cls||'-')+'</td><td>'+moneyReceipt(totalFeeReceipt(st))+'</td><td>'+moneyReceipt(paidFeeReceipt(st))+'</td><td>'+moneyReceipt(pendingFeeReceipt(st))+'</td><td>'+feeReceiptActions(st)+'</td></tr>'});
   return '<h2 class="t">Fees</h2>'
    +paymentForm
    +designForm
    +'<div class="stats"><div class="stat"><b>'+moneyReceipt(pendingTotal)+'</b><small>Total Pending</small></div><div class="stat"><b>'+pendingStudents.length+'</b><small>Students with Pending Fees</small></div></div>'
-   +'<h3>Pending Fees</h3>'+tbl(['Student Name','Class','Total Fee','Paid','Pending'],pendingRows);
+   +'<h3>Pending Fees</h3>'+tbl(['Student Name','Class','Total Fee','Paid','Pending','Payment Receipts'],pendingRows);
  };
 
  V['Pending Fees']=function(){
@@ -1390,7 +1402,7 @@ window.deleteStudentRecord=function(id){
   var todays=(DB.fin||[]).filter(function(x){return x.type==='paid'&&String(x.date||'').slice(0,10)===localDateReceipt()}).slice().reverse();
   var rows=todays.map(function(x){
    var st=(DB.students||[]).find(function(y){return y.id===x.sid});
-   return '<tr><td>'+escReceipt(dateReceipt(x.date))+'</td><td>'+escReceipt(x.receiptName||(st&&st.name)||'-')+'</td><td>'+escReceipt(x.receiptNo||'-')+'</td><td><button class="b" data-a="printSchoolFeeReceipt" data-id="'+escReceipt(x.id)+'">Print Receipt</button></td></tr>';
+   return '<tr><td>'+escReceipt(dateReceipt(x.date))+'</td><td>'+escReceipt(x.receiptName||(st&&st.name)||'-')+'</td><td>'+escReceipt(x.receiptNo||'-')+'</td><td><button class="b" data-a="showFeeReceiptV2" data-id="'+escReceipt(x.id)+'">Show</button> <button class="b" data-a="printFeeReceiptV2" data-id="'+escReceipt(x.id)+'">Print</button> <button class="b" data-a="downloadFeeReceiptV2" data-id="'+escReceipt(x.id)+'">Download</button></td></tr>';
   });
   return '<h2 class="t">Today’s Receipts</h2>'+tbl(['Date','Student Name','Receipt No.',''],rows);
  };
@@ -1526,13 +1538,20 @@ window.deleteStudentRecord=function(id){
  },true);
 
  document.addEventListener('click',function(e){
-  var b=e.target.closest('[data-a="printSchoolFeeReceipt"]');if(!b)return;
+  var b=e.target.closest('[data-a="printSchoolFeeReceipt"],[data-a="showFeeReceiptV2"],[data-a="printFeeReceiptV2"],[data-a="downloadFeeReceiptV2"]');if(!b)return;
   e.preventDefault();e.stopImmediatePropagation();
-  if(!ME||(ME.role!=='admin'&&ME.role!=='teacher')){toast('Only Admin and Teachers can print fee receipts');return}
   var tx=(DB.fin||[]).find(function(x){return x.id===b.dataset.id&&x.type==='paid'});
   if(!tx){toast('Receipt not found');return}
-  var w=window.open('','_blank');if(!w){toast('Please allow pop-ups to print the receipt');return}
-  w.document.open();w.document.write(schoolReceiptHTML(tx));w.document.close();
+  if(ME.role==='student'&&tx.sid!==ME.id){toast('You can only access your own receipts');return}
+  if(ME.role!=='student'&&ME.role!=='admin'&&ME.role!=='teacher'){toast('You do not have permission to access this receipt');return}
+  var receiptDoc=schoolReceiptHTML(tx);
+  if(b.dataset.a==='downloadFeeReceiptV2'){
+   var blob=new Blob([receiptDoc],{type:'text/html;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+   a.href=url;a.download=(String(tx.receiptNo||'fee-receipt').replace(/[^a-z0-9_-]/gi,'_'))+'.html';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},1500);return;
+  }
+  var w=window.open('','_blank');if(!w){toast('Please allow pop-ups to open the receipt');return}
+  w.document.open();w.document.write(receiptDoc);w.document.close();
+  if(b.dataset.a==='printFeeReceiptV2'||b.dataset.a==='printSchoolFeeReceipt')setTimeout(function(){try{w.focus();w.print()}catch(err){}},400);
  },true);
 
  if(ME&&ME.role!=='admin'&&location.hash==='#app')render();
