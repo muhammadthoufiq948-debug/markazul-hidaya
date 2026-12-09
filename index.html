@@ -222,7 +222,7 @@ $('bgHome').innerHTML=campus;$('bgSide').innerHTML=campus;
 
 var DB,ME=null,S={tab:'',cls:'',date:new Date().toISOString().slice(0,10),month:new Date().toISOString().slice(0,7),tmp:null};
 try{DB=JSON.parse(localStorage.getItem('cm'))}catch(e){}
-DB=DB||{students:[],teachers:[],classes:['Class 1'],periods:{},att:{},fin:[],marks:[]};
+DB=DB||{students:[],teachers:[],classes:['Class 1'],periods:{},att:{},fin:[],marks:[]};DB.madrasaAtt=DB.madrasaAtt||{};
 function save(){try{localStorage.setItem('cm',JSON.stringify(DB))}catch(e){toast('Could not save in this browser')}}
 try{ME=JSON.parse(sessionStorage.getItem('me'))}catch(e){}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
@@ -241,16 +241,24 @@ function ylist(y){var o={};DB.marks.forEach(function(x){if(x.m.slice(0,4)===y)(o
 function rk(l){return l.map(function(x,i){return '<tr'+(i===0?' class="top"':'')+'><td>'+(i+1)+'</td><td>'+esc(nm(x.sid))+'</td><td>'+(Math.round(x.v*10)/10)+'</td></tr>'})}
 function ptable(cls){var P=DB.periods[cls]||[],r=[];for(var i=0;i<1;i++){var p=P[i]||{};r.push('<tr><td>Period '+(i+1)+'</td><td>'+esc(p.sub||'-')+'</td><td>'+esc(tn(p.t))+'</td><td>'+esc(p.s||'')+' - '+esc(p.e||'')+'</td></tr>')}return tbl(['Period','Subject','Teacher','Time'],r)}
 
-var TABS={admin:['Students','Teachers','Classes','Attendance','Finance','Rankings'],teacher:['Students','Attendance','Fees','My timetable'],student:['My dashboard']};
+function attendanceView(type){
+ if(!S.cls)S.cls=DB.classes[0];
+ var k=S.cls+'|'+S.date,bucket=type==='madrasa'?DB.madrasaAtt:DB.att;
+ if(!S.tmp||S.tmp.k!==k||S.tmp.type!==type){var o={},sv=bucket[k]||{};for(var x in sv)o[x]=sv[x];S.tmp={k:k,type:type,m:o}}
+ var st=DB.students.filter(function(s){return s.cls===S.cls});
+ var c=st.map(function(s){var a=S.tmp.m[s.id]==='A';return '<button class="sc'+(a?' ab':'')+'" data-a="tog" data-id="'+s.id+'"><span class="av">'+esc(s.name.charAt(0))+'</span><b>'+esc(s.name)+'</b><small>'+(a?'Absent':'Present')+'</small></button>'}).join('');
+ var title=type==='madrasa'?'Madrasa Attendance':'Attendance';
+ return '<h2 class="t">'+title+'</h2><div class="fm"><select data-sel="cls">'+cOpt(S.cls)+'</select><input type="date" data-sel="date" value="'+S.date+'"></div>'+(st.length?'<p class="mut">Everyone starts as Present. Tap a student to mark Absent.</p><div class="sg">'+c+'</div><button class="b" data-a="saveatt">Save attendance</button>':'<p class="mut">No students in this class yet. Register students first.</p>')
+}
+
+var TABS={admin:['Students','Teachers','Classes','Attendance','Madrasa Attendance','Finance','Rankings'],teacher:['Students','Attendance','Madrasa Attendance','Fees','My timetable'],student:['My dashboard']};
 var V={
 Students:function(){if(ME.role==='teacher')return '<h2 class="t">Registered students</h2><p class="mut">Read-only student list. Student registration and removal are managed by Admin.</p>'+tbl(['Name','Adm. no.','Phone','Class'],DB.students.map(function(s){return '<tr><td>'+esc(s.name)+'</td><td>'+esc(s.adm||'-')+'</td><td>'+esc(s.phone||'-')+'</td><td>'+esc(s.cls||'-')+'</td></tr>'}));return '<h2 class="t">Students</h2><form class="fm" data-f="stu"><input name="name" placeholder="Student name" required><input name="adm" placeholder="Admission no."><input name="phone" placeholder="Phone (login ID)" required><select name="cls">'+cOpt()+'</select><input name="pw" placeholder="Password" required><button class="b">Register student</button></form>'+tbl(['Name','Adm. no.','Phone','Class',''],DB.students.map(function(s){return '<tr><td>'+esc(s.name)+'</td><td>'+esc(s.adm)+'</td><td>'+esc(s.phone)+'</td><td>'+esc(s.cls)+'</td><td><button class="x" data-a="delstu" data-id="'+s.id+'">Remove</button></td></tr>'}))},
 Teachers:function(){return '<h2 class="t">Teachers</h2><form class="fm" data-f="tea"><input name="name" placeholder="Teacher name" required><input name="email" type="email" placeholder="Email (login ID)" required><input name="pw" placeholder="Password" required><button class="b">Register Teacher</button></form>'+tbl(['Name','Email',''],DB.teachers.map(function(t){return '<tr><td>'+esc(t.name)+'</td><td>'+esc(t.email)+'</td><td><button class="x" data-a="deltea" data-id="'+t.id+'">Remove</button></td></tr>'}))},
 Classes:function(){if(!S.cls)S.cls=DB.classes[0];var P=DB.periods[S.cls]||[],r='';for(var i=0;i<1;i++){var p=P[i]||{};r+='<tr><td>Period '+(i+1)+'</td><td><input data-p="sub" data-i="'+i+'" value="'+esc(p.sub||'')+'" placeholder="Subject"></td><td><select data-p="t" data-i="'+i+'"><option value="">Teacher</option>'+opt(DB.teachers.map(function(t){return [t.id,t.name]}),p.t)+'</select></td><td><input type="time" data-p="s" data-i="'+i+'" value="'+(p.s||'')+'"></td><td><input type="time" data-p="e" data-i="'+i+'" value="'+(p.e||'')+'"></td></tr>'}
  return '<h2 class="t">Classes and timetable</h2><div class="fm"><select data-sel="cls">'+cOpt(S.cls)+'</select></div><div class="tw"><table><tr><th>Period</th><th>Subject</th><th>Teacher</th><th>Start</th><th>End</th></tr>'+r+'</table></div><button class="b" data-a="savep">Save timetable</button>'},
-Attendance:function(){if(!S.cls)S.cls=DB.classes[0];var k=S.cls+'|'+S.date;if(!S.tmp||S.tmp.k!==k){var o={},sv=DB.att[k]||{};for(var x in sv)o[x]=sv[x];S.tmp={k:k,m:o}}
- var st=DB.students.filter(function(s){return s.cls===S.cls});
- var c=st.map(function(s){var a=S.tmp.m[s.id]==='A';return '<button class="sc'+(a?' ab':'')+'" data-a="tog" data-id="'+s.id+'"><span class="av">'+esc(s.name.charAt(0))+'</span><b>'+esc(s.name)+'</b><small>'+(a?'Absent':'Present')+'</small></button>'}).join('');
- return '<h2 class="t">Attendance</h2><div class="fm"><select data-sel="cls">'+cOpt(S.cls)+'</select><input type="date" data-sel="date" value="'+S.date+'"></div>'+(st.length?'<p class="mut">Everyone starts as Present. Tap a student to mark Absent.</p><div class="sg">'+c+'</div><button class="b" data-a="saveatt">Save attendance</button>':'<p class="mut">No students in this class yet. Register students first.</p>')},
+Attendance:function(){return attendanceView('school')},
+'Madrasa Attendance':function(){return attendanceView('madrasa')},
 Finance:function(){var st=DB.students;if(!st.length)return '<h2 class="t">Finance</h2><p class="mut">Register students first.</p>';
  var sm=st.map(function(s){var p=sum(s.id,'paid'),d=sum(s.id,'due');return '<tr><td>'+esc(s.name)+'</td><td>'+money(p)+'</td><td>'+money(d)+'</td><td>'+money(d-p)+'</td></tr>'});
  var h=DB.fin.slice().reverse().map(function(f){return '<tr><td>'+f.date+'</td><td>'+esc(nm(f.sid))+'</td><td>'+(f.type==='paid'?'Credit (received)':'Debit (due)')+'</td><td>'+money(f.amt)+'</td><td>'+esc(f.desc)+'</td></tr>'});
@@ -278,7 +286,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-go],
  else if(a==='menu'){var op=$('app').classList.toggle('menu-open');$('nav').classList.toggle('open',op);b.setAttribute('aria-expanded',String(op));b.setAttribute('aria-label',op?'Close menu':'Open menu')}
  else if(a==='logout'){ME=null;try{sessionStorage.removeItem('me')}catch(x){}$('app').classList.remove('menu-open');$('nav').classList.remove('open');var mt=$('menu-toggle');if(mt){mt.setAttribute('aria-expanded','false');mt.setAttribute('aria-label','Open menu')}location.hash='#login'}
  else if(a==='tog'){S.tmp.m[id]=S.tmp.m[id]==='A'?'P':'A';render()}
- else if(a==='saveatt'){var m={};DB.students.forEach(function(s){if(s.cls===S.cls)m[s.id]=S.tmp.m[s.id]==='A'?'A':'P'});DB.att[S.tmp.k]=m;save();toast('Attendance saved')}
+ else if(a==='saveatt'){var m={};DB.students.forEach(function(s){if(s.cls===S.cls)m[s.id]=S.tmp.m[s.id]==='A'?'A':'P'});var bucket=S.tmp&&S.tmp.type==='madrasa'?DB.madrasaAtt:DB.att;bucket[S.tmp.k]=m;save();toast(S.tmp&&S.tmp.type==='madrasa'?'Madrasa attendance saved':'Attendance saved')}
  else if(a==='delstu'&&confirm('Remove this student?')){DB.students=DB.students.filter(function(s){return s.id!==id});save();render()}
  else if(a==='deltea'&&confirm('Remove this teacher?')){DB.teachers=DB.teachers.filter(function(s){return s.id!==id});save();render()}
  else if(a==='savep'){var P=[];for(var i=0;i<1;i++)P.push({});document.querySelectorAll('[data-p]').forEach(function(el){P[el.dataset.i][el.dataset.p]=el.value});DB.periods[S.cls]=P;save();toast('Timetable saved')}
@@ -315,8 +323,8 @@ function img(file,max,q,cb){var r=new FileReader();r.onload=function(){var i=new
 function applySet(){document.title=ST.name;document.querySelector('h1.intro').textContent=ST.name;document.querySelector('.side h2').textContent=ST.name;document.querySelector('.brand').textContent=ST.name;
  if(ST.bg){var h='<img alt="" src="'+ST.bg+'" style="width:100%;height:100%;object-fit:cover;display:block">';$('bgHome').innerHTML=h;$('bgSide').innerHTML=h}
  var v=document.querySelectorAll('.cards .glass p');}
-TABS.admin=['Dashboard','Students','Teachers','Classes','Attendance','Fees','Rankings','Notices','Leave','Settings'];
-TABS.teacher=['Dashboard','Students','Attendance','My timetable','Notices','Leave'];
+TABS.admin=['Dashboard','Students','Teachers','Classes','Attendance','Madrasa Attendance','Fees','Rankings','Notices','Leave','Settings'];
+TABS.teacher=['Dashboard','Students','Attendance','Madrasa Attendance','My timetable','Notices','Leave'];
 TABS.student=['My dashboard','Notices','Leave'];
 
 V.Dashboard=function(){
