@@ -96,8 +96,14 @@ export function findUser(data: Partial<SchoolDB>, id: unknown, password: unknown
   if (!login || !pw) return null;
 
   const settings = data.settings || {};
-  const adminEmail = String(settings.adminEmail || 'admin@gmail.com').trim().toLowerCase();
-  const adminPassword = String(settings.adminPassword || 'admin123');
+  const adminEmail = String(
+    settings.adminEmail || process.env.ADMIN_EMAIL || 'admin@gmail.com'
+  )
+    .trim()
+    .toLowerCase();
+  const adminPassword = String(
+    settings.adminPassword || process.env.ADMIN_PASSWORD || 'admin123'
+  );
   if (login === adminEmail && pw === adminPassword) {
     return { role: 'admin', name: settings.adminName || 'Admin', id: 'admin' };
   }

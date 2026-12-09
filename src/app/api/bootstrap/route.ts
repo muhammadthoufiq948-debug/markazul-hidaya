@@ -27,11 +27,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const hasCustomAdmin = Boolean(rawData.settings?.adminPassword);
     const data = normalizeDB(rawData);
     const user = findUser(data, body.id, body.password);
     if (!user || user.role !== 'admin') {
       return NextResponse.json(
-        { error: 'Only the existing Admin can initialize MongoDB. Sign in with the current Admin login.' },
+        {
+          error: hasCustomAdmin
+            ? 'Only the existing Admin can initialize MongoDB. Sign in with your current Admin email and password.'
+            : 'MongoDB is not initialized yet. Sign in with the Admin login (admin@gmail.com / admin123) to initialize the database.',
+        },
         { status: 403, headers: { 'Cache-Control': 'no-store' } }
       );
     }
