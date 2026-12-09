@@ -189,6 +189,7 @@ export interface ComplaintItem {
   uid: string;
   name: string;
   role: UserRole | string;
+  cls?: string;
   subject: string;
   message: string;
   date: string;

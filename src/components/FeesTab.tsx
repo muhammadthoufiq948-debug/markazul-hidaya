@@ -12,9 +12,9 @@ import {
   todayISO,
   uid,
 } from '@/lib/helpers';
+import { ReceiptActions } from '@/components/ReceiptActions';
 import {
   buildSchoolFeeReceiptHTML,
-  downloadHtmlFile,
   openHtmlWindow,
 } from '@/lib/printables';
 import type { FinanceEntry, SchoolDB, SessionUser } from '@/types/school';
@@ -48,42 +48,6 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
   const [adjAmount, setAdjAmount] = useState('');
   const [adjNote, setAdjNote] = useState('');
 
-  function handleReceiptAction(tx: FinanceEntry, action: 'show' | 'print' | 'download') {
-    if (me.role === 'student' && tx.sid !== me.id) {
-      onToast('You can only access your own receipts');
-      return;
-    }
-    const html = buildSchoolFeeReceiptHTML(db, tx);
-    if (!html) {
-      onToast('Receipt not found');
-      return;
-    }
-    if (action === 'download') {
-      const fname = `${String(tx.receiptNo || 'fee-receipt').replace(/[^a-z0-9_-]/gi, '_')}.html`;
-      downloadHtmlFile(html, fname);
-      return;
-    }
-    if (!openHtmlWindow(html, action === 'print')) {
-      onToast('Please allow pop-ups to open the receipt');
-    }
-  }
-
-  function ReceiptActionButtons({ tx }: { tx: FinanceEntry }) {
-    return (
-      <span style={{ whiteSpace: 'nowrap' }}>
-        <button type="button" className="b" onClick={() => handleReceiptAction(tx, 'show')}>
-          Show
-        </button>{' '}
-        <button type="button" className="b" onClick={() => handleReceiptAction(tx, 'print')}>
-          Print
-        </button>{' '}
-        <button type="button" className="b" onClick={() => handleReceiptAction(tx, 'download')}>
-          Download
-        </button>
-      </span>
-    );
-  }
-
   if (me.role === 'student') {
     const myReceipts = (db.fin || [])
       .filter((x) => x.type === 'paid' && x.sid === me.id)
@@ -108,7 +72,7 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
                     <td>{x.receiptNo || '-'}</td>
                     <td>{money(x.amt)}</td>
                     <td>
-                      <ReceiptActionButtons tx={x} />
+                      <ReceiptActions db={db} me={me} tx={x} onToast={onToast} />
                     </td>
                   </tr>
                 ))
@@ -557,7 +521,7 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
                           <div key={x.id} style={{ margin: '4px 0', whiteSpace: 'nowrap' }}>
                             <small>{x.receiptNo || 'Receipt'}</small>
                             <br />
-                            <ReceiptActionButtons tx={x} />
+                            <ReceiptActions db={db} me={me} tx={x} onToast={onToast} />
                           </div>
                         ))
                       ) : (

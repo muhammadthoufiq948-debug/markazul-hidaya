@@ -20,6 +20,7 @@ export const TABS_BY_ROLE: Record<UserRole, string[]> = {
     'Teacher Attendance',
     'Madrasa Attendance',
     'Fees',
+    'Receipts',
     'Rankings',
     'Notices',
     'Leave',
@@ -30,6 +31,7 @@ export const TABS_BY_ROLE: Record<UserRole, string[]> = {
     'Classes and timetable',
     'Profile Requests',
     'Homework',
+    'Complaint Box',
   ],
   teacher: [
     'Dashboard',
@@ -46,7 +48,9 @@ export const TABS_BY_ROLE: Record<UserRole, string[]> = {
     'Rankings',
     'Classes and timetable',
     'Fees',
+    'Receipts',
     'Homework',
+    'Complaint Box',
   ],
   student: [
     'My dashboard',
@@ -59,7 +63,9 @@ export const TABS_BY_ROLE: Record<UserRole, string[]> = {
     'Classes and timetable',
     'My profile',
     'Fees',
+    'Receipts',
     'Homework',
+    'Complaint Box',
   ],
 };
 

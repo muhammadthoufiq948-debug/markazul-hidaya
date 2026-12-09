@@ -20,7 +20,9 @@ import {
   SettingsTab,
 } from './CommunityTab';
 import { DashboardTab } from './DashboardTab';
+import { ComplaintsTab } from './ComplaintsTab';
 import { FeesTab } from './FeesTab';
+import { ReceiptsTab } from './ReceiptsTab';
 import { StudentsTab } from './StudentsTab';
 import {
   ClassesTab,
@@ -97,15 +99,7 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
     switch (resolvedTab) {
       case 'Dashboard':
       case 'My dashboard':
-        return (
-          <DashboardTab
-            db={db}
-            me={me}
-            onNavigateTab={handleSelectTab}
-            onUpdateDB={onUpdateDB}
-            onToast={onToast}
-          />
-        );
+        return <DashboardTab db={db} me={me} onNavigateTab={handleSelectTab} />;
       case 'Students':
         return (
           <StudentsTab
@@ -146,6 +140,8 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
         return <MyAttendanceTab db={db} me={me} />;
       case 'Fees':
         return <FeesTab db={db} me={me} onUpdateDB={onUpdateDB} onToast={onToast} />;
+      case 'Receipts':
+        return <ReceiptsTab db={db} me={me} onToast={onToast} />;
       case 'Rankings':
         return (
           <AcademicsTabProxy
@@ -178,18 +174,12 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
         return <MyProfileTab db={db} me={me} onUpdateDB={onUpdateDB} onToast={onToast} />;
       case 'Homework':
         return <HomeworkTab db={db} me={me} onUpdateDB={onUpdateDB} onToast={onToast} />;
+      case 'Complaint Box':
+        return <ComplaintsTab db={db} me={me} onUpdateDB={onUpdateDB} onToast={onToast} />;
       case 'Settings':
         return <SettingsTab db={db} me={me} onUpdateDB={onUpdateDB} onToast={onToast} />;
       default:
-        return (
-          <DashboardTab
-            db={db}
-            me={me}
-            onNavigateTab={handleSelectTab}
-            onUpdateDB={onUpdateDB}
-            onToast={onToast}
-          />
-        );
+        return <DashboardTab db={db} me={me} onNavigateTab={handleSelectTab} />;
     }
   }
 
