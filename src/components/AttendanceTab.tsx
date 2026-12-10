@@ -419,9 +419,9 @@ export function MadrasaAttendanceTab({
     );
   }
 
-  const students = db.students.filter(
-    (s) => s.status !== 'Archived' && s.madrasaCls === activeCls
-  );
+  const students = db.students
+    .filter((s) => s.status !== 'Archived' && s.madrasaCls === activeCls)
+    .sort(byRoll);
 
   async function handleSave() {
     const rec: Record<string, 'P' | 'A'> = {};
@@ -451,30 +451,40 @@ export function MadrasaAttendanceTab({
       {students.length ? (
         <>
           <p className="mut">Everyone starts as Present. Tap a student to mark Absent.</p>
-          <div className="sg">
+          <div className="wl">
             {students.map((s) => {
               const ab = draft[s.id] === 'A';
               return (
-                <button
+                <div
                   key={s.id}
-                  type="button"
-                  className={`sc${ab ? ' ab' : ''}`}
+                  className={`wa${ab ? ' ab' : ''}`}
+                  role="button"
+                  tabIndex={0}
                   onClick={() =>
                     setDraft((prev) => ({ ...prev, [s.id]: ab ? 'P' : 'A' }))
                   }
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setDraft((prev) => ({ ...prev, [s.id]: ab ? 'P' : 'A' }));
+                    }
+                  }}
                 >
+                  <span className="rn">{s.roll || '-'}</span>
                   <span className="av">
                     {s.photo ? <img src={s.photo} alt="" /> : s.name.charAt(0)}
                   </span>
                   <b>{s.name}</b>
                   <small>{ab ? 'Absent' : 'Present'}</small>
-                </button>
+                </div>
               );
             })}
           </div>
-          <button type="button" className="b" onClick={handleSave}>
-            Save attendance
-          </button>
+          <div style={{ position: 'sticky', bottom: 16, zIndex: 10 }}>
+            <button type="button" className="b" onClick={handleSave}>
+              Save attendance
+            </button>
+          </div>
         </>
       ) : (
         <p className="mut">No students in this class yet. Register students first.</p>
