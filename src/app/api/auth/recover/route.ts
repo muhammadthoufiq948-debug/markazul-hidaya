@@ -1,7 +1,8 @@
 import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { getCollection, MongoConfigError } from '@/lib/mongo';
-import { normalizeDB } from '@/lib/defaults';
+import { normalizeDB, portalDocId } from '@/lib/defaults';
+import type { PortalKind } from '@/types/school';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,8 +34,11 @@ export async function POST(req: NextRequest) {
       email?: string;
       recoveryKey?: string;
       newPassword?: string;
+      portal?: PortalKind;
     };
 
+    const portal: PortalKind = body.portal === 'college' ? 'college' : 'school';
+    const docId = portalDocId(portal);
     const email = String(body.email || '').trim().toLowerCase();
     const recoveryKey = String(body.recoveryKey || '').trim();
     const newPassword = String(body.newPassword || '');
@@ -54,7 +58,7 @@ export async function POST(req: NextRequest) {
     }
 
     const collection = await getCollection();
-    const record = await collection.findOne({ _id: 'main' });
+    const record = await collection.findOne({ _id: docId });
     if (!record || !record.data) {
       return NextResponse.json(
         { error: 'Database has not been initialized yet.' },
@@ -62,7 +66,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const data = normalizeDB(record.data);
+    const data = normalizeDB(record.data, portal);
     const currentAdminEmail = String(
       data.settings.adminEmail || process.env.ADMIN_EMAIL || 'admin@gmail.com'
     )
@@ -76,17 +80,20 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const updated = normalizeDB({
-      ...data,
-      settings: {
-        ...data.settings,
-        adminEmail: currentAdminEmail,
-        adminPassword: newPassword,
+    const updated = normalizeDB(
+      {
+        ...data,
+        settings: {
+          ...data.settings,
+          adminEmail: currentAdminEmail,
+          adminPassword: newPassword,
+        },
       },
-    });
+      portal
+    );
 
     await collection.updateOne(
-      { _id: 'main' },
+      { _id: docId },
       { $set: { data: updated, updatedAt: new Date(), updatedBy: { id: 'admin', role: 'admin-recovery' } } }
     );
 

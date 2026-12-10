@@ -83,7 +83,14 @@ export function PublicHomeView({ branding }: PublicHomeViewProps) {
 
         {showApplyNote && (
           <div className="foot" id="applyNote" role="status">
-            To apply, please contact the college office. Students are registered by the admin.
+            <p style={{ margin: '0 0 12px' }}>
+              To apply for School, please contact the college office. For <b>College</b> (DEGREE:
+              B.A, B.COM, B.CA, B.Sc &amp; PUC: ARTS, COMMERCE, SCIENCE), open the College Portal
+              below.
+            </p>
+            <Link href="/login?portal=college" className="btn p" style={{ padding: '10px 24px' }}>
+              Open College Portal
+            </Link>
           </div>
         )}
 

@@ -24,7 +24,9 @@ interface HomeClientProps {
 export function HomeClient({ initialUser, initialName }: HomeClientProps) {
   const router = useRouter();
   const [me] = useState<SessionUser>(initialUser);
-  const displayName = initialName || 'MARKAZ PUBLIC SCHOOL';
+  const portal = me.portal === 'college' ? 'college' : 'school';
+  const displayName =
+    portal === 'college' ? 'Markazul Hidaya College' : initialName || 'MARKAZ PUBLIC SCHOOL';
   const [token, setToken] = useState<string>('');
   const [db, setDb] = useState<SchoolDB | null>(null);
   const [loading, setLoading] = useState(true);
@@ -49,9 +51,9 @@ export function HomeClient({ initialUser, initialName }: HomeClientProps) {
   const handleLogout = useCallback(async () => {
     clearClientSession();
     await fetch('/api/auth', { method: 'DELETE' }).catch(() => {});
-    router.replace('/login');
+    router.replace(portal === 'college' ? '/login?portal=college' : '/login');
     router.refresh();
-  }, [router]);
+  }, [portal, router]);
 
   const loadSchoolData = useCallback(async () => {
     setLoading(true);
@@ -77,7 +79,7 @@ export function HomeClient({ initialUser, initialName }: HomeClientProps) {
       }
 
       setToken(savedToken);
-      setDb(normalizeDB(dataJson.data));
+      setDb(normalizeDB(dataJson.data, portal));
       if (consumeMigratedFlag()) {
         showToast('Database initialized in MongoDB');
       }
@@ -86,7 +88,7 @@ export function HomeClient({ initialUser, initialName }: HomeClientProps) {
     } finally {
       setLoading(false);
     }
-  }, [handleLogout, showToast]);
+  }, [handleLogout, portal, showToast]);
 
   useEffect(() => {
     void loadSchoolData();
@@ -96,7 +98,7 @@ export function HomeClient({ initialUser, initialName }: HomeClientProps) {
     async (updater: (prev: SchoolDB) => SchoolDB) => {
       const current = dbRef.current;
       if (!current) return;
-      const next = normalizeDB(updater(current));
+      const next = normalizeDB(updater(current), portal);
       setDb(next);
       setSaving(true);
 

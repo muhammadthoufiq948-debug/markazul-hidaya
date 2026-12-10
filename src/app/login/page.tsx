@@ -2,15 +2,22 @@ import { redirect } from 'next/navigation';
 import { LoginClient } from '@/components/LoginClient';
 import { getPublicBranding } from '@/lib/publicBranding';
 import { getServerSessionUser } from '@/lib/session';
+import type { PortalKind } from '@/types/school';
 
 export const dynamic = 'force-dynamic';
 
-export default async function LoginPage() {
+interface LoginPageProps {
+  searchParams?: Promise<{ portal?: string }>;
+}
+
+export default async function LoginPage({ searchParams }: LoginPageProps) {
   const user = await getServerSessionUser();
   if (user) {
     redirect('/');
   }
 
+  const params = searchParams ? await searchParams : {};
+  const initialPortal: PortalKind = params?.portal === 'college' ? 'college' : 'school';
   const branding = await getPublicBranding();
-  return <LoginClient branding={branding} />;
+  return <LoginClient branding={branding} initialPortal={initialPortal} />;
 }

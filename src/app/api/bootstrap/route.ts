@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCollection, MongoConfigError } from '@/lib/mongo';
 import { findUser, setSessionCookie, signToken } from '@/lib/auth';
-import { normalizeDB } from '@/lib/defaults';
-import type { SchoolDB } from '@/types/school';
+import { normalizeDB, portalDocId } from '@/lib/defaults';
+import type { PortalKind, SchoolDB } from '@/types/school';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,9 +11,12 @@ export async function POST(req: NextRequest) {
     const body = (await req.json().catch(() => ({}))) as {
       id?: string;
       password?: string;
+      portal?: PortalKind;
       data?: Partial<SchoolDB>;
     };
 
+    const portal: PortalKind = body.portal === 'college' ? 'college' : 'school';
+    const docId = portalDocId(portal);
     const rawData = body.data;
     if (
       !rawData ||
@@ -28,9 +31,9 @@ export async function POST(req: NextRequest) {
     }
 
     const hasCustomAdmin = Boolean(rawData.settings?.adminPassword);
-    const data = normalizeDB(rawData);
-    const user = findUser(data, body.id, body.password);
-    if (!user || user.role !== 'admin') {
+    const data = normalizeDB(rawData, portal);
+    const found = findUser(data, body.id, body.password);
+    if (!found || found.role !== 'admin') {
       return NextResponse.json(
         {
           error: hasCustomAdmin
@@ -41,8 +44,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const user = { ...found, portal };
     const collection = await getCollection();
-    const existing = await collection.findOne({ _id: 'main' });
+    const existing = await collection.findOne({ _id: docId });
     if (existing && existing.data) {
       return NextResponse.json(
         { error: 'MongoDB has already been initialized. Please sign in again.' },
@@ -52,12 +56,12 @@ export async function POST(req: NextRequest) {
 
     const now = new Date();
     await collection.updateOne(
-      { _id: 'main', data: { $exists: false } },
+      { _id: docId, data: { $exists: false } },
       { $set: { data, createdAt: now, updatedAt: now } },
       { upsert: true }
     );
 
-    const saved = await collection.findOne({ _id: 'main' });
+    const saved = await collection.findOne({ _id: docId });
     if (!saved || !saved.data) {
       return NextResponse.json(
         { error: 'Database initialization was already completed by another request.' },
@@ -67,7 +71,7 @@ export async function POST(req: NextRequest) {
 
     const token = signToken(user);
     const res = NextResponse.json(
-      { token, user, data: normalizeDB(saved.data), migrated: true },
+      { token, user, data: normalizeDB(saved.data, portal), migrated: true },
       { status: 200, headers: { 'Cache-Control': 'no-store' } }
     );
     setSessionCookie(res, token, req);

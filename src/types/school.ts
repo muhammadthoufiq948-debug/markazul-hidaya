@@ -1,9 +1,11 @@
 export type UserRole = 'admin' | 'teacher' | 'student';
+export type PortalKind = 'school' | 'college';
 
 export interface SessionUser {
   id: string;
   role: UserRole;
   name: string;
+  portal?: PortalKind;
 }
 
 export interface Student {

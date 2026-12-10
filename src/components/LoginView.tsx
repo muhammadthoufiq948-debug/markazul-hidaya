@@ -3,14 +3,16 @@
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { createDefaultDB } from '@/lib/defaults';
-import type { PublicBranding, SchoolDB, SessionUser } from '@/types/school';
+import type { PortalKind, PublicBranding, SchoolDB, SessionUser } from '@/types/school';
 
 interface LoginViewProps {
   branding?: PublicBranding;
+  initialPortal?: PortalKind;
   onLoginSuccess: (payload: { token: string; user: SessionUser; data: SchoolDB; migrated?: boolean }) => void;
 }
 
-export function LoginView({ branding, onLoginSuccess }: LoginViewProps) {
+export function LoginView({ branding, initialPortal = 'school', onLoginSuccess }: LoginViewProps) {
+  const [portal, setPortal] = useState<PortalKind>(initialPortal);
   const [loginId, setLoginId] = useState('');
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
@@ -42,6 +44,7 @@ export function LoginView({ branding, onLoginSuccess }: LoginViewProps) {
           email: recoveryEmail.trim(),
           recoveryKey: recoveryKey.trim(),
           newPassword: recoveryNewPw,
+          portal,
         }),
       });
       const payload = (await res.json().catch(() => ({}))) as {
@@ -91,7 +94,7 @@ export function LoginView({ branding, onLoginSuccess }: LoginViewProps) {
       const res = await fetch('/api/auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: loginId.trim(), password }),
+        body: JSON.stringify({ id: loginId.trim(), password, portal }),
       });
 
       const payload = (await res.json().catch(() => ({}))) as {
@@ -103,23 +106,25 @@ export function LoginView({ branding, onLoginSuccess }: LoginViewProps) {
       };
 
       if (res.status === 404 && payload.code === 'DATABASE_EMPTY') {
-        let initialData: Partial<SchoolDB> = createDefaultDB();
-        try {
-          const legacyRaw = window.localStorage.getItem('cm');
-          if (legacyRaw) {
-            const parsed = JSON.parse(legacyRaw);
-            if (parsed && Array.isArray(parsed.students) && Array.isArray(parsed.teachers)) {
-              initialData = parsed;
+        let initialData: Partial<SchoolDB> = createDefaultDB(portal);
+        if (portal === 'school') {
+          try {
+            const legacyRaw = window.localStorage.getItem('cm');
+            if (legacyRaw) {
+              const parsed = JSON.parse(legacyRaw);
+              if (parsed && Array.isArray(parsed.students) && Array.isArray(parsed.teachers)) {
+                initialData = parsed;
+              }
             }
+          } catch {
+            // Ignore malformed legacy localStorage
           }
-        } catch {
-          // Ignore malformed legacy localStorage
         }
 
         const bootRes = await fetch('/api/bootstrap', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id: loginId.trim(), password, data: initialData }),
+          body: JSON.stringify({ id: loginId.trim(), password, portal, data: initialData }),
         });
         const bootPayload = (await bootRes.json().catch(() => ({}))) as {
           error?: string;
@@ -172,7 +177,10 @@ export function LoginView({ branding, onLoginSuccess }: LoginViewProps) {
 
   const bgSrc = branding?.loginBg || branding?.bg || '/images/campus-bg.jpg';
   const logoSrc = branding?.logo || '/images/logo.png';
-  const institutionName = branding?.name || 'Markazul Hidaya Kottampadi';
+  const institutionName =
+    portal === 'college'
+      ? 'Markazul Hidaya College'
+      : branding?.name || 'Markazul Hidaya Kottampadi';
 
   return (
     <main id="login" className="login">
@@ -229,11 +237,43 @@ export function LoginView({ branding, onLoginSuccess }: LoginViewProps) {
 
       <div className="formside">
         <div className="box">
-          <h1>{recoveryMode ? 'Password recovery' : 'Welcome back'}</h1>
+          <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
+            <button
+              type="button"
+              className={portal === 'school' ? 'b' : 'out'}
+              style={{ flex: 1 }}
+              onClick={() => {
+                setPortal('school');
+                setMessage(null);
+              }}
+            >
+              School Portal
+            </button>
+            <button
+              type="button"
+              className={portal === 'college' ? 'b' : 'out'}
+              style={{ flex: 1 }}
+              onClick={() => {
+                setPortal('college');
+                setMessage(null);
+              }}
+            >
+              College Portal
+            </button>
+          </div>
+          <h1>
+            {recoveryMode
+              ? 'Password recovery'
+              : portal === 'college'
+                ? 'College Portal'
+                : 'Welcome back'}
+          </h1>
           <p className="lead">
             {recoveryMode
               ? 'Teachers & students: ask Admin to reset your password. Admin can reset using the Vercel recovery key.'
-              : 'Sign in with your registered email or phone number.'}
+              : portal === 'college'
+                ? 'Sign in to Markazul Hidaya College (Degree & PUC).'
+                : 'Sign in with your registered email or phone number.'}
           </p>
           {recoveryMode ? (
             <form onSubmit={handleRecoverySubmit} noValidate>

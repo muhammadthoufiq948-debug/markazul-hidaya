@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCollection, MongoConfigError } from '@/lib/mongo';
 import { verifyRequest } from '@/lib/auth';
-import { normalizeDB } from '@/lib/defaults';
-import type { SchoolDB } from '@/types/school';
+import { normalizeDB, portalDocId } from '@/lib/defaults';
+import type { PortalKind, SchoolDB } from '@/types/school';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,17 +16,19 @@ export async function GET(req: NextRequest) {
       );
     }
 
+    const portal: PortalKind = user.portal === 'college' ? 'college' : 'school';
+    const docId = portalDocId(portal);
     const collection = await getCollection();
-    const record = await collection.findOne({ _id: 'main' });
+    const record = await collection.findOne({ _id: docId });
     if (!record || !record.data) {
       return NextResponse.json(
-        { error: 'School data not found.' },
+        { error: 'Portal data not found.' },
         { status: 404, headers: { 'Cache-Control': 'no-store' } }
       );
     }
 
     return NextResponse.json(
-      { data: normalizeDB(record.data), updatedAt: record.updatedAt || null },
+      { data: normalizeDB(record.data, portal), updatedAt: record.updatedAt || null },
       { status: 200, headers: { 'Cache-Control': 'no-store' } }
     );
   } catch (err) {
@@ -56,16 +58,18 @@ export async function PUT(req: NextRequest) {
       !Array.isArray(data.teachers)
     ) {
       return NextResponse.json(
-        { error: 'Invalid school data payload.' },
+        { error: 'Invalid portal data payload.' },
         { status: 400, headers: { 'Cache-Control': 'no-store' } }
       );
     }
 
-    const normalized = normalizeDB(data);
+    const portal: PortalKind = user.portal === 'college' ? 'college' : 'school';
+    const docId = portalDocId(portal);
+    const normalized = normalizeDB(data, portal);
     const collection = await getCollection();
     const now = new Date();
     const result = await collection.updateOne(
-      { _id: 'main' },
+      { _id: docId },
       { $set: { data: normalized, updatedAt: now, updatedBy: { id: user.id, role: user.role } } },
       { upsert: false }
     );

@@ -1,12 +1,26 @@
-import type { SchoolDB } from '@/types/school';
+import type { PortalKind, SchoolDB } from '@/types/school';
 
 export const DEFAULT_CLASSES = ['HS1', 'HS2', 'BS1', 'BS2', 'BS3'];
+export const COLLEGE_CLASSES = [
+  'DEGREE - B.A',
+  'DEGREE - B.COM',
+  'DEGREE - B.CA',
+  'DEGREE - B.Sc',
+  'PUC - ARTS',
+  'PUC - COMMERCE',
+  'PUC - SCIENCE',
+];
 
-export function createDefaultDB(): SchoolDB {
+export function portalDocId(portal?: PortalKind): 'main' | 'college' {
+  return portal === 'college' ? 'college' : 'main';
+}
+
+export function createDefaultDB(portal: PortalKind = 'school'): SchoolDB {
+  const isCollege = portal === 'college';
   return {
     students: [],
     teachers: [],
-    classes: [...DEFAULT_CLASSES],
+    classes: isCollege ? [...COLLEGE_CLASSES] : [...DEFAULT_CLASSES],
     madrasaClasses: [],
     madrasaClassTeachers: {},
     batches: [],
@@ -28,9 +42,9 @@ export function createDefaultDB(): SchoolDB {
     feeAdjustments: [],
     complaints: [],
     settings: {
-      name: 'Markazul Hidaya Kottampadi',
+      name: isCollege ? 'Markazul Hidaya College' : 'Markazul Hidaya Kottampadi',
       theme: 'soft',
-      receiptSchoolName: 'MARKAZ PUBLIC SCHOOL',
+      receiptSchoolName: isCollege ? 'MARKAZUL HIDAYA COLLEGE' : 'MARKAZ PUBLIC SCHOOL',
       receiptStyle: 'classic',
       v2: 1,
       v3: 1,
@@ -42,14 +56,18 @@ export function createDefaultDB(): SchoolDB {
   };
 }
 
-export function normalizeDB(raw: Partial<SchoolDB> | null | undefined): SchoolDB {
-  const base = createDefaultDB();
+export function normalizeDB(
+  raw: Partial<SchoolDB> | null | undefined,
+  portal: PortalKind = 'school'
+): SchoolDB {
+  const base = createDefaultDB(portal);
+  const fallbackClasses = portal === 'college' ? [...COLLEGE_CLASSES] : [...DEFAULT_CLASSES];
   const db: SchoolDB = {
     ...base,
     ...(raw || {}),
     students: Array.isArray(raw?.students) ? raw.students : [],
     teachers: Array.isArray(raw?.teachers) ? raw.teachers : [],
-    classes: (Array.isArray(raw?.classes) ? raw.classes : [...DEFAULT_CLASSES]).filter(
+    classes: (Array.isArray(raw?.classes) ? raw.classes : fallbackClasses).filter(
       (cls) => cls !== 'BS5'
     ),
     madrasaClasses: Array.isArray(raw?.madrasaClasses) ? raw.madrasaClasses : [],
@@ -85,7 +103,7 @@ export function normalizeDB(raw: Partial<SchoolDB> | null | undefined): SchoolDB
     db.settings.name = 'Markazul Hidaya Kottampadi';
   }
   if (!db.settings.receiptSchoolName) {
-    db.settings.receiptSchoolName = 'MARKAZ PUBLIC SCHOOL';
+    db.settings.receiptSchoolName = base.settings.receiptSchoolName;
   }
   if (!db.settings.theme) {
     db.settings.theme = 'soft';

@@ -49,6 +49,7 @@ export function signToken(user: SessionUser): string {
     sub: user.id || user.role,
     role: user.role,
     name: user.name,
+    portal: user.portal === 'college' ? 'college' : 'school',
     iat: now,
     exp: now + 60 * 60 * 12,
   });
@@ -77,6 +78,7 @@ export function verifyToken(token: string): SessionUser | null {
       id: String(payload.sub),
       role: payload.role,
       name: String(payload.name),
+      portal: payload.portal === 'college' ? 'college' : 'school',
     };
   } catch {
     return null;

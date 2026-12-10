@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCollection, MongoConfigError } from '@/lib/mongo';
 import { clearSessionCookie, findUser, setSessionCookie, signToken, verifyRequest } from '@/lib/auth';
-import { normalizeDB } from '@/lib/defaults';
+import { normalizeDB, portalDocId } from '@/lib/defaults';
+import type { PortalKind } from '@/types/school';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,9 +22,15 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json().catch(() => ({}))) as { id?: string; password?: string };
+    const body = (await req.json().catch(() => ({}))) as {
+      id?: string;
+      password?: string;
+      portal?: PortalKind;
+    };
+    const portal: PortalKind = body.portal === 'college' ? 'college' : 'school';
+    const docId = portalDocId(portal);
     const collection = await getCollection();
-    const record = await collection.findOne({ _id: 'main' });
+    const record = await collection.findOne({ _id: docId });
 
     if (!record || !record.data) {
       return NextResponse.json(
@@ -36,15 +43,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const data = normalizeDB(record.data);
-    const user = findUser(data, body.id, body.password);
-    if (!user) {
+    const data = normalizeDB(record.data, portal);
+    const found = findUser(data, body.id, body.password);
+    if (!found) {
       return NextResponse.json(
         { error: 'Email, phone number or password is incorrect.' },
         { status: 401, headers: { 'Cache-Control': 'no-store' } }
       );
     }
 
+    const user = { ...found, portal };
     const token = signToken(user);
     const res = NextResponse.json(
       { token, user, data },

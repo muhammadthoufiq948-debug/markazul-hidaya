@@ -4,16 +4,17 @@ import { useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { LoginView } from '@/components/LoginView';
 import { saveClientSession } from '@/lib/clientSession';
-import type { PublicBranding, SchoolDB, SessionUser } from '@/types/school';
+import type { PortalKind, PublicBranding, SchoolDB, SessionUser } from '@/types/school';
 
 interface LoginClientProps {
   branding?: PublicBranding;
+  initialPortal?: PortalKind;
 }
 
 /**
  * Client wrapper for the `/login` page that stores the session and redirects to `/`.
  */
-export function LoginClient({ branding }: LoginClientProps) {
+export function LoginClient({ branding, initialPortal = 'school' }: LoginClientProps) {
   const router = useRouter();
 
   const handleLoginSuccess = useCallback(
@@ -25,5 +26,11 @@ export function LoginClient({ branding }: LoginClientProps) {
     [router]
   );
 
-  return <LoginView branding={branding} onLoginSuccess={handleLoginSuccess} />;
+  return (
+    <LoginView
+      branding={branding}
+      initialPortal={initialPortal}
+      onLoginSuccess={handleLoginSuccess}
+    />
+  );
 }
