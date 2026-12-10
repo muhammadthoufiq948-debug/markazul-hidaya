@@ -37,8 +37,6 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
   const [amount, setAmount] = useState('');
   const [paymentMode, setPaymentMode] = useState('Cash');
   const [desc, setDesc] = useState('');
-  const [prevClsFilter, setPrevClsFilter] = useState('');
-  const [prevMonthFilter, setPrevMonthFilter] = useState('');
 
   const [receiptSchoolName, setReceiptSchoolName] = useState(
     db.settings.receiptSchoolName || 'MARKAZ PUBLIC SCHOOL'
@@ -250,21 +248,9 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
 
   const pendingStudents = activeStudents.filter((st) => feeBalance(db, st) > 0);
   const pendingTotal = pendingStudents.reduce((acc, st) => acc + feeBalance(db, st), 0);
-
-  const studentById = new Map((db.students || []).map((st) => [st.id, st]));
-  const previousPayments = (db.fin || [])
-    .filter((x) => {
-      if (x.type !== 'paid') return false;
-      const st = x.sid ? studentById.get(x.sid) : undefined;
-      if (prevClsFilter && st?.cls !== prevClsFilter) return false;
-      if (prevMonthFilter && (x.feeMonth || (x.date || '').slice(0, 7)) !== prevMonthFilter) {
-        return false;
-      }
-      return true;
-    })
-    .slice()
-    .reverse();
-  const previousTotal = previousPayments.reduce((acc, x) => acc + (Number(x.amt) || 0), 0);
+  const previousTotal = (db.fin || [])
+    .filter((x) => x.type === 'paid')
+    .reduce((acc, x) => acc + (Number(x.amt) || 0), 0);
 
   return (
     <>
@@ -274,6 +260,10 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
         <div className="stat">
           <b>{money(pendingTotal)}</b>
           <small>Total Pending</small>
+        </div>
+        <div className="stat">
+          <b>{money(previousTotal)}</b>
+          <small>Previous Fees</small>
         </div>
         <div className="stat">
           <b>{pendingStudents.length}</b>
@@ -444,6 +434,7 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
               <th>Student Name</th>
               <th>Class</th>
               <th>Total Fee</th>
+              <th>Previous Fees</th>
               <th>Paid</th>
               <th>Pending</th>
               <th>Payment Receipts</th>
@@ -454,11 +445,17 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
                   .filter((x) => x.type === 'paid' && x.sid === st.id)
                   .slice()
                   .reverse();
+                const lastReceipt = receipts[0];
                 return (
                   <tr key={st.id}>
                     <td>{st.name}</td>
                     <td>{st.cls || '-'}</td>
                     <td>{money(feeTotal(db, st))}</td>
+                    <td>
+                      {lastReceipt
+                        ? `${money(lastReceipt.amt)} (${shortReceiptDate(lastReceipt.date)})`
+                        : '-'}
+                    </td>
                     <td>{money(feePaid(db, st))}</td>
                     <td>{money(feeBalance(db, st))}</td>
                     <td>
@@ -479,86 +476,8 @@ export function FeesTab({ db, me, onUpdateDB, onToast }: FeesTabProps) {
               })
             ) : (
               <tr>
-                <td colSpan={6} className="mut">
-                  No pending fees.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      <h3>Previous Fees</h3>
-      <div className="fm">
-        <select
-          value={prevClsFilter}
-          onChange={(e) => setPrevClsFilter(e.target.value)}
-          aria-label="Filter previous fees by class"
-        >
-          <option value="">All Classes</option>
-          {db.classes.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-        <input
-          type="month"
-          value={prevMonthFilter}
-          onChange={(e) => setPrevMonthFilter(e.target.value)}
-          aria-label="Filter previous fees by month"
-        />
-        {prevMonthFilter && (
-          <button type="button" className="out" onClick={() => setPrevMonthFilter('')}>
-            All Months
-          </button>
-        )}
-      </div>
-      <div className="stats">
-        <div className="stat">
-          <b>{money(previousTotal)}</b>
-          <small>Total Previous Fees Collected</small>
-        </div>
-        <div className="stat">
-          <b>{previousPayments.length}</b>
-          <small>Total Payments</small>
-        </div>
-      </div>
-      <div className="tw">
-        <table>
-          <tbody>
-            <tr>
-              <th>Date</th>
-              <th>Student Name</th>
-              <th>Class</th>
-              <th>Month</th>
-              <th>Mode</th>
-              <th>Amount</th>
-              <th>Receipt</th>
-            </tr>
-            {previousPayments.length ? (
-              previousPayments.map((x) => {
-                const st = x.sid ? studentById.get(x.sid) : undefined;
-                return (
-                  <tr key={x.id}>
-                    <td>{shortReceiptDate(x.date)}</td>
-                    <td>{st?.name || '-'}</td>
-                    <td>{st?.cls || '-'}</td>
-                    <td>{x.feeMonth || '-'}</td>
-                    <td>{x.paymentMode || 'Cash'}</td>
-                    <td>{money(x.amt)}</td>
-                    <td style={{ whiteSpace: 'nowrap' }}>
-                      <small>{x.receiptNo || '-'}</small>
-                      <br />
-                      <ReceiptActions db={db} me={me} tx={x} onToast={onToast} />
-                    </td>
-                  </tr>
-                );
-              })
-            ) : (
-              <tr>
                 <td colSpan={7} className="mut">
-                  No previous fees recorded yet.
+                  No pending fees.
                 </td>
               </tr>
             )}
