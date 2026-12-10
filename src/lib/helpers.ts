@@ -43,6 +43,7 @@ export const TABS_BY_ROLE: Record<UserRole, string[]> = {
     'Attendance',
     'My attendance',
     'Madrasa Attendance',
+    'Daily Attendance History & Update',
     'My timetable',
     'Notices',
     'Leave',

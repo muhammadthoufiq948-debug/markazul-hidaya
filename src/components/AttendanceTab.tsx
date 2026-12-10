@@ -387,12 +387,16 @@ export function AttendanceTab({
 export function MadrasaAttendanceTab({
   db,
   me,
+  initialCls,
+  initialDate,
   onUpdateDB,
   onToast,
   onAfterSave,
 }: {
   db: SchoolDB;
   me?: SessionUser;
+  initialCls?: string;
+  initialDate?: string;
   onUpdateDB: (updater: (prev: SchoolDB) => SchoolDB) => Promise<void>;
   onToast: (msg: string) => void;
   onAfterSave?: () => void;
@@ -412,13 +416,21 @@ export function MadrasaAttendanceTab({
     });
     return allMadrasaClasses.filter((c) => merged.has(c));
   })();
-  const [cls, setCls] = useState(availableClasses[0] || '');
-  const [date, setDate] = useState(todayISO);
+  const [cls, setCls] = useState(initialCls || availableClasses[0] || '');
+  const [date, setDate] = useState(initialDate || todayISO);
   const activeCls = availableClasses.includes(cls) ? cls : availableClasses[0] || '';
   const k = `${activeCls}|${date}`;
   const [draft, setDraft] = useState<Record<string, 'P' | 'A'>>({});
   const [search, setSearch] = useState('');
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (initialCls && availableClasses.includes(initialCls)) setCls(initialCls);
+  }, [initialCls]);
+
+  useEffect(() => {
+    if (initialDate) setDate(initialDate);
+  }, [initialDate]);
 
   useEffect(() => {
     const sv = db.madrasaAtt?.[k] || {};

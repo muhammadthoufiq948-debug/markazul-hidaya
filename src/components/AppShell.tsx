@@ -20,6 +20,7 @@ import {
   SettingsTab,
 } from './CommunityTab';
 import { DashboardTab } from './DashboardTab';
+import { DailyAttendanceHistoryTab } from './DailyAttendanceHistoryTab';
 import { ComplaintsTab } from './ComplaintsTab';
 import { FeesTab } from './FeesTab';
 import { ReceiptsTab } from './ReceiptsTab';
@@ -50,6 +51,10 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
     cls?: string;
     date?: string;
     per?: string;
+  }>({});
+  const [madrasaAttPreselect, setMadrasaAttPreselect] = useState<{
+    cls?: string;
+    date?: string;
   }>({});
   const [collegeDarkMode, setCollegeDarkMode] = useState(false);
 
@@ -129,6 +134,22 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
   function handleGoAttendance(cls: string, date: string, per: string) {
     setAttPreselect({ cls, date, per });
     setActiveTab('Attendance');
+    setViewStudentId(null);
+    window.scrollTo(0, 0);
+  }
+
+  function handleUpdateAttendanceFromHistory(
+    cls: string,
+    date: string,
+    portal: 'school' | 'madrasa'
+  ) {
+    if (portal === 'madrasa') {
+      setMadrasaAttPreselect({ cls, date });
+      setActiveTab('Madrasa Attendance');
+    } else {
+      setAttPreselect({ cls, date });
+      setActiveTab('Attendance');
+    }
     setViewStudentId(null);
     window.scrollTo(0, 0);
   }
@@ -235,9 +256,19 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
           <MadrasaAttendanceTab
             db={db}
             me={me}
+            initialCls={madrasaAttPreselect.cls}
+            initialDate={madrasaAttPreselect.date}
             onUpdateDB={onUpdateDB}
             onToast={onToast}
             onAfterSave={() => handleSelectTab(tabs[0])}
+          />
+        );
+      case 'Daily Attendance History & Update':
+        return (
+          <DailyAttendanceHistoryTab
+            db={db}
+            me={me}
+            onUpdateAttendance={handleUpdateAttendanceFromHistory}
           />
         );
       case 'Teacher Attendance':
