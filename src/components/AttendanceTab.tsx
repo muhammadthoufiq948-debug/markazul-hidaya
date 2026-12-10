@@ -42,6 +42,7 @@ export function AttendanceTab({
   const [date, setDate] = useState(initialDate || todayISO());
   const [reportMonth, setReportMonth] = useState(monthISO);
   const [draft, setDraft] = useState<Record<string, AttendanceStatus>>({});
+  const [search, setSearch] = useState('');
   const [saving, setSaving] = useState(false);
 
   const activeCls = availableClasses.includes(cls) ? cls : availableClasses[0] || '';
@@ -183,6 +184,13 @@ export function AttendanceTab({
     .filter((s) => s.cls === activeCls && s.status !== 'Archived')
     .sort(byGenderThenRoll);
 
+  const sq = search.trim().toLowerCase();
+  const visibleStudents = sq
+    ? classStudents.filter(
+        (s) => s.name.toLowerCase().includes(sq) || (s.roll || '').toLowerCase().includes(sq)
+      )
+    : classStudents;
+
   function toggleStudent(sid: string) {
     const cur = draft[sid] || 'P';
     const next: AttendanceStatus = cur === 'P' ? 'A' : cur === 'A' ? 'L' : 'P';
@@ -262,8 +270,16 @@ export function AttendanceTab({
 
       {classStudents.length ? (
         <>
-          <div className="wl">
-            {classStudents.map((s) => {
+          <div className="fm">
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search student by name or roll no."
+            />
+          </div>
+          {visibleStudents.length ? (
+            <div className="wl">
+              {visibleStudents.map((s) => {
               const st = draft[s.id] || 'P';
               const clsName = st === 'A' ? ' ab' : st === 'L' ? ' lv' : '';
               const label = st === 'A' ? 'Absent' : st === 'L' ? 'Leave' : 'Present';
@@ -297,7 +313,10 @@ export function AttendanceTab({
                 </div>
               );
             })}
-          </div>
+            </div>
+          ) : (
+            <p className="mut">No matching students found.</p>
+          )}
           <button type="button" className="b" onClick={handleSaveAttendance} disabled={saving}>
             {saving ? 'Saving...' : 'Save attendance'}
           </button>
@@ -398,6 +417,7 @@ export function MadrasaAttendanceTab({
   const activeCls = availableClasses.includes(cls) ? cls : availableClasses[0] || '';
   const k = `${activeCls}|${date}`;
   const [draft, setDraft] = useState<Record<string, 'P' | 'A'>>({});
+  const [search, setSearch] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -436,6 +456,13 @@ export function MadrasaAttendanceTab({
   const students = db.students
     .filter((s) => s.status !== 'Archived' && s.madrasaCls === activeCls)
     .sort(byGenderThenRoll);
+
+  const sq = search.trim().toLowerCase();
+  const visibleStudents = sq
+    ? students.filter(
+        (s) => s.name.toLowerCase().includes(sq) || (s.roll || '').toLowerCase().includes(sq)
+      )
+    : students;
 
   async function handleSave() {
     if (holiday) {
@@ -495,9 +522,17 @@ export function MadrasaAttendanceTab({
       </div>
       {students.length ? (
         <>
+          <div className="fm">
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search student by name or roll no."
+            />
+          </div>
           <p className="mut">Everyone starts as Present. Tap a student to mark Absent.</p>
-          <div className="wl">
-            {students.map((s) => {
+          {visibleStudents.length ? (
+            <div className="wl">
+              {visibleStudents.map((s) => {
               const ab = draft[s.id] === 'A';
               return (
                 <div
@@ -524,7 +559,10 @@ export function MadrasaAttendanceTab({
                 </div>
               );
             })}
-          </div>
+            </div>
+          ) : (
+            <p className="mut">No matching students found.</p>
+          )}
           <div style={{ position: 'sticky', bottom: 16, zIndex: 10 }}>
             <button type="button" className="b" onClick={handleSave} disabled={saving}>
               {saving ? 'Saving...' : 'Save attendance'}
