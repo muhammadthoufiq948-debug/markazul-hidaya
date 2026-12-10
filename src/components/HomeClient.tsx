@@ -15,18 +15,20 @@ import type { SchoolDB, SessionUser } from '@/types/school';
 interface HomeClientProps {
   initialUser: SessionUser;
   initialName?: string;
+  initialLogo?: string;
 }
 
 /**
  * Authenticated home dashboard loader and state container.
  * Redirects to `/login` when the session is missing or expired.
  */
-export function HomeClient({ initialUser, initialName }: HomeClientProps) {
+export function HomeClient({ initialUser, initialName, initialLogo }: HomeClientProps) {
   const router = useRouter();
   const [me] = useState<SessionUser>(initialUser);
   const portal = me.portal === 'college' ? 'college' : 'school';
   const displayName =
-    portal === 'college' ? 'Markazul Hidaya College' : initialName || 'MARKAZ PUBLIC SCHOOL';
+    initialName || (portal === 'college' ? 'Markazul Hidaya College' : 'MARKAZ PUBLIC SCHOOL');
+  const logoSrc = initialLogo || '/images/logo.png';
   const [token, setToken] = useState<string>('');
   const [db, setDb] = useState<SchoolDB | null>(null);
   const [loading, setLoading] = useState(true);
@@ -131,6 +133,19 @@ export function HomeClient({ initialUser, initialName }: HomeClientProps) {
       {loading ? (
         <main className="login" style={{ placeItems: 'center', display: 'grid' }}>
           <div className="box" style={{ textAlign: 'center' }}>
+            <img
+              src={logoSrc}
+              alt=""
+              style={{
+                height: 56,
+                width: 'auto',
+                maxWidth: 160,
+                objectFit: 'contain',
+                margin: '0 auto 12px',
+                display: 'block',
+                borderRadius: portal === 'college' ? 0 : '50%',
+              }}
+            />
             <h1>{displayName}</h1>
             <p className="lead" style={{ marginBottom: 0 }}>
               Loading...

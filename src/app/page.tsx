@@ -11,5 +11,5 @@ export default async function HomePage() {
     return <PublicHomeView branding={branding} />;
   }
 
-  return <HomeClient initialUser={user} initialName={branding.name} />;
+  return <HomeClient initialUser={user} initialName={branding.name} initialLogo={branding.logo} />;
 }

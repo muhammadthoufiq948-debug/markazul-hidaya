@@ -22,5 +22,5 @@ export default async function CollegePage() {
     redirect('/login?portal=college');
   }
 
-  return <HomeClient initialUser={user} initialName={branding.name} />;
+  return <HomeClient initialUser={user} initialName={branding.name} initialLogo={branding.logo} />;
 }
