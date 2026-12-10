@@ -51,6 +51,7 @@ export function ComplaintsTab({ db, me, onUpdateDB, onToast }: ComplaintsTabProp
       if (me.role === 'admin') return true;
       if (c.uid === me.id) return true;
       if (me.role === 'student') {
+        if (c.role === 'student') return false;
         if (c.sid) return c.sid === me.id;
         const targetCls = c.cls || 'All Classes';
         return targetCls === 'All Classes' || Boolean(myStudent?.cls && targetCls === myStudent.cls);
@@ -66,23 +67,22 @@ export function ComplaintsTab({ db, me, onUpdateDB, onToast }: ComplaintsTabProp
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (me.role === 'student') return;
     const cleanMsg = message.trim();
     if (!cleanMsg) {
       onToast('Enter complaint details');
       return;
     }
 
-    const clsValue = selectedCls || 'All Classes';
+    const isStudent = me.role === 'student';
+    const clsValue = isStudent ? 'All Classes' : selectedCls || 'All Classes';
 
-    const targetStudent = resolvedSid
-      ? activeStudents.find((s) => s.id === resolvedSid)
-      : undefined;
+    const targetStudent =
+      !isStudent && resolvedSid ? activeStudents.find((s) => s.id === resolvedSid) : undefined;
 
     const item: ComplaintItem = {
       id: uid(),
       uid: me.id || '',
-      name: me.name || 'User',
+      name: isStudent ? 'Anonymous' : me.name || 'User',
       role: me.role,
       cls: targetStudent?.cls || clsValue,
       sid: targetStudent?.id || undefined,
@@ -99,7 +99,7 @@ export function ComplaintsTab({ db, me, onUpdateDB, onToast }: ComplaintsTabProp
     }));
     setSubject('');
     setMessage('');
-    onToast('Complaint submitted');
+    onToast(isStudent ? 'Complaint submitted anonymously' : 'Complaint submitted');
   }
 
   async function handleResolve(id: string) {
@@ -127,57 +127,63 @@ export function ComplaintsTab({ db, me, onUpdateDB, onToast }: ComplaintsTabProp
       <h2 className="t">Complaint Box</h2>
       <p className="mut">
         {me.role === 'student'
-          ? 'Complaints or notices posted for you or your class appear below.'
+          ? 'Submit a complaint or feedback anonymously — your name will not be visible. Complaints or notices posted for you or your class also appear below.'
           : 'Select a class and optionally a student, then submit a complaint or feedback. Targeted students (or all students in that class) will see it in their Complaint Box.'}
       </p>
 
-      {me.role !== 'student' && (
-        <form className="fm" onSubmit={handleSubmit}>
-          <select
-            value={selectedCls}
-            onChange={(e) => {
-              setSelectedCls(e.target.value);
-              setSelectedSid('');
-            }}
-            aria-label="Class"
-          >
-            <option value="All Classes">All Classes</option>
-            {classOptions.map((cls) => (
-              <option key={cls} value={cls}>
-                {cls}
-              </option>
-            ))}
-          </select>
-          <select
-            value={resolvedSid}
-            onChange={(e) => setSelectedSid(e.target.value)}
-            aria-label="Student name"
-          >
-            <option value="">All Students</option>
-            {studentOptions.map((st) => (
-              <option key={st.id} value={st.id}>
-                {st.name}
-                {st.cls ? ` (${st.cls})` : ''}
-              </option>
-            ))}
-          </select>
-          <input
-            value={subject}
-            onChange={(e) => setSubject(e.target.value)}
-            placeholder="Subject (optional)"
-          />
-          <input
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            placeholder="Write your complaint or feedback"
-            style={{ flex: '3 1 260px' }}
-            required
-          />
-          <button className="b" type="submit">
-            Submit Complaint
-          </button>
-        </form>
-      )}
+      <form className="fm" onSubmit={handleSubmit}>
+        {me.role !== 'student' && (
+          <>
+            <select
+              value={selectedCls}
+              onChange={(e) => {
+                setSelectedCls(e.target.value);
+                setSelectedSid('');
+              }}
+              aria-label="Class"
+            >
+              <option value="All Classes">All Classes</option>
+              {classOptions.map((cls) => (
+                <option key={cls} value={cls}>
+                  {cls}
+                </option>
+              ))}
+            </select>
+            <select
+              value={resolvedSid}
+              onChange={(e) => setSelectedSid(e.target.value)}
+              aria-label="Student name"
+            >
+              <option value="">All Students</option>
+              {studentOptions.map((st) => (
+                <option key={st.id} value={st.id}>
+                  {st.name}
+                  {st.cls ? ` (${st.cls})` : ''}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
+        <input
+          value={subject}
+          onChange={(e) => setSubject(e.target.value)}
+          placeholder="Subject (optional)"
+        />
+        <input
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          placeholder={
+            me.role === 'student'
+              ? 'Write your complaint anonymously'
+              : 'Write your complaint or feedback'
+          }
+          style={{ flex: '3 1 260px' }}
+          required
+        />
+        <button className="b" type="submit">
+          {me.role === 'student' ? 'Submit Anonymously' : 'Submit Complaint'}
+        </button>
+      </form>
 
       {visibleComplaints.length ? (
         <div className="tw">
@@ -197,10 +203,8 @@ export function ComplaintsTab({ db, me, onUpdateDB, onToast }: ComplaintsTabProp
                 <tr key={c.id}>
                   <td>{c.date || '-'}</td>
                   <td>{c.cls || 'All Classes'}</td>
-                  <td>{c.studentName || 'All Students'}</td>
-                  <td>
-                    {c.name} ({c.role})
-                  </td>
+                  <td>{c.studentName || (c.role === 'student' ? 'Anonymous' : 'All Students')}</td>
+                  <td>{c.role === 'student' ? 'Anonymous (student)' : `${c.name} (${c.role})`}</td>
                   <td>{c.subject || 'Complaint'}</td>
                   <td>{c.message}</td>
                   <td>{c.status || 'Open'}</td>

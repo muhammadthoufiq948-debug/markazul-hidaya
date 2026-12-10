@@ -85,6 +85,15 @@ export function DashboardTab({ db, me, onNavigateTab }: DashboardTabProps) {
             </tbody>
           </table>
         </div>
+        <h3>Complaint Box</h3>
+        <div className="stat" style={{ marginBottom: 14 }}>
+          <p style={{ margin: '0 0 10px' }}>
+            Submit a complaint or feedback anonymously — your name will not be visible.
+          </p>
+          <button type="button" className="b" onClick={() => onNavigateTab('Complaint Box')}>
+            Submit Complaint
+          </button>
+        </div>
         <NoticesSummary db={db} />
       </>
     );
