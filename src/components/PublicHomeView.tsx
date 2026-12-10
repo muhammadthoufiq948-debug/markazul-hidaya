@@ -87,16 +87,6 @@ export function PublicHomeView({ branding }: PublicHomeViewProps) {
           </div>
         )}
 
-        <h2 className="abt">About Markazul Hidaya</h2>
-        <div className="cards abc">
-          {ABOUT_CARDS.map((card, index) => (
-            <section key={card.title} className="glass">
-              <h2>{card.title}</h2>
-              <p>{index === 0 && customVisionMission ? customVisionMission : card.body}</p>
-            </section>
-          ))}
-        </div>
-
         <section className="glass control-card" aria-label="Control">
           <img
             src="/images/coordinator.jpg"
@@ -109,6 +99,16 @@ export function PublicHomeView({ branding }: PublicHomeViewProps) {
             <p>Coordinator, Markazul Hidaya Group of Institutions</p>
           </div>
         </section>
+
+        <h2 className="abt">About Markazul Hidaya</h2>
+        <div className="cards abc">
+          {ABOUT_CARDS.map((card, index) => (
+            <section key={card.title} className="glass">
+              <h2>{card.title}</h2>
+              <p>{index === 0 && customVisionMission ? customVisionMission : card.body}</p>
+            </section>
+          ))}
+        </div>
       </div>
 
       <aside className="dev-credit" aria-label="Website developer">

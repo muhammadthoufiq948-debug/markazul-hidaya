@@ -292,7 +292,7 @@ button {
 
 .control-card {
   width: 100%;
-  margin-top: 20px;
+  margin-top: 8px;
   display: flex;
   align-items: center;
   gap: 18px;
