@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import type { SchoolDB, SessionUser } from '@/types/school';
 import { teacherAssignedClasses } from '@/lib/helpers';
 
@@ -44,6 +45,7 @@ export function DashboardTab({
   initialStream = 'all',
   onNavigateTab,
 }: DashboardTabProps) {
+  const [selectedCourse, setSelectedCourse] = useState<string>('ALL');
   const isCollege = me.portal === 'college';
   const activeStudents = (db.students || []).filter((st) => st.status !== 'Archived');
 
@@ -195,10 +197,16 @@ export function DashboardTab({
         ? isDegreeClass
         : null;
 
-  const visibleClasses = streamFilter ? classes.filter(streamFilter) : classes;
-  const visibleStudents = streamFilter
-    ? activeStudents.filter((st) => streamFilter(st.cls))
-    : activeStudents;
+  const streamClasses = streamFilter ? classes.filter(streamFilter) : classes;
+  const activeCourse =
+    selectedCourse !== 'ALL' && streamClasses.includes(selectedCourse) ? selectedCourse : 'ALL';
+  const visibleClasses =
+    activeCourse === 'ALL' ? streamClasses : streamClasses.filter((c) => c === activeCourse);
+  const visibleStudents = visibleClasses.length
+    ? activeStudents.filter((st) => visibleClasses.includes(st.cls))
+    : streamFilter
+      ? []
+      : activeStudents;
   const recent = visibleStudents.slice().reverse().slice(0, 15);
   const heading =
     isCollege && initialStream === 'puc'
@@ -207,22 +215,57 @@ export function DashboardTab({
         ? 'DEGREE Dashboard'
         : 'Dashboard';
 
+  const shortCourseLabel = (cls: string) =>
+    cls.replace(/^(PUC|DEGREE)\s*-\s*/i, '').trim() || cls;
+
   return (
     <>
       <h2 className="t">{heading}</h2>
+      {streamFilter && streamClasses.length > 0 && (
+        <div className="fm" style={{ marginBottom: 14 }}>
+          <button
+            type="button"
+            className={activeCourse === 'ALL' ? 'b' : 'out'}
+            onClick={() => setSelectedCourse('ALL')}
+          >
+            All ({initialStream === 'puc' ? 'PUC' : 'DEGREE'})
+          </button>
+          {streamClasses.map((cls) => (
+            <button
+              key={cls}
+              type="button"
+              className={activeCourse === cls ? 'b' : 'out'}
+              onClick={() => setSelectedCourse(cls)}
+            >
+              {shortCourseLabel(cls)}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="stats">
-        <div className="stat">
-          <b>{visibleStudents.length}</b>
-          <small>Total students</small>
-        </div>
-        <div className="stat">
-          <b>{visibleClasses.length}</b>
-          <small>Total classes</small>
-        </div>
-        <div className="stat">
-          <b>{(db.teachers || []).length}</b>
-          <small>Total teachers</small>
-        </div>
+        {streamFilter && activeCourse === 'ALL' ? (
+          streamClasses.map((cls) => (
+            <div key={cls} className="stat">
+              <b>{activeStudents.filter((st) => st.cls === cls).length}</b>
+              <small>{shortCourseLabel(cls)} students</small>
+            </div>
+          ))
+        ) : (
+          <>
+            <div className="stat">
+              <b>{visibleStudents.length}</b>
+              <small>Total students</small>
+            </div>
+            <div className="stat">
+              <b>{visibleClasses.length}</b>
+              <small>Total classes</small>
+            </div>
+            <div className="stat">
+              <b>{(db.teachers || []).length}</b>
+              <small>Total teachers</small>
+            </div>
+          </>
+        )}
       </div>
       <h3>Students by class</h3>
       {visibleClasses.length ? (
