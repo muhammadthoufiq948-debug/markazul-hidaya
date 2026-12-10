@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import {
-  byRoll,
+  byGenderThenRoll,
   holOn,
   monthISO,
   safeDate,
@@ -178,7 +178,7 @@ export function AttendanceTab({
 
   const classStudents = db.students
     .filter((s) => s.cls === activeCls && s.status !== 'Archived')
-    .sort(byRoll);
+    .sort(byGenderThenRoll);
 
   function toggleStudent(sid: string) {
     const cur = draft[sid] || 'P';
@@ -421,7 +421,7 @@ export function MadrasaAttendanceTab({
 
   const students = db.students
     .filter((s) => s.status !== 'Archived' && s.madrasaCls === activeCls)
-    .sort(byRoll);
+    .sort(byGenderThenRoll);
 
   async function handleSave() {
     const rec: Record<string, 'P' | 'A'> = {};

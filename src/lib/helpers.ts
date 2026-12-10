@@ -152,6 +152,19 @@ export function byRoll(a: Student, b: Student): number {
   return nx - ny || String(a.name).localeCompare(String(b.name));
 }
 
+function genderOrder(gender?: string): number {
+  const norm = (gender || '').trim().toLowerCase();
+  if (norm === 'male') return 0;
+  if (norm === 'female') return 1;
+  return 2;
+}
+
+/** Sort Male students first, then Female students, ordered by roll number within each group. */
+export function byGenderThenRoll(a: Student, b: Student): number {
+  const gd = genderOrder(a.gender) - genderOrder(b.gender);
+  return gd !== 0 ? gd : byRoll(a, b);
+}
+
 export function dayPeriods(db: SchoolDB, cls: string, weekday: number): PeriodEntry[] {
   return (db.tt?.[cls]?.[weekday]) || db.periods?.[cls] || [];
 }
