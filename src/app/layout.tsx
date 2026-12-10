@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Cormorant_Garamond, Manrope } from 'next/font/google';
+import { PwaRegister } from '@/components/PwaRegister';
 import { getPublicBranding } from '@/lib/publicBranding';
 import './globals.css';
 
@@ -22,6 +23,19 @@ export async function generateMetadata(): Promise<Metadata> {
     title,
     description:
       `${title}: a legacy of knowledge and excellence, blending Islamic values with modern education for tomorrow’s leaders.`,
+    manifest: '/manifest.webmanifest',
+    icons: {
+      icon: [
+        { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+        { url: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+      ],
+      apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+    },
+    appleWebApp: {
+      capable: true,
+      title,
+      statusBarStyle: 'black-translucent',
+    },
     openGraph: {
       title,
       description:
@@ -41,7 +55,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" data-theme="soft" className={`${cormorant.variable} ${manrope.variable}`}>
-      <body>{children}</body>
+      <body>
+        <PwaRegister />
+        {children}
+      </body>
     </html>
   );
 }
