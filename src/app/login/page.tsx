@@ -18,6 +18,15 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   const params = searchParams ? await searchParams : {};
   const initialPortal: PortalKind = params?.portal === 'college' ? 'college' : 'school';
-  const branding = await getPublicBranding();
-  return <LoginClient branding={branding} initialPortal={initialPortal} />;
+  const [schoolBranding, collegeBranding] = await Promise.all([
+    getPublicBranding('school'),
+    getPublicBranding('college'),
+  ]);
+  return (
+    <LoginClient
+      branding={schoolBranding}
+      collegeBranding={collegeBranding}
+      initialPortal={initialPortal}
+    />
+  );
 }

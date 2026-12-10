@@ -7,11 +7,17 @@ import type { PortalKind, PublicBranding, SchoolDB, SessionUser } from '@/types/
 
 interface LoginViewProps {
   branding?: PublicBranding;
+  collegeBranding?: PublicBranding;
   initialPortal?: PortalKind;
   onLoginSuccess: (payload: { token: string; user: SessionUser; data: SchoolDB; migrated?: boolean }) => void;
 }
 
-export function LoginView({ branding, initialPortal = 'school', onLoginSuccess }: LoginViewProps) {
+export function LoginView({
+  branding,
+  collegeBranding,
+  initialPortal = 'school',
+  onLoginSuccess,
+}: LoginViewProps) {
   const [portal, setPortal] = useState<PortalKind>(initialPortal);
   const [loginId, setLoginId] = useState('');
   const [password, setPassword] = useState('');
@@ -175,12 +181,13 @@ export function LoginView({ branding, initialPortal = 'school', onLoginSuccess }
     }
   }
 
-  const bgSrc = branding?.loginBg || branding?.bg || '/images/campus-bg.jpg';
-  const logoSrc = branding?.logo || '/images/logo.png';
+  const activeBranding = portal === 'college' ? collegeBranding : branding;
+  const bgSrc = activeBranding?.loginBg || activeBranding?.bg || '/images/campus-bg.jpg';
+  const logoSrc = activeBranding?.logo || '/images/logo.png';
   const institutionName =
     portal === 'college'
-      ? 'Markazul Hidaya College'
-      : branding?.name || 'Markazul Hidaya Kottampadi';
+      ? activeBranding?.name || 'Markazul Hidaya College'
+      : activeBranding?.name || 'Markazul Hidaya Kottampadi';
 
   return (
     <main id="login" className="login">

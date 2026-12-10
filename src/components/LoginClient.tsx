@@ -8,13 +8,18 @@ import type { PortalKind, PublicBranding, SchoolDB, SessionUser } from '@/types/
 
 interface LoginClientProps {
   branding?: PublicBranding;
+  collegeBranding?: PublicBranding;
   initialPortal?: PortalKind;
 }
 
 /**
  * Client wrapper for the `/login` page that stores the session and redirects to `/`.
  */
-export function LoginClient({ branding, initialPortal = 'school' }: LoginClientProps) {
+export function LoginClient({
+  branding,
+  collegeBranding,
+  initialPortal = 'school',
+}: LoginClientProps) {
   const router = useRouter();
 
   const handleLoginSuccess = useCallback(
@@ -29,6 +34,7 @@ export function LoginClient({ branding, initialPortal = 'school' }: LoginClientP
   return (
     <LoginView
       branding={branding}
+      collegeBranding={collegeBranding}
       initialPortal={initialPortal}
       onLoginSuccess={handleLoginSuccess}
     />

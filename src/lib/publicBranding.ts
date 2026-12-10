@@ -1,15 +1,16 @@
+import { portalDocId } from '@/lib/defaults';
 import { getCollection } from '@/lib/mongo';
-import type { PublicBranding } from '@/types/school';
+import type { PortalKind, PublicBranding } from '@/types/school';
 
 /**
  * Loads non-sensitive public branding settings (name, logo, backgrounds, vision/mission)
  * from MongoDB for unauthenticated Home and Login pages.
  */
-export async function getPublicBranding(): Promise<PublicBranding> {
+export async function getPublicBranding(portal: PortalKind = 'school'): Promise<PublicBranding> {
   try {
     const collection = await getCollection();
     const record = await collection.findOne(
-      { _id: 'main' },
+      { _id: portalDocId(portal) },
       {
         projection: {
           'data.settings.name': 1,
