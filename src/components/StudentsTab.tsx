@@ -69,7 +69,7 @@ export function StudentsTab({
     const phone = getStr('phone');
     const email = getStr('email');
 
-    if (db.students.some((s) => s.id !== editingStudent?.id && s.phone === phone)) {
+    if (phone && db.students.some((s) => s.id !== editingStudent?.id && s.phone === phone)) {
       onToast('This phone number is already registered');
       return;
     }
@@ -101,35 +101,40 @@ export function StudentsTab({
     }
 
     if (editingStudent) {
-      const updated: Student = {
-        ...editingStudent,
-        name: getStr('name'),
-        roll: getStr('roll'),
-        adm: getStr('adm'),
-        phone,
-        email,
-        dob: getStr('dob'),
-        gender: getStr('gender'),
-        address: getStr('address'),
-        fatherName: getStr('fatherName'),
-        fatherPhone: getStr('fatherPhone'),
-        motherName: getStr('motherName'),
-        motherPhone: getStr('motherPhone'),
-        guardian: getStr('fatherName'),
-        gphone: getStr('fatherPhone'),
-        cls: isMadrasa
-          ? editingStudent.cls || ''
-          : getStr('cls') || editingStudent.cls || db.classes[0] || '',
-        madrasaCls: isMadrasa
-          ? getStr('cls') || editingStudent.madrasaCls || classOptions[0] || ''
-          : editingStudent.madrasaCls,
-        adm2: getStr('adm2'),
-        feeTotal: Math.max(0, Number(getStr('feeTotal')) || 0),
-        monthlyFee: Math.max(0, Number(getStr('monthlyFee')) || 0),
-        pw: getStr('pw') || editingStudent.pw,
-        status: (getStr('status') as Student['status']) || editingStudent.status || 'Active',
-        photo,
-      };
+      const updated: Student = isMadrasa
+        ? {
+            ...editingStudent,
+            name: getStr('name'),
+            roll: getStr('roll'),
+            adm: getStr('adm'),
+            madrasaCls: getStr('cls') || editingStudent.madrasaCls || classOptions[0] || '',
+            status: (getStr('status') as Student['status']) || editingStudent.status || 'Active',
+            photo,
+          }
+        : {
+            ...editingStudent,
+            name: getStr('name'),
+            roll: getStr('roll'),
+            adm: getStr('adm'),
+            phone,
+            email,
+            dob: getStr('dob'),
+            gender: getStr('gender'),
+            address: getStr('address'),
+            fatherName: getStr('fatherName'),
+            fatherPhone: getStr('fatherPhone'),
+            motherName: getStr('motherName'),
+            motherPhone: getStr('motherPhone'),
+            guardian: getStr('fatherName'),
+            gphone: getStr('fatherPhone'),
+            cls: getStr('cls') || editingStudent.cls || db.classes[0] || '',
+            adm2: getStr('adm2'),
+            feeTotal: Math.max(0, Number(getStr('feeTotal')) || 0),
+            monthlyFee: Math.max(0, Number(getStr('monthlyFee')) || 0),
+            pw: getStr('pw') || editingStudent.pw,
+            status: (getStr('status') as Student['status']) || editingStudent.status || 'Active',
+            photo,
+          };
       await onUpdateDB((prev) => ({
         ...prev,
         students: prev.students.map((s) => (s.id === editingStudent.id ? updated : s)),
@@ -620,59 +625,63 @@ export function StudentsTab({
               <small className="mut">Admission number</small>
               <input name="adm" defaultValue={editingStudent?.adm || ''} />
             </div>
-            <div style={{ flex: '1 1 170px' }}>
-              <small className="mut">Phone (login ID)</small>
-              <input name="phone" defaultValue={editingStudent?.phone || ''} required />
-            </div>
-            <div style={{ flex: '1 1 170px' }}>
-              <small className="mut">Email (login ID)</small>
-              <input name="email" type="email" defaultValue={editingStudent?.email || ''} required />
-            </div>
-            <div style={{ flex: '1 1 170px' }}>
-              <small className="mut">Date of birth</small>
-              <input name="dob" type="date" defaultValue={editingStudent?.dob || ''} />
-            </div>
-            <div style={{ flex: '1 1 170px' }}>
-              <small className="mut">Gender</small>
-              <select name="gender" defaultValue={editingStudent?.gender || 'Male'}>
-                <option>Male</option>
-                <option>Female</option>
-              </select>
-            </div>
-            <div style={{ flex: '1 1 170px' }}>
-              <small className="mut">Address</small>
-              <input name="address" defaultValue={editingStudent?.address || ''} />
-            </div>
-            <div style={{ flex: '1 1 170px' }}>
-              <small className="mut">Father name</small>
-              <input
-                name="fatherName"
-                defaultValue={editingStudent?.fatherName || editingStudent?.guardian || ''}
-                required
-              />
-            </div>
-            <div style={{ flex: '1 1 170px' }}>
-              <small className="mut">Father phone number</small>
-              <input
-                name="fatherPhone"
-                type="tel"
-                defaultValue={editingStudent?.fatherPhone || editingStudent?.gphone || ''}
-                required
-              />
-            </div>
-            <div style={{ flex: '1 1 170px' }}>
-              <small className="mut">Mother name</small>
-              <input name="motherName" defaultValue={editingStudent?.motherName || ''} required />
-            </div>
-            <div style={{ flex: '1 1 170px' }}>
-              <small className="mut">Mother phone number</small>
-              <input
-                name="motherPhone"
-                type="tel"
-                defaultValue={editingStudent?.motherPhone || ''}
-                required
-              />
-            </div>
+            {!isMadrasa && (
+              <>
+                <div style={{ flex: '1 1 170px' }}>
+                  <small className="mut">Phone (login ID)</small>
+                  <input name="phone" defaultValue={editingStudent?.phone || ''} required />
+                </div>
+                <div style={{ flex: '1 1 170px' }}>
+                  <small className="mut">Email (login ID)</small>
+                  <input name="email" type="email" defaultValue={editingStudent?.email || ''} required />
+                </div>
+                <div style={{ flex: '1 1 170px' }}>
+                  <small className="mut">Date of birth</small>
+                  <input name="dob" type="date" defaultValue={editingStudent?.dob || ''} />
+                </div>
+                <div style={{ flex: '1 1 170px' }}>
+                  <small className="mut">Gender</small>
+                  <select name="gender" defaultValue={editingStudent?.gender || 'Male'}>
+                    <option>Male</option>
+                    <option>Female</option>
+                  </select>
+                </div>
+                <div style={{ flex: '1 1 170px' }}>
+                  <small className="mut">Address</small>
+                  <input name="address" defaultValue={editingStudent?.address || ''} />
+                </div>
+                <div style={{ flex: '1 1 170px' }}>
+                  <small className="mut">Father name</small>
+                  <input
+                    name="fatherName"
+                    defaultValue={editingStudent?.fatherName || editingStudent?.guardian || ''}
+                    required
+                  />
+                </div>
+                <div style={{ flex: '1 1 170px' }}>
+                  <small className="mut">Father phone number</small>
+                  <input
+                    name="fatherPhone"
+                    type="tel"
+                    defaultValue={editingStudent?.fatherPhone || editingStudent?.gphone || ''}
+                    required
+                  />
+                </div>
+                <div style={{ flex: '1 1 170px' }}>
+                  <small className="mut">Mother name</small>
+                  <input name="motherName" defaultValue={editingStudent?.motherName || ''} required />
+                </div>
+                <div style={{ flex: '1 1 170px' }}>
+                  <small className="mut">Mother phone number</small>
+                  <input
+                    name="motherPhone"
+                    type="tel"
+                    defaultValue={editingStudent?.motherPhone || ''}
+                    required
+                  />
+                </div>
+              </>
+            )}
             <div style={{ flex: '1 1 170px' }}>
               <small className="mut">{isMadrasa ? 'Madrasa Class' : 'Class'}</small>
               <select
@@ -697,45 +706,49 @@ export function StudentsTab({
                 )}
               </select>
             </div>
-            <div style={{ flex: '1 1 170px' }}>
-              <small className="mut">Admission date</small>
-              <input name="adm2" type="date" defaultValue={editingStudent?.adm2 || ''} />
-            </div>
-            <div style={{ flex: '1 1 170px' }}>
-              <small className="mut">Total fees (₹)</small>
-              <input
-                name="feeTotal"
-                type="number"
-                min="0"
-                step="0.01"
-                placeholder="Enter total fees"
-                defaultValue={editingStudent ? String(editingStudent.feeTotal ?? 0) : ''}
-                required
-              />
-            </div>
-            <div style={{ flex: '1 1 170px' }}>
-              <small className="mut">Bus fee (Monthly, ₹)</small>
-              <input
-                name="monthlyFee"
-                type="number"
-                min="0"
-                step="0.01"
-                placeholder="Enter monthly bus fee"
-                defaultValue={editingStudent ? String(editingStudent.monthlyFee ?? 0) : '0'}
-                required
-              />
-            </div>
-            <div style={{ flex: '1 1 170px' }}>
-              <small className="mut">
-                {editingStudent ? 'Login password (leave blank to keep)' : 'Login password'}
-              </small>
-              <input
-                name="pw"
-                defaultValue=""
-                placeholder={editingStudent ? 'Leave blank to keep existing' : ''}
-                required={!editingStudent}
-              />
-            </div>
+            {!isMadrasa && (
+              <>
+                <div style={{ flex: '1 1 170px' }}>
+                  <small className="mut">Admission date</small>
+                  <input name="adm2" type="date" defaultValue={editingStudent?.adm2 || ''} />
+                </div>
+                <div style={{ flex: '1 1 170px' }}>
+                  <small className="mut">Total fees (₹)</small>
+                  <input
+                    name="feeTotal"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="Enter total fees"
+                    defaultValue={editingStudent ? String(editingStudent.feeTotal ?? 0) : ''}
+                    required
+                  />
+                </div>
+                <div style={{ flex: '1 1 170px' }}>
+                  <small className="mut">Bus fee (Monthly, ₹)</small>
+                  <input
+                    name="monthlyFee"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="Enter monthly bus fee"
+                    defaultValue={editingStudent ? String(editingStudent.monthlyFee ?? 0) : '0'}
+                    required
+                  />
+                </div>
+                <div style={{ flex: '1 1 170px' }}>
+                  <small className="mut">
+                    {editingStudent ? 'Login password (leave blank to keep)' : 'Login password'}
+                  </small>
+                  <input
+                    name="pw"
+                    defaultValue=""
+                    placeholder={editingStudent ? 'Leave blank to keep existing' : ''}
+                    required={!editingStudent}
+                  />
+                </div>
+              </>
+            )}
             {editingStudent && (
               <div style={{ flex: '1 1 170px' }}>
                 <small className="mut">Status</small>
@@ -776,7 +789,7 @@ export function StudentsTab({
             <tr>
               <th>Name</th>
               <th>Adm. no.</th>
-              <th>Phone</th>
+              <th>{isMadrasa ? 'Roll no.' : 'Phone'}</th>
               <th>Class</th>
               <th>Status</th>
               <th>{isAdmin ? 'Actions' : ''}</th>
@@ -786,7 +799,7 @@ export function StudentsTab({
                 <tr key={s.id}>
                   <td>{s.name}</td>
                   <td>{s.adm || '-'}</td>
-                  <td>{s.phone}</td>
+                  <td>{isMadrasa ? s.roll || '-' : s.phone}</td>
                   <td>{isMadrasa ? s.madrasaCls || '-' : s.cls || '-'}</td>
                   <td>{s.status || 'Active'}</td>
                   <td>
