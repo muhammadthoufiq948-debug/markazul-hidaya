@@ -297,17 +297,6 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
             </button>
           ))}
         </div>
-        {me.role === 'admin' && (
-          <a
-            href={me.portal === 'college' ? '/' : '/college'}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="out"
-            style={{ textAlign: 'center', textDecoration: 'none', marginBottom: 8 }}
-          >
-            {me.portal === 'college' ? 'Open School (New Tab)' : 'Open College (New Tab)'}
-          </a>
-        )}
         <button type="button" className="out" onClick={onLogout}>
           Logout
         </button>

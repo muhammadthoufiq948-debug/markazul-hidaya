@@ -412,11 +412,9 @@ export function LoginView({
               )}
             </form>
           )}
-          {portal !== 'college' && (
-            <Link href="/" className="back">
-              Back to home
-            </Link>
-          )}
+          <Link href="/" className="back">
+            Back to home
+          </Link>
         </div>
       </div>
     </main>
