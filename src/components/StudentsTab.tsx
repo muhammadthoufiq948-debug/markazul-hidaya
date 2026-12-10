@@ -37,11 +37,24 @@ export function StudentsTab({
   const [search, setSearch] = useState('');
   const [profileMonth, setProfileMonth] = useState('');
   const [timetableDay, setTimetableDay] = useState(() => new Date().getDay());
+  const [editingStudentId, setEditingStudentId] = useState<string | null>(null);
 
-  async function handleRegisterStudent(e: FormEvent<HTMLFormElement>) {
+  const editingStudent = editingStudentId
+    ? db.students.find((s) => s.id === editingStudentId) || null
+    : null;
+
+  function startEditStudent(st: Student) {
+    setEditingStudentId(st.id);
+    onSelectStudent(null);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
+  async function handleSaveStudent(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!isAdmin) {
-      onToast('Only Admin can register students');
+      onToast(editingStudent ? 'Only Admin can edit students' : 'Only Admin can register students');
       return;
     }
     const form = e.currentTarget;
@@ -50,18 +63,23 @@ export function StudentsTab({
     const phone = getStr('phone');
     const email = getStr('email');
 
-    if (db.students.some((s) => s.phone === phone)) {
+    if (db.students.some((s) => s.id !== editingStudent?.id && s.phone === phone)) {
       onToast('This phone number is already registered');
       return;
     }
-    if (email && db.students.some((s) => s.email && s.email.toLowerCase() === email.toLowerCase())) {
+    if (
+      email &&
+      db.students.some(
+        (s) => s.id !== editingStudent?.id && s.email && s.email.toLowerCase() === email.toLowerCase()
+      )
+    ) {
       onToast('This email is already registered');
       return;
     }
 
     const photoInput = form.elements.namedItem('photo') as HTMLInputElement | null;
     const photoFile = photoInput?.files?.[0];
-    let photo = '';
+    let photo = editingStudent?.photo || '';
     if (photoFile) {
       try {
         photo = await resizeImageToDataURL(photoFile, 160, 0.7);
@@ -69,6 +87,40 @@ export function StudentsTab({
         onToast(err instanceof Error ? err.message : 'Invalid photo');
         return;
       }
+    }
+
+    if (editingStudent) {
+      const updated: Student = {
+        ...editingStudent,
+        name: getStr('name'),
+        roll: getStr('roll'),
+        adm: getStr('adm'),
+        phone,
+        email,
+        dob: getStr('dob'),
+        gender: getStr('gender'),
+        address: getStr('address'),
+        fatherName: getStr('fatherName'),
+        fatherPhone: getStr('fatherPhone'),
+        motherName: getStr('motherName'),
+        motherPhone: getStr('motherPhone'),
+        guardian: getStr('fatherName'),
+        gphone: getStr('fatherPhone'),
+        cls: getStr('cls') || editingStudent.cls || db.classes[0] || '',
+        adm2: getStr('adm2'),
+        feeTotal: Math.max(0, Number(getStr('feeTotal')) || 0),
+        monthlyFee: Math.max(0, Number(getStr('monthlyFee')) || 0),
+        pw: getStr('pw') || editingStudent.pw,
+        status: (getStr('status') as Student['status']) || editingStudent.status || 'Active',
+        photo,
+      };
+      await onUpdateDB((prev) => ({
+        ...prev,
+        students: prev.students.map((s) => (s.id === editingStudent.id ? updated : s)),
+      }));
+      setEditingStudentId(null);
+      onToast('Student updated');
+      return;
     }
 
     const student: Student = {
@@ -233,14 +285,16 @@ export function StudentsTab({
 
     return (
       <>
-        <button
-          type="button"
-          className="out"
-          style={{ margin: '0 0 14px' }}
-          onClick={() => onSelectStudent(null)}
-        >
-          Back to students
-        </button>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', margin: '0 0 14px' }}>
+          <button type="button" className="out" onClick={() => onSelectStudent(null)}>
+            Back to students
+          </button>
+          {isAdmin && (
+            <button type="button" className="b" onClick={() => startEditStudent(s)}>
+              Edit student
+            </button>
+          )}
+        </div>
 
         <div style={{ display: 'flex', gap: 16, alignItems: 'center', marginBottom: 16 }}>
           <span className="av" style={{ width: 84, height: 84, fontSize: '2.4rem' }}>
@@ -500,100 +554,155 @@ export function StudentsTab({
     <>
       <h2 className="t">Students</h2>
       {isAdmin && (
-        <form className="fm" onSubmit={handleRegisterStudent}>
-          <div style={{ flex: '1 1 170px' }}>
-            <small className="mut">Student name</small>
-            <input name="name" required />
-          </div>
-          <div style={{ flex: '1 1 170px' }}>
-            <small className="mut">Student photo (choose from gallery or camera)</small>
-            <input type="file" name="photo" accept="image/*" />
-          </div>
-          <div style={{ flex: '1 1 170px' }}>
-            <small className="mut">Roll number</small>
-            <input name="roll" />
-          </div>
-          <div style={{ flex: '1 1 170px' }}>
-            <small className="mut">Admission number</small>
-            <input name="adm" />
-          </div>
-          <div style={{ flex: '1 1 170px' }}>
-            <small className="mut">Phone (login ID)</small>
-            <input name="phone" required />
-          </div>
-          <div style={{ flex: '1 1 170px' }}>
-            <small className="mut">Email (login ID)</small>
-            <input name="email" type="email" required />
-          </div>
-          <div style={{ flex: '1 1 170px' }}>
-            <small className="mut">Date of birth</small>
-            <input name="dob" type="date" />
-          </div>
-          <div style={{ flex: '1 1 170px' }}>
-            <small className="mut">Gender</small>
-            <select name="gender">
-              <option>Male</option>
-              <option>Female</option>
-            </select>
-          </div>
-          <div style={{ flex: '1 1 170px' }}>
-            <small className="mut">Address</small>
-            <input name="address" />
-          </div>
-          <div style={{ flex: '1 1 170px' }}>
-            <small className="mut">Father name</small>
-            <input name="fatherName" required />
-          </div>
-          <div style={{ flex: '1 1 170px' }}>
-            <small className="mut">Father phone number</small>
-            <input name="fatherPhone" type="tel" required />
-          </div>
-          <div style={{ flex: '1 1 170px' }}>
-            <small className="mut">Mother name</small>
-            <input name="motherName" required />
-          </div>
-          <div style={{ flex: '1 1 170px' }}>
-            <small className="mut">Mother phone number</small>
-            <input name="motherPhone" type="tel" required />
-          </div>
-          <div style={{ flex: '1 1 170px' }}>
-            <small className="mut">Class</small>
-            <select name="cls">
-              {db.classes.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div style={{ flex: '1 1 170px' }}>
-            <small className="mut">Admission date</small>
-            <input name="adm2" type="date" />
-          </div>
-          <div style={{ flex: '1 1 170px' }}>
-            <small className="mut">Total fees (₹)</small>
-            <input name="feeTotal" type="number" min="0" step="0.01" placeholder="Enter total fees" required />
-          </div>
-          <div style={{ flex: '1 1 170px' }}>
-            <small className="mut">Monthly fee (₹)</small>
-            <input
-              name="monthlyFee"
-              type="number"
-              min="0"
-              step="0.01"
-              placeholder="Enter monthly fee"
-              defaultValue="0"
-              required
-            />
-          </div>
-          <div style={{ flex: '1 1 170px' }}>
-            <small className="mut">Login password</small>
-            <input name="pw" required />
-          </div>
-          <button className="b" style={{ alignSelf: 'end' }}>
-            Register student
-          </button>
-        </form>
+        <>
+          {editingStudent && (
+            <p className="mut" style={{ marginBottom: 8 }}>
+              Editing student: <b>{editingStudent.name}</b>
+            </p>
+          )}
+          <form key={editingStudent?.id || 'new'} className="fm" onSubmit={handleSaveStudent}>
+            <div style={{ flex: '1 1 170px' }}>
+              <small className="mut">Student name</small>
+              <input name="name" defaultValue={editingStudent?.name || ''} required />
+            </div>
+            <div style={{ flex: '1 1 170px' }}>
+              <small className="mut">Student photo (choose from gallery or camera)</small>
+              <input type="file" name="photo" accept="image/*" />
+            </div>
+            <div style={{ flex: '1 1 170px' }}>
+              <small className="mut">Roll number</small>
+              <input name="roll" defaultValue={editingStudent?.roll || ''} />
+            </div>
+            <div style={{ flex: '1 1 170px' }}>
+              <small className="mut">Admission number</small>
+              <input name="adm" defaultValue={editingStudent?.adm || ''} />
+            </div>
+            <div style={{ flex: '1 1 170px' }}>
+              <small className="mut">Phone (login ID)</small>
+              <input name="phone" defaultValue={editingStudent?.phone || ''} required />
+            </div>
+            <div style={{ flex: '1 1 170px' }}>
+              <small className="mut">Email (login ID)</small>
+              <input name="email" type="email" defaultValue={editingStudent?.email || ''} required />
+            </div>
+            <div style={{ flex: '1 1 170px' }}>
+              <small className="mut">Date of birth</small>
+              <input name="dob" type="date" defaultValue={editingStudent?.dob || ''} />
+            </div>
+            <div style={{ flex: '1 1 170px' }}>
+              <small className="mut">Gender</small>
+              <select name="gender" defaultValue={editingStudent?.gender || 'Male'}>
+                <option>Male</option>
+                <option>Female</option>
+              </select>
+            </div>
+            <div style={{ flex: '1 1 170px' }}>
+              <small className="mut">Address</small>
+              <input name="address" defaultValue={editingStudent?.address || ''} />
+            </div>
+            <div style={{ flex: '1 1 170px' }}>
+              <small className="mut">Father name</small>
+              <input
+                name="fatherName"
+                defaultValue={editingStudent?.fatherName || editingStudent?.guardian || ''}
+                required
+              />
+            </div>
+            <div style={{ flex: '1 1 170px' }}>
+              <small className="mut">Father phone number</small>
+              <input
+                name="fatherPhone"
+                type="tel"
+                defaultValue={editingStudent?.fatherPhone || editingStudent?.gphone || ''}
+                required
+              />
+            </div>
+            <div style={{ flex: '1 1 170px' }}>
+              <small className="mut">Mother name</small>
+              <input name="motherName" defaultValue={editingStudent?.motherName || ''} required />
+            </div>
+            <div style={{ flex: '1 1 170px' }}>
+              <small className="mut">Mother phone number</small>
+              <input
+                name="motherPhone"
+                type="tel"
+                defaultValue={editingStudent?.motherPhone || ''}
+                required
+              />
+            </div>
+            <div style={{ flex: '1 1 170px' }}>
+              <small className="mut">Class</small>
+              <select name="cls" defaultValue={editingStudent?.cls || db.classes[0] || ''}>
+                {db.classes.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div style={{ flex: '1 1 170px' }}>
+              <small className="mut">Admission date</small>
+              <input name="adm2" type="date" defaultValue={editingStudent?.adm2 || ''} />
+            </div>
+            <div style={{ flex: '1 1 170px' }}>
+              <small className="mut">Total fees (₹)</small>
+              <input
+                name="feeTotal"
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="Enter total fees"
+                defaultValue={editingStudent ? String(editingStudent.feeTotal ?? 0) : ''}
+                required
+              />
+            </div>
+            <div style={{ flex: '1 1 170px' }}>
+              <small className="mut">Monthly fee (₹)</small>
+              <input
+                name="monthlyFee"
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="Enter monthly fee"
+                defaultValue={editingStudent ? String(editingStudent.monthlyFee ?? 0) : '0'}
+                required
+              />
+            </div>
+            <div style={{ flex: '1 1 170px' }}>
+              <small className="mut">
+                {editingStudent ? 'Login password (leave blank to keep)' : 'Login password'}
+              </small>
+              <input
+                name="pw"
+                defaultValue=""
+                placeholder={editingStudent ? 'Leave blank to keep existing' : ''}
+                required={!editingStudent}
+              />
+            </div>
+            {editingStudent && (
+              <div style={{ flex: '1 1 170px' }}>
+                <small className="mut">Status</small>
+                <select name="status" defaultValue={editingStudent.status || 'Active'}>
+                  <option value="Active">Active</option>
+                  <option value="Archived">Archived</option>
+                </select>
+              </div>
+            )}
+            <button className="b" style={{ alignSelf: 'end' }}>
+              {editingStudent ? 'Update student' : 'Register student'}
+            </button>
+            {editingStudent && (
+              <button
+                type="button"
+                className="out"
+                style={{ alignSelf: 'end' }}
+                onClick={() => setEditingStudentId(null)}
+              >
+                Cancel
+              </button>
+            )}
+          </form>
+        </>
       )}
 
       <div className="fm">
@@ -640,6 +749,9 @@ export function StudentsTab({
                     {isAdmin && (
                       <>
                         {' '}
+                        <button type="button" className="b" onClick={() => startEditStudent(s)}>
+                          Edit
+                        </button>{' '}
                         <button type="button" className="x" onClick={() => handleDeleteStudent(s)}>
                           Delete
                         </button>
