@@ -1,24 +1,35 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
-import type { SessionUser } from '@/types/school';
+import type { PortalKind, SessionUser } from '@/types/school';
 
-const TOKEN_KEY = 'mh_token';
-const USER_KEY = 'me';
 const MIGRATED_KEY = 'mh_migrated';
 
-export function readClientToken(): string {
+function tokenKey(portal: PortalKind = 'school'): string {
+  return portal === 'college' ? 'mh_token_college' : 'mh_token_school';
+}
+
+function userKey(portal: PortalKind = 'school'): string {
+  return portal === 'college' ? 'me_college' : 'me_school';
+}
+
+export function readClientToken(portal: PortalKind = 'school'): string {
   try {
-    return window.sessionStorage.getItem(TOKEN_KEY) || '';
+    return (
+      window.localStorage.getItem(tokenKey(portal)) ||
+      window.sessionStorage.getItem(tokenKey(portal)) ||
+      (portal === 'school' ? window.sessionStorage.getItem('mh_token') || '' : '')
+    );
   } catch {
     return '';
   }
 }
 
 export function saveClientSession(token: string, user: SessionUser, migrated?: boolean): void {
+  const portal: PortalKind = user.portal === 'college' ? 'college' : 'school';
   try {
-    window.sessionStorage.setItem(TOKEN_KEY, token);
-    window.sessionStorage.setItem(USER_KEY, JSON.stringify(user));
+    window.localStorage.setItem(tokenKey(portal), token);
+    window.localStorage.setItem(userKey(portal), JSON.stringify(user));
     if (migrated) {
       window.sessionStorage.setItem(MIGRATED_KEY, '1');
     }
@@ -37,10 +48,16 @@ export function consumeMigratedFlag(): boolean {
   }
 }
 
-export function clearClientSession(): void {
+export function clearClientSession(portal: PortalKind = 'school'): void {
   try {
-    window.sessionStorage.removeItem(TOKEN_KEY);
-    window.sessionStorage.removeItem(USER_KEY);
+    window.localStorage.removeItem(tokenKey(portal));
+    window.localStorage.removeItem(userKey(portal));
+    window.sessionStorage.removeItem(tokenKey(portal));
+    window.sessionStorage.removeItem(userKey(portal));
+    if (portal === 'school') {
+      window.sessionStorage.removeItem('mh_token');
+      window.sessionStorage.removeItem('me');
+    }
     window.sessionStorage.removeItem(MIGRATED_KEY);
   } catch {
     // Ignore storage errors

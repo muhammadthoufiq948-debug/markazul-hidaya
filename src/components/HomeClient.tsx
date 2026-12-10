@@ -49,8 +49,8 @@ export function HomeClient({ initialUser, initialName }: HomeClientProps) {
   }, [db?.settings?.theme, db?.settings?.name]);
 
   const handleLogout = useCallback(async () => {
-    clearClientSession();
-    await fetch('/api/auth', { method: 'DELETE' }).catch(() => {});
+    clearClientSession(portal);
+    await fetch(`/api/auth?portal=${portal}`, { method: 'DELETE' }).catch(() => {});
     router.replace(portal === 'college' ? '/login?portal=college' : '/login');
     router.refresh();
   }, [portal, router]);
@@ -59,12 +59,12 @@ export function HomeClient({ initialUser, initialName }: HomeClientProps) {
     setLoading(true);
     setLoadError('');
 
-    const savedToken = readClientToken();
+    const savedToken = readClientToken(portal);
     const headers: Record<string, string> = {};
     if (savedToken) headers.Authorization = `Bearer ${savedToken}`;
 
     try {
-      const dataRes = await fetch('/api/data', { headers, cache: 'no-store' });
+      const dataRes = await fetch(`/api/data?portal=${portal}`, { headers, cache: 'no-store' });
       if (dataRes.status === 401) {
         await handleLogout();
         return;
@@ -105,7 +105,7 @@ export function HomeClient({ initialUser, initialName }: HomeClientProps) {
       try {
         const headers: Record<string, string> = { 'Content-Type': 'application/json' };
         if (tokenRef.current) headers.Authorization = `Bearer ${tokenRef.current}`;
-        const res = await fetch('/api/data', {
+        const res = await fetch(`/api/data?portal=${portal}`, {
           method: 'PUT',
           headers,
           body: JSON.stringify({ data: next }),

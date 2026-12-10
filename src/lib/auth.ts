@@ -1,17 +1,27 @@
 import crypto from 'crypto';
 import type { NextRequest, NextResponse } from 'next/server';
-import type { SchoolDB, SessionUser } from '@/types/school';
+import type { PortalKind, SchoolDB, SessionUser } from '@/types/school';
 
 export const SESSION_COOKIE = 'mh_session';
-const SESSION_MAX_AGE = 60 * 60 * 12;
+export const COLLEGE_SESSION_COOKIE = 'mh_college_session';
+const SESSION_MAX_AGE = 60 * 60 * 24 * 365;
+
+export function sessionCookieName(portal?: PortalKind): string {
+  return portal === 'college' ? COLLEGE_SESSION_COOKIE : SESSION_COOKIE;
+}
 
 function isSecureRequest(req: NextRequest): boolean {
   const forwardedProto = req.headers.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
   return req.nextUrl.protocol === 'https:' || forwardedProto === 'https';
 }
 
-export function setSessionCookie(res: NextResponse, token: string, req: NextRequest): void {
-  res.cookies.set(SESSION_COOKIE, token, {
+export function setSessionCookie(
+  res: NextResponse,
+  token: string,
+  req: NextRequest,
+  portal: PortalKind = 'school'
+): void {
+  res.cookies.set(sessionCookieName(portal), token, {
     httpOnly: true,
     sameSite: 'lax',
     secure: isSecureRequest(req),
@@ -20,8 +30,12 @@ export function setSessionCookie(res: NextResponse, token: string, req: NextRequ
   });
 }
 
-export function clearSessionCookie(res: NextResponse, req: NextRequest): void {
-  res.cookies.set(SESSION_COOKIE, '', {
+export function clearSessionCookie(
+  res: NextResponse,
+  req: NextRequest,
+  portal: PortalKind = 'school'
+): void {
+  res.cookies.set(sessionCookieName(portal), '', {
     httpOnly: true,
     sameSite: 'lax',
     secure: isSecureRequest(req),
@@ -51,7 +65,7 @@ export function signToken(user: SessionUser): string {
     name: user.name,
     portal: user.portal === 'college' ? 'college' : 'school',
     iat: now,
-    exp: now + 60 * 60 * 12,
+    exp: now + SESSION_MAX_AGE,
   });
   const input = `${head}.${body}`;
   const sig = crypto.createHmac('sha256', getSecret()).update(input).digest('base64url');
@@ -85,11 +99,19 @@ export function verifyToken(token: string): SessionUser | null {
   }
 }
 
-export function verifyRequest(req: NextRequest): SessionUser | null {
+export function verifyRequest(req: NextRequest, portal?: PortalKind): SessionUser | null {
   const header = String(req.headers.get('authorization') || '');
   const bearerToken = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
-  const cookieToken = req.cookies.get(SESSION_COOKIE)?.value || '';
-  return verifyToken(bearerToken || cookieToken);
+  if (bearerToken) {
+    return verifyToken(bearerToken);
+  }
+  if (portal) {
+    const cookieToken = req.cookies.get(sessionCookieName(portal))?.value || '';
+    return verifyToken(cookieToken);
+  }
+  const schoolToken = req.cookies.get(SESSION_COOKIE)?.value || '';
+  const collegeToken = req.cookies.get(COLLEGE_SESSION_COOKIE)?.value || '';
+  return verifyToken(schoolToken) || verifyToken(collegeToken);
 }
 
 export function findUser(data: Partial<SchoolDB>, id: unknown, password: unknown): SessionUser | null {

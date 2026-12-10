@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
       { token, user, data },
       { status: 200, headers: { 'Cache-Control': 'no-store' } }
     );
-    setSessionCookie(res, token, req);
+    setSessionCookie(res, token, req, portal);
     return res;
   } catch (err) {
     console.error('MongoDB authentication error:', err);
@@ -69,7 +69,9 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  const portalParam = req.nextUrl.searchParams.get('portal');
+  const portal: PortalKind = portalParam === 'college' ? 'college' : 'school';
   const res = NextResponse.json({ ok: true }, { status: 200, headers: { 'Cache-Control': 'no-store' } });
-  clearSessionCookie(res, req);
+  clearSessionCookie(res, req, portal);
   return res;
 }

@@ -12,11 +12,10 @@ interface LoginPageProps {
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const params = searchParams ? await searchParams : {};
-  const hasExplicitPortal = params?.portal === 'college' || params?.portal === 'school';
   const initialPortal: PortalKind = params?.portal === 'college' ? 'college' : 'school';
-  const user = await getServerSessionUser();
-  if (user && (!hasExplicitPortal || (user.portal || 'school') === initialPortal)) {
-    redirect('/');
+  const user = await getServerSessionUser(initialPortal);
+  if (user) {
+    redirect(initialPortal === 'college' ? '/college' : '/');
   }
 
   const [schoolBranding, collegeBranding] = await Promise.all([

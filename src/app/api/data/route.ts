@@ -8,7 +8,10 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   try {
-    const user = verifyRequest(req);
+    const portalParam = req.nextUrl.searchParams.get('portal');
+    const requestedPortal: PortalKind | undefined =
+      portalParam === 'college' ? 'college' : portalParam === 'school' ? 'school' : undefined;
+    const user = verifyRequest(req, requestedPortal);
     if (!user) {
       return NextResponse.json(
         { error: 'Your session has expired. Please sign in again.' },
@@ -41,7 +44,10 @@ export async function GET(req: NextRequest) {
 
 export async function PUT(req: NextRequest) {
   try {
-    const user = verifyRequest(req);
+    const portalParam = req.nextUrl.searchParams.get('portal');
+    const requestedPortal: PortalKind | undefined =
+      portalParam === 'college' ? 'college' : portalParam === 'school' ? 'school' : undefined;
+    const user = verifyRequest(req, requestedPortal);
     if (!user) {
       return NextResponse.json(
         { error: 'Your session has expired. Please sign in again.' },

@@ -25,7 +25,7 @@ export function LoginClient({
   const handleLoginSuccess = useCallback(
     (payload: { token: string; user: SessionUser; data: SchoolDB; migrated?: boolean }) => {
       saveClientSession(payload.token, payload.user, payload.migrated);
-      router.replace('/');
+      router.replace(payload.user.portal === 'college' ? '/college' : '/');
       router.refresh();
     },
     [router]

@@ -74,7 +74,7 @@ export async function POST(req: NextRequest) {
       { token, user, data: normalizeDB(saved.data, portal), migrated: true },
       { status: 200, headers: { 'Cache-Control': 'no-store' } }
     );
-    setSessionCookie(res, token, req);
+    setSessionCookie(res, token, req, portal);
     return res;
   } catch (err) {
     console.error('MongoDB bootstrap error:', err);
