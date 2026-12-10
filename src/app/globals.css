@@ -302,29 +302,30 @@ button {
 
 .dev-credit {
   position: absolute;
-  top: max(18px, env(safe-area-inset-top, 0px));
-  right: 20px;
+  top: max(12px, env(safe-area-inset-top, 0px));
+  right: 14px;
   z-index: 3;
   background: var(--glass);
   border: 1px solid var(--glass-b);
-  backdrop-filter: blur(12px);
-  border-radius: 14px;
-  padding: 10px 16px;
+  backdrop-filter: blur(10px);
+  border-radius: 10px;
+  padding: 6px 10px;
   text-align: right;
   color: #fff;
-  font-size: 0.85rem;
-  line-height: 1.45;
+  font-size: 0.7rem;
+  line-height: 1.35;
+  opacity: 0.88;
 }
 
 .dev-credit small {
   display: block;
   color: var(--muted);
-  font-size: 0.74rem;
+  font-size: 0.62rem;
 }
 
 .dev-credit strong {
   display: block;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .dev-credit a {
@@ -339,8 +340,12 @@ button {
 
 @media (max-width: 720px) {
   .dev-credit {
-    position: static;
-    margin-top: 28px;
+    position: relative;
+    top: auto;
+    right: auto;
+    z-index: 2;
+    width: fit-content;
+    margin: 0 auto 24px;
     text-align: center;
   }
 }

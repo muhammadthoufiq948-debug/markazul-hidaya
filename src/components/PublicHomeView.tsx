@@ -96,13 +96,13 @@ export function PublicHomeView({ branding }: PublicHomeViewProps) {
             </section>
           ))}
         </div>
-
-        <aside className="dev-credit" aria-label="Website developer">
-          <small>Website developed by</small>
-          <strong>Muhammad Thoufiq</strong>
-          <a href="tel:7558997293">7558997293</a>
-        </aside>
       </div>
+
+      <aside className="dev-credit" aria-label="Website developer">
+        <small>Website by</small>
+        <strong>Muhammad Thoufiq</strong>
+        <a href="tel:7558997293">7558997293</a>
+      </aside>
     </main>
   );
 }
