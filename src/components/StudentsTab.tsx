@@ -41,6 +41,9 @@ export function StudentsTab({
   const classOptions = isMadrasa ? db.madrasaClasses || [] : db.classes;
   const isAdmin = me.role === 'admin';
   const [search, setSearch] = useState('');
+  const [selectedClass, setSelectedClass] = useState(() =>
+    initialCls && classOptions.includes(initialCls) ? initialCls : ''
+  );
   const [profileMonth, setProfileMonth] = useState('');
   const [timetableDay, setTimetableDay] = useState(() => new Date().getDay());
   const [editingStudentId, setEditingStudentId] = useState<string | null>(null);
@@ -97,6 +100,10 @@ export function StudentsTab({
 
     if (isMadrasa && !classOptions.length) {
       onToast('Add a Madrasa class in Madrasa Classes first');
+      return;
+    }
+    if (!getStr('cls')) {
+      onToast('Please select a class');
       return;
     }
 
@@ -581,14 +588,20 @@ export function StudentsTab({
     });
     return Array.from(new Set(assignedFromMap));
   })();
-  const list = db.students.filter((s) => {
-    const studentCls = isMadrasa ? s.madrasaCls || '' : s.cls || '';
-    if (!studentCls) return false;
-    if (me.role === 'teacher' && (!teacherAllowed || !teacherAllowed.includes(studentCls))) {
-      return false;
-    }
-    return !q || [s.name, s.adm, s.phone, studentCls].join(' ').toLowerCase().includes(q);
-  });
+  const filterClassOptions =
+    me.role === 'teacher' && teacherAllowed
+      ? classOptions.filter((c) => teacherAllowed.includes(c))
+      : classOptions;
+  const list = selectedClass
+    ? db.students.filter((s) => {
+        const studentCls = isMadrasa ? s.madrasaCls || '' : s.cls || '';
+        if (studentCls !== selectedClass) return false;
+        if (me.role === 'teacher' && (!teacherAllowed || !teacherAllowed.includes(studentCls))) {
+          return false;
+        }
+        return !q || [s.name, s.adm, s.phone, studentCls].join(' ').toLowerCase().includes(q);
+      })
+    : [];
 
   return (
     <>
@@ -687,21 +700,29 @@ export function StudentsTab({
               <small className="mut">{isMadrasa ? 'Madrasa Class' : 'Class'}</small>
               <select
                 name="cls"
-                defaultValue={
-                  isMadrasa
-                    ? editingStudent?.madrasaCls ||
-                      (initialCls && classOptions.includes(initialCls) ? initialCls : classOptions[0] || '')
-                    : editingStudent?.cls ||
-                      (initialCls && classOptions.includes(initialCls) ? initialCls : classOptions[0] || '')
-                }
+                {...(editingStudent
+                  ? {
+                      defaultValue: isMadrasa
+                        ? editingStudent.madrasaCls || ''
+                        : editingStudent.cls || '',
+                    }
+                  : {
+                      value: selectedClass,
+                      onChange: (e: ChangeEvent<HTMLSelectElement>) =>
+                        setSelectedClass(e.target.value),
+                    })}
                 disabled={!classOptions.length}
+                required
               >
                 {classOptions.length ? (
-                  classOptions.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))
+                  <>
+                    <option value="">Select class</option>
+                    {classOptions.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </>
                 ) : (
                   <option value="">No classes added yet</option>
                 )}
@@ -777,6 +798,19 @@ export function StudentsTab({
       )}
 
       <div className="fm">
+        <select
+          value={selectedClass}
+          onChange={(e) => setSelectedClass(e.target.value)}
+          aria-label="Filter by class"
+          style={{ flex: '0 1 220px' }}
+        >
+          <option value="">Select class</option>
+          {filterClassOptions.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -836,7 +870,7 @@ export function StudentsTab({
             ) : (
               <tr>
                 <td colSpan={7} className="mut">
-                  Nothing here yet.
+                  {selectedClass ? 'No students in this class yet.' : 'Select a class to view students.'}
                 </td>
               </tr>
             )}
