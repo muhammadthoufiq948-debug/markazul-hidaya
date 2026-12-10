@@ -228,13 +228,6 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
             </button>
           ))}
         </div>
-        <a
-          href={me.portal === 'college' ? '/login?portal=school' : '/login?portal=college'}
-          className="out"
-          style={{ textAlign: 'center', textDecoration: 'none', marginBottom: 8 }}
-        >
-          {me.portal === 'college' ? 'Switch to School' : 'Switch to College'}
-        </a>
         <button type="button" className="out" onClick={onLogout}>
           Logout
         </button>
