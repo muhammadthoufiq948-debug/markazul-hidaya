@@ -37,6 +37,7 @@ export function HomeClient({ initialUser, initialName, initialLogo }: HomeClient
   const { toastMsg, toastOpen, showToast } = useToast();
   const dbRef = useRef<SchoolDB | null>(null);
   const tokenRef = useRef<string>('');
+  const savingRef = useRef(false);
 
   dbRef.current = db;
   tokenRef.current = token;
@@ -117,17 +118,71 @@ export function HomeClient({ initialUser, initialName, initialLogo }: HomeClient
     void loadSchoolData();
   }, [loadSchoolData]);
 
+  // Silently sync latest MongoDB data when the user returns to this browser tab
+  useEffect(() => {
+    async function syncOnFocus() {
+      if (document.visibilityState !== 'visible' || savingRef.current || !dbRef.current) return;
+      try {
+        const headers: Record<string, string> = {};
+        if (tokenRef.current) headers.Authorization = `Bearer ${tokenRef.current}`;
+        const res = await fetch(`/api/data?portal=${portal}`, {
+          headers,
+          credentials: 'include',
+          cache: 'no-store',
+        });
+        if (!res.ok) return;
+        const json = (await res.json().catch(() => ({}))) as { data?: SchoolDB };
+        if (json.data && !savingRef.current) {
+          setDb(normalizeDB(json.data, portal));
+        }
+      } catch {
+        // Ignore transient sync errors
+      }
+    }
+    window.addEventListener('focus', syncOnFocus);
+    document.addEventListener('visibilitychange', syncOnFocus);
+    return () => {
+      window.removeEventListener('focus', syncOnFocus);
+      document.removeEventListener('visibilitychange', syncOnFocus);
+    };
+  }, [portal]);
+
   const handleUpdateDB = useCallback(
     async (updater: (prev: SchoolDB) => SchoolDB) => {
       const current = dbRef.current;
       if (!current) return;
-      const next = normalizeDB(updater(current), portal);
-      setDb(next);
+      savingRef.current = true;
       setSaving(true);
 
       try {
-        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-        if (tokenRef.current) headers.Authorization = `Bearer ${tokenRef.current}`;
+        const authHeaders: Record<string, string> = {};
+        if (tokenRef.current) authHeaders.Authorization = `Bearer ${tokenRef.current}`;
+
+        // Fetch latest DB before applying update so stale tabs never overwrite other users' saves
+        let base = current;
+        try {
+          const latestRes = await fetch(`/api/data?portal=${portal}`, {
+            headers: authHeaders,
+            credentials: 'include',
+            cache: 'no-store',
+          });
+          if (latestRes.ok) {
+            const latestJson = (await latestRes.json().catch(() => ({}))) as { data?: SchoolDB };
+            if (latestJson.data) {
+              base = normalizeDB(latestJson.data, portal);
+            }
+          }
+        } catch {
+          // Fall back to in-memory snapshot if pre-fetch fails
+        }
+
+        const next = normalizeDB(updater(base), portal);
+        setDb(next);
+
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+          ...authHeaders,
+        };
         const res = await fetch(`/api/data?portal=${portal}`, {
           method: 'PUT',
           headers,
@@ -144,10 +199,11 @@ export function HomeClient({ initialUser, initialName, initialLogo }: HomeClient
       } catch {
         showToast('Network error while saving to MongoDB');
       } finally {
+        savingRef.current = false;
         setSaving(false);
       }
     },
-    [handleLogout, showToast]
+    [handleLogout, portal, showToast]
   );
 
   return (
