@@ -205,14 +205,14 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
             style={
               me.portal === 'college'
                 ? {
-                    height: 34,
+                    height: 36,
                     width: 'auto',
-                    maxWidth: 96,
+                    maxWidth: 120,
                     flexShrink: 0,
                     objectFit: 'contain',
-                    borderRadius: 6,
-                    background: '#fff',
-                    padding: '2px 4px',
+                    borderRadius: 0,
+                    background: 'transparent',
+                    padding: 0,
                   }
                 : {
                     height: 34,
@@ -267,7 +267,11 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
               />
             </svg>
           </button>
-          <div className="app-brand" id="app-brand" aria-label="Institution logo and name">
+          <div
+            className={me.portal === 'college' ? 'app-brand app-brand-college' : 'app-brand'}
+            id="app-brand"
+            aria-label="Institution logo and name"
+          >
             <img src={logoSrc} alt="" />
             <span>{institutionName}</span>
           </div>
