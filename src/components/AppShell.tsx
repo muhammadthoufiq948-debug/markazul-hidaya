@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { currentDateText, getTabsForUser } from '@/lib/helpers';
 import type { SchoolDB, SessionUser } from '@/types/school';
 import { AcademicsTabProxy } from './AcademicsProxy';
@@ -50,6 +50,33 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
     date?: string;
     per?: string;
   }>({});
+  const [collegeDarkMode, setCollegeDarkMode] = useState(false);
+
+  useEffect(() => {
+    if (me.portal !== 'college') return;
+    let isDark = db.settings.theme === 'dark';
+    try {
+      const saved = window.localStorage.getItem('college-dark-mode');
+      if (saved === '1') isDark = true;
+      else if (saved === '0') isDark = false;
+    } catch {
+      // Ignore storage errors
+    }
+    setCollegeDarkMode(isDark);
+  }, [me.portal, db.settings.theme]);
+
+  function toggleCollegeDarkMode() {
+    const next = !collegeDarkMode;
+    setCollegeDarkMode(next);
+    try {
+      window.localStorage.setItem('college-dark-mode', next ? '1' : '0');
+    } catch {
+      // Ignore storage errors
+    }
+    const fallbackTheme =
+      db.settings.theme && db.settings.theme !== 'dark' ? db.settings.theme : 'soft';
+    document.documentElement.setAttribute('data-theme', next ? 'dark' : fallbackTheme);
+  }
 
   const resolvedTab = tabs.includes(activeTab) ? activeTab : tabs[0];
   const institutionName = db.settings.name || 'Markazul Hidaya Kottampadi';
@@ -62,7 +89,8 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
         ? db.teachers.find((x) => x.id === me.id)?.photo
         : db.settings.adminPhoto;
 
-  const theme = db.settings.theme || 'soft';
+  const theme =
+    me.portal === 'college' && collegeDarkMode ? 'dark' : db.settings.theme || 'soft';
   const overlay =
     theme === 'light' ? 'rgba(244,247,251,.88)' : 'rgba(10,24,44,.78)';
   const appStyle: CSSProperties = db.settings.appBg
@@ -192,7 +220,7 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
   return (
     <main
       id="app"
-      className={`adm${menuOpen ? ' menu-open' : ''}`}
+      className={`adm${me.portal === 'college' ? ' adm-college' : ''}${menuOpen ? ' menu-open' : ''}`}
       style={appStyle}
       onClick={(e) => {
         if (!menuOpen) return;
@@ -287,6 +315,18 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
               {me.name} · {me.role === 'teacher' ? 'Teacher' : me.role}
             </span>
           </span>
+          {me.portal === 'college' && (
+            <button
+              type="button"
+              className={`theme-toggle${collegeDarkMode ? ' on' : ''}`}
+              onClick={toggleCollegeDarkMode}
+              aria-pressed={collegeDarkMode}
+              title={collegeDarkMode ? 'Turn Dark Mode off' : 'Turn Dark Mode on'}
+            >
+              <span aria-hidden="true">{collegeDarkMode ? '🌙' : '☀️'}</span>
+              <span>{collegeDarkMode ? 'Dark: ON' : 'Dark: OFF'}</span>
+            </button>
+          )}
         </div>
 
         <div id="content">

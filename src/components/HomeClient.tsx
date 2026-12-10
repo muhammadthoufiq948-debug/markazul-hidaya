@@ -43,12 +43,21 @@ export function HomeClient({ initialUser, initialName, initialLogo }: HomeClient
 
   // Apply theme and document title whenever settings change
   useEffect(() => {
-    const theme = db?.settings?.theme || 'soft';
+    let theme = db?.settings?.theme || 'soft';
+    if (portal === 'college') {
+      try {
+        const savedDark = window.localStorage.getItem('college-dark-mode');
+        if (savedDark === '1') theme = 'dark';
+        else if (savedDark === '0' && theme === 'dark') theme = 'soft';
+      } catch {
+        // Ignore storage errors
+      }
+    }
     document.documentElement.setAttribute('data-theme', theme);
     if (db?.settings?.name) {
       document.title = db.settings.name;
     }
-  }, [db?.settings?.theme, db?.settings?.name]);
+  }, [db?.settings?.theme, db?.settings?.name, portal]);
 
   const handleLogout = useCallback(async () => {
     clearClientSession(portal);

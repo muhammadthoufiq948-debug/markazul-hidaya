@@ -8,8 +8,15 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
   const branding = await getPublicBranding('college');
+  const title = branding.name || 'Markazul Hidaya College';
   return {
-    title: branding.name || 'Markazul Hidaya College',
+    title,
+    manifest: '/college/manifest.webmanifest',
+    appleWebApp: {
+      capable: true,
+      title,
+      statusBarStyle: 'black-translucent',
+    },
   };
 }
 

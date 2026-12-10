@@ -839,6 +839,44 @@ textarea:focus {
   text-align: right;
 }
 
+#app .theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--glass);
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+}
+
+#app .theme-toggle:hover {
+  border-color: var(--green);
+}
+
+#app .theme-toggle.on {
+  background: var(--green-d);
+  border-color: var(--green);
+  color: #fff;
+}
+
+#app.adm-college .tw,
+#app.adm-college .stat {
+  background: rgba(255, 255, 255, 0.76);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+:root[data-theme='dark'] #app.adm-college .tw,
+:root[data-theme='dark'] #app.adm-college .stat {
+  background: rgba(14, 33, 66, 0.76);
+}
+
 #app #nav.nav {
   display: flex !important;
   flex-direction: column;

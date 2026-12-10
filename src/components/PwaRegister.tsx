@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -34,6 +35,8 @@ function isStandaloneMode(): boolean {
 }
 
 export function PwaRegister() {
+  const pathname = usePathname();
+  const [isCollege, setIsCollege] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [platform, setPlatform] = useState<PlatformKind>('other');
   const [installed, setInstalled] = useState(true);
@@ -42,6 +45,10 @@ export function PwaRegister() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    const collegeRoute =
+      pathname?.startsWith('/college') ||
+      new URLSearchParams(window.location.search).get('portal') === 'college';
+    setIsCollege(Boolean(collegeRoute));
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').catch(() => {});
@@ -55,10 +62,9 @@ export function PwaRegister() {
     setInstalled(false);
     setPlatform(detectPlatform());
 
+    const dismissKey = collegeRoute ? 'pwa-install-dismissed-college' : 'pwa-install-dismissed';
     try {
-      if (sessionStorage.getItem('pwa-install-dismissed') === '1') {
-        setDismissed(true);
-      }
+      setDismissed(sessionStorage.getItem(dismissKey) === '1');
     } catch {
       // Ignore storage errors
     }
@@ -79,7 +85,7 @@ export function PwaRegister() {
       window.removeEventListener('beforeinstallprompt', onBeforeInstall);
       window.removeEventListener('appinstalled', onAppInstalled);
     };
-  }, []);
+  }, [pathname]);
 
   const canShowButton =
     !installed && !dismissed && (Boolean(deferredPrompt) || platform !== 'other');
@@ -99,8 +105,9 @@ export function PwaRegister() {
 
   function handleDismiss() {
     setDismissed(true);
+    const dismissKey = isCollege ? 'pwa-install-dismissed-college' : 'pwa-install-dismissed';
     try {
-      sessionStorage.setItem('pwa-install-dismissed', '1');
+      sessionStorage.setItem(dismissKey, '1');
     } catch {
       // Ignore storage errors
     }
@@ -133,7 +140,9 @@ export function PwaRegister() {
           onClick={() => setShowGuide(false)}
         >
           <div className="pwa-modal" onClick={(e) => e.stopPropagation()}>
-            <h3 id="pwa-guide-title">Install Markaz School App</h3>
+            <h3 id="pwa-guide-title">
+              {isCollege ? 'Install College App' : 'Install Markaz School App'}
+            </h3>
             {platform === 'ios-chrome' && (
               <ol>
                 <li>
