@@ -107,6 +107,7 @@ export function StudentsTab({
             name: getStr('name'),
             roll: getStr('roll'),
             adm: getStr('adm'),
+            gender: getStr('gender'),
             madrasaCls: getStr('cls') || editingStudent.madrasaCls || classOptions[0] || '',
             status: (getStr('status') as Student['status']) || editingStudent.status || 'Active',
             photo,
@@ -625,6 +626,13 @@ export function StudentsTab({
               <small className="mut">Admission number</small>
               <input name="adm" defaultValue={editingStudent?.adm || ''} />
             </div>
+            <div style={{ flex: '1 1 170px' }}>
+              <small className="mut">Gender</small>
+              <select name="gender" defaultValue={editingStudent?.gender || 'Male'}>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+              </select>
+            </div>
             {!isMadrasa && (
               <>
                 <div style={{ flex: '1 1 170px' }}>
@@ -638,13 +646,6 @@ export function StudentsTab({
                 <div style={{ flex: '1 1 170px' }}>
                   <small className="mut">Date of birth</small>
                   <input name="dob" type="date" defaultValue={editingStudent?.dob || ''} />
-                </div>
-                <div style={{ flex: '1 1 170px' }}>
-                  <small className="mut">Gender</small>
-                  <select name="gender" defaultValue={editingStudent?.gender || 'Male'}>
-                    <option>Male</option>
-                    <option>Female</option>
-                  </select>
                 </div>
                 <div style={{ flex: '1 1 170px' }}>
                   <small className="mut">Address</small>
