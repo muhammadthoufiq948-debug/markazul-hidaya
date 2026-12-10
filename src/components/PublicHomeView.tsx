@@ -109,13 +109,22 @@ export function PublicHomeView({ branding }: PublicHomeViewProps) {
             </section>
           ))}
         </div>
-      </div>
 
-      <aside className="dev-credit" aria-label="Website developer">
-        <small>Website by</small>
-        <strong>Muhammad Thoufiq</strong>
-        <a href="tel:7558997293">7558997293</a>
-      </aside>
+        <section className="glass control-card" aria-label="Web Created By">
+          <img src="/images/developer.png" alt="Muhammad Thoufiq" className="control-photo" />
+          <div className="control-info">
+            <span className="control-tag">Web Created By</span>
+            <h2>MUHAMMAD THOUFIQ</h2>
+            <p>
+              Passionate about modern web technology, digital innovation, and building smart,
+              user-friendly software solutions for education.{' '}
+              <a href="tel:7558997293" className="dev-phone">
+                7558997293
+              </a>
+            </p>
+          </div>
+        </section>
+      </div>
     </main>
   );
 }
