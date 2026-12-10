@@ -19,17 +19,24 @@ const manrope = Manrope({
 export async function generateMetadata(): Promise<Metadata> {
   const branding = await getPublicBranding();
   const title = branding.name || 'MARKAZ PUBLIC SCHOOL';
+  const siteUrl =
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : 'https://markazul-hidayaattendance.vercel.app');
+  const icon512 = '/icons/icon-512.png?v=2';
   return {
+    metadataBase: new URL(siteUrl),
     title,
     description:
       `${title}: a legacy of knowledge and excellence, blending Islamic values with modern education for tomorrow’s leaders.`,
     manifest: '/manifest.webmanifest',
     icons: {
       icon: [
-        { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-        { url: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+        { url: '/icons/icon-192.png?v=2', sizes: '192x192', type: 'image/png' },
+        { url: icon512, sizes: '512x512', type: 'image/png' },
       ],
-      apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+      apple: [{ url: '/icons/apple-touch-icon.png?v=2', sizes: '180x180', type: 'image/png' }],
     },
     appleWebApp: {
       capable: true,
@@ -41,6 +48,14 @@ export async function generateMetadata(): Promise<Metadata> {
       description:
         'A legacy of knowledge and excellence, blending Islamic values with modern education.',
       type: 'website',
+      images: [{ url: icon512, width: 512, height: 512, alt: title }],
+    },
+    twitter: {
+      card: 'summary',
+      title,
+      description:
+        'A legacy of knowledge and excellence, blending Islamic values with modern education.',
+      images: [icon512],
     },
   };
 }
