@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
     const requestedPortal: PortalKind | undefined =
       portalParam === 'college' ? 'college' : portalParam === 'school' ? 'school' : undefined;
     const user = verifyRequest(req, requestedPortal);
-    if (!user) {
+    if (!user || (requestedPortal && user.portal !== requestedPortal)) {
       return NextResponse.json(
         { error: 'Your session has expired. Please sign in again.' },
         { status: 401, headers: { 'Cache-Control': 'no-store' } }
@@ -48,7 +48,7 @@ export async function PUT(req: NextRequest) {
     const requestedPortal: PortalKind | undefined =
       portalParam === 'college' ? 'college' : portalParam === 'school' ? 'school' : undefined;
     const user = verifyRequest(req, requestedPortal);
-    if (!user) {
+    if (!user || (requestedPortal && user.portal !== requestedPortal)) {
       return NextResponse.json(
         { error: 'Your session has expired. Please sign in again.' },
         { status: 401, headers: { 'Cache-Control': 'no-store' } }

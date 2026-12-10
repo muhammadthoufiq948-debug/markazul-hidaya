@@ -103,11 +103,15 @@ export function verifyRequest(req: NextRequest, portal?: PortalKind): SessionUse
   const header = String(req.headers.get('authorization') || '');
   const bearerToken = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
   if (bearerToken) {
-    return verifyToken(bearerToken);
+    const bearerUser = verifyToken(bearerToken);
+    if (bearerUser && (!portal || bearerUser.portal === portal)) {
+      return bearerUser;
+    }
   }
   if (portal) {
     const cookieToken = req.cookies.get(sessionCookieName(portal))?.value || '';
-    return verifyToken(cookieToken);
+    const cookieUser = verifyToken(cookieToken);
+    return cookieUser && cookieUser.portal === portal ? cookieUser : null;
   }
   const schoolToken = req.cookies.get(SESSION_COOKIE)?.value || '';
   const collegeToken = req.cookies.get(COLLEGE_SESSION_COOKIE)?.value || '';

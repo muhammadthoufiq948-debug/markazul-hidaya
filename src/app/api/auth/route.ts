@@ -8,7 +8,10 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   try {
-    const user = verifyRequest(req);
+    const portalParam = req.nextUrl.searchParams.get('portal');
+    const portal: PortalKind | undefined =
+      portalParam === 'college' ? 'college' : portalParam === 'school' ? 'school' : undefined;
+    const user = verifyRequest(req, portal);
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
     }
