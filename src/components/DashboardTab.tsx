@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import type { SchoolDB, SessionUser } from '@/types/school';
-import { teacherAssignedClasses } from '@/lib/helpers';
+import type { AttendanceStatus, SchoolDB, SessionUser } from '@/types/school';
+import { byGenderThenRoll, holOn, teacherAssignedClasses, todayISO } from '@/lib/helpers';
 
 function isPucClass(cls: string): boolean {
   return /^puc\b/i.test((cls || '').trim());
@@ -48,6 +48,7 @@ export function DashboardTab({
   onRegisterStudent,
 }: DashboardTabProps) {
   const [selectedCourse, setSelectedCourse] = useState<string>('ALL');
+  const [histDate, setHistDate] = useState<string>(todayISO);
   const isCollege = me.portal === 'college';
   const activeStudents = (db.students || []).filter((st) => st.status !== 'Archived');
 
@@ -119,8 +120,110 @@ export function DashboardTab({
   }
 
   if (me.role === 'teacher') {
-    const assigned = teacherAssignedClasses(db, me.id);
-    const ownStudents = activeStudents.filter((st) => assigned.includes(st.cls));
+    const schoolAssigned = teacherAssignedClasses(db, me.id);
+    const teacherRec = (db.teachers || []).find((t) => t.id === me.id);
+    const madrasaSet = new Set<string>(
+      Object.keys(db.madrasaClassTeachers || {}).filter(
+        (c) => db.madrasaClassTeachers?.[c] === me.id
+      )
+    );
+    if (teacherRec?.madrasaClass) madrasaSet.add(teacherRec.madrasaClass);
+    (teacherRec?.madrasaClasses || []).forEach((c) => {
+      if (c) madrasaSet.add(c);
+    });
+    const madrasaAssigned = (db.madrasaClasses || []).filter((c) => madrasaSet.has(c));
+
+    const ownStudents = activeStudents.filter(
+      (st) => schoolAssigned.includes(st.cls) || madrasaAssigned.includes(st.madrasaCls || '')
+    );
+    const totalAssignedCount = schoolAssigned.length + madrasaAssigned.length;
+
+    const classRows: Array<{
+      key: string;
+      cls: string;
+      portal: 'School' | 'Madrasa';
+      count: number;
+    }> = [
+      ...schoolAssigned.map((cls) => ({
+        key: `school-${cls}`,
+        cls,
+        portal: 'School' as const,
+        count: activeStudents.filter((st) => st.cls === cls).length,
+      })),
+      ...madrasaAssigned.map((cls) => ({
+        key: `madrasa-${cls}`,
+        cls,
+        portal: 'Madrasa' as const,
+        count: activeStudents.filter((st) => st.madrasaCls === cls).length,
+      })),
+    ];
+
+    const histHoliday = holOn(db, histDate);
+
+    // Collect recent dates where attendance was recorded for this teacher's classes
+    const recentDateSet = new Set<string>();
+    for (const k of Object.keys(db.att || {})) {
+      const [c, d] = k.split('|');
+      if (d && schoolAssigned.includes(c)) recentDateSet.add(d);
+    }
+    for (const k of Object.keys(db.madrasaAtt || {})) {
+      const [c, d] = k.split('|');
+      if (d && madrasaAssigned.includes(c)) recentDateSet.add(d);
+    }
+    const recentDates = Array.from(recentDateSet).sort().reverse().slice(0, 7);
+
+    const dailySummaries = classRows.map((row) => {
+      const clsStudents = activeStudents
+        .filter((st) => (row.portal === 'Madrasa' ? st.madrasaCls === row.cls : st.cls === row.cls))
+        .sort(byGenderThenRoll);
+
+      let rec: Record<string, AttendanceStatus> | undefined;
+      if (row.portal === 'Madrasa') {
+        rec = db.madrasaAtt?.[`${row.cls}|${histDate}`];
+      } else {
+        const prefix = `${row.cls}|${histDate}`;
+        const matchingKey = Object.keys(db.att || {}).find(
+          (k) => k === prefix || k.startsWith(`${prefix}|`)
+        );
+        if (matchingKey) rec = db.att[matchingKey];
+      }
+
+      let present = 0;
+      let absent = 0;
+      let leave = 0;
+      if (rec) {
+        for (const st of clsStudents) {
+          const v = rec[st.id];
+          if (v === 'A') absent++;
+          else if (v === 'L') leave++;
+          else if (v === 'P') present++;
+        }
+      }
+
+      return {
+        ...row,
+        marked: Boolean(rec && Object.keys(rec).length),
+        present,
+        absent,
+        leave,
+        clsStudents,
+        rec,
+      };
+    });
+
+    const dailyDetails = dailySummaries.flatMap((sum) => {
+      if (!sum.rec) return [];
+      return sum.clsStudents
+        .filter((st) => sum.rec?.[st.id])
+        .map((st) => ({
+          id: `${sum.key}-${st.id}`,
+          roll: st.roll || '-',
+          name: st.name,
+          cls: sum.cls,
+          status: sum.rec?.[st.id] as AttendanceStatus,
+        }));
+    });
+
     return (
       <>
         <h2 className="t">Welcome, {me.name}</h2>
@@ -130,12 +233,12 @@ export function DashboardTab({
             <small>Total students</small>
           </div>
           <div className="stat">
-            <b>{assigned.length}</b>
+            <b>{totalAssignedCount}</b>
             <small>Assigned classes</small>
           </div>
         </div>
         <h3>Students by class</h3>
-        {assigned.length ? (
+        {classRows.length ? (
           <div className="tw">
             <table>
               <tbody>
@@ -143,10 +246,13 @@ export function DashboardTab({
                   <th>Class</th>
                   <th>Students</th>
                 </tr>
-                {assigned.map((cls) => (
-                  <tr key={cls}>
-                    <td>{cls}</td>
-                    <td>{activeStudents.filter((st) => st.cls === cls).length}</td>
+                {classRows.map((row) => (
+                  <tr key={row.key}>
+                    <td>
+                      {row.cls}
+                      {row.portal === 'Madrasa' ? ' (Madrasa)' : ''}
+                    </td>
+                    <td>{row.count}</td>
                   </tr>
                 ))}
               </tbody>
@@ -155,6 +261,97 @@ export function DashboardTab({
         ) : (
           <p className="mut">No classes are assigned to you yet.</p>
         )}
+
+        <h3>Daily Attendance History</h3>
+        <div className="fm" style={{ alignItems: 'center' }}>
+          <input
+            type="date"
+            value={histDate}
+            onChange={(e) => setHistDate(e.target.value || todayISO())}
+            aria-label="Attendance history date"
+            style={{ flex: '0 1 200px' }}
+          />
+          {recentDates.map((d) => (
+            <button
+              key={d}
+              type="button"
+              className={histDate === d ? 'b' : 'out'}
+              onClick={() => setHistDate(d)}
+            >
+              {d}
+            </button>
+          ))}
+        </div>
+        {histHoliday ? (
+          <div className="demo">
+            {histDate} is a holiday: {histHoliday.r}.
+          </div>
+        ) : dailySummaries.length ? (
+          <>
+            <div className="tw">
+              <table>
+                <tbody>
+                  <tr>
+                    <th>Class</th>
+                    <th>Present</th>
+                    <th>Absent</th>
+                    <th>Leave</th>
+                    <th>Status</th>
+                  </tr>
+                  {dailySummaries.map((sum) => (
+                    <tr key={sum.key}>
+                      <td>
+                        {sum.cls}
+                        {sum.portal === 'Madrasa' ? ' (Madrasa)' : ''}
+                      </td>
+                      <td>{sum.marked ? sum.present : '-'}</td>
+                      <td>{sum.marked ? sum.absent : '-'}</td>
+                      <td>{sum.marked ? sum.leave : '-'}</td>
+                      <td>{sum.marked ? 'Marked' : 'Not marked'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {dailyDetails.length > 0 && (
+              <div className="tw">
+                <table>
+                  <tbody>
+                    <tr>
+                      <th>Roll</th>
+                      <th>Student</th>
+                      <th>Class</th>
+                      <th>Status</th>
+                    </tr>
+                    {dailyDetails.map((d) => (
+                      <tr key={d.id}>
+                        <td>{d.roll}</td>
+                        <td>{d.name}</td>
+                        <td>{d.cls}</td>
+                        <td
+                          style={{
+                            color:
+                              d.status === 'A'
+                                ? 'var(--red)'
+                                : d.status === 'L'
+                                  ? '#e0a100'
+                                  : 'var(--green)',
+                            fontWeight: 600,
+                          }}
+                        >
+                          {d.status === 'A' ? 'Absent' : d.status === 'L' ? 'Leave' : 'Present'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
+        ) : (
+          <p className="mut">No classes are assigned to you yet.</p>
+        )}
+
         <h3>Student details</h3>
         {ownStudents.length ? (
           <div className="tw">
@@ -168,7 +365,7 @@ export function DashboardTab({
                 {ownStudents.slice(0, 15).map((st) => (
                   <tr key={st.id}>
                     <td>{st.name || '-'}</td>
-                    <td>{st.cls || '-'}</td>
+                    <td>{st.madrasaCls || st.cls || '-'}</td>
                     <td>{st.adm || st.roll || '-'}</td>
                   </tr>
                 ))}
@@ -179,9 +376,16 @@ export function DashboardTab({
           <p className="mut">No students are assigned to your classes.</p>
         )}
         <div className="fm">
-          <button type="button" className="b" onClick={() => onNavigateTab('Students')}>
-            View students
-          </button>
+          {schoolAssigned.length > 0 && (
+            <button type="button" className="b" onClick={() => onNavigateTab('Students')}>
+              View students
+            </button>
+          )}
+          {madrasaAssigned.length > 0 && (
+            <button type="button" className="b" onClick={() => onNavigateTab('Madrasa Attendance')}>
+              Madrasa Attendance
+            </button>
+          )}
           <button type="button" className="b" onClick={() => onNavigateTab('My timetable')}>
             My timetable
           </button>
