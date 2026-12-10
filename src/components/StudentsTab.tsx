@@ -793,6 +793,7 @@ export function StudentsTab({
               <th>{isMadrasa ? 'Roll no.' : 'Phone'}</th>
               <th>Class</th>
               <th>Status</th>
+              <th>Gender</th>
               <th>{isAdmin ? 'Actions' : ''}</th>
             </tr>
             {list.length ? (
@@ -803,6 +804,7 @@ export function StudentsTab({
                   <td>{isMadrasa ? s.roll || '-' : s.phone}</td>
                   <td>{isMadrasa ? s.madrasaCls || '-' : s.cls || '-'}</td>
                   <td>{s.status || 'Active'}</td>
+                  <td>{s.gender || '-'}</td>
                   <td>
                     <button type="button" className="b" onClick={() => onSelectStudent(s.id)}>
                       View profile
@@ -833,7 +835,7 @@ export function StudentsTab({
               ))
             ) : (
               <tr>
-                <td colSpan={6} className="mut">
+                <td colSpan={7} className="mut">
                   Nothing here yet.
                 </td>
               </tr>
