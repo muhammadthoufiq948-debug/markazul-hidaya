@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type CSSProperties } from 'react';
-import { TABS_BY_ROLE, currentDateText } from '@/lib/helpers';
+import { currentDateText, getTabsForUser } from '@/lib/helpers';
 import type { SchoolDB, SessionUser } from '@/types/school';
 import { AcademicsTabProxy } from './AcademicsProxy';
 import {
@@ -41,7 +41,7 @@ interface AppShellProps {
 }
 
 export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppShellProps) {
-  const tabs = TABS_BY_ROLE[me.role] || [];
+  const tabs = getTabsForUser(me.role, me.portal);
   const [activeTab, setActiveTab] = useState<string>(tabs[0] || 'Dashboard');
   const [menuOpen, setMenuOpen] = useState(false);
   const [viewStudentId, setViewStudentId] = useState<string | null>(null);
@@ -99,7 +99,11 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
     switch (resolvedTab) {
       case 'Dashboard':
       case 'My dashboard':
-        return <DashboardTab db={db} me={me} onNavigateTab={handleSelectTab} />;
+        return <DashboardTab key="all" initialStream="all" db={db} me={me} onNavigateTab={handleSelectTab} />;
+      case 'PUC':
+        return <DashboardTab key="puc" initialStream="puc" db={db} me={me} onNavigateTab={handleSelectTab} />;
+      case 'DEGREE':
+        return <DashboardTab key="degree" initialStream="degree" db={db} me={me} onNavigateTab={handleSelectTab} />;
       case 'Students':
         return (
           <StudentsTab

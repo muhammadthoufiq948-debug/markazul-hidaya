@@ -15,6 +15,7 @@ function isDegreeClass(cls: string): boolean {
 interface DashboardTabProps {
   db: SchoolDB;
   me: SessionUser;
+  initialStream?: 'all' | 'puc' | 'degree';
   onNavigateTab: (tab: string) => void;
 }
 
@@ -38,8 +39,13 @@ function NoticesSummary({ db }: { db: SchoolDB }) {
   );
 }
 
-export function DashboardTab({ db, me, onNavigateTab }: DashboardTabProps) {
-  const [collegeStream, setCollegeStream] = useState<'all' | 'puc' | 'degree'>('all');
+export function DashboardTab({
+  db,
+  me,
+  initialStream = 'all',
+  onNavigateTab,
+}: DashboardTabProps) {
+  const [collegeStream, setCollegeStream] = useState<'all' | 'puc' | 'degree'>(initialStream);
   const isCollege = me.portal === 'college';
   const activeStudents = (db.students || []).filter((st) => st.status !== 'Archived');
 

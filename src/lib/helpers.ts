@@ -1,4 +1,4 @@
-import type { Holiday, PeriodEntry, SchoolDB, Student, UserRole } from '@/types/school';
+import type { Holiday, PeriodEntry, PortalKind, SchoolDB, Student, UserRole } from '@/types/school';
 
 export const DAYS = [
   'Sunday',
@@ -69,6 +69,21 @@ export const TABS_BY_ROLE: Record<UserRole, string[]> = {
     'Complaint Box',
   ],
 };
+
+export function getTabsForUser(role: UserRole, portal?: PortalKind): string[] {
+  const base = TABS_BY_ROLE[role] || [];
+  if (portal !== 'college') return base;
+  const filtered = base.filter(
+    (tab) => tab !== 'Madrasa Teachers' && tab !== 'Madrasa Attendance'
+  );
+  if (role === 'admin' || role === 'teacher') {
+    const idx = filtered.indexOf('Dashboard');
+    if (idx >= 0) {
+      return [...filtered.slice(0, idx + 1), 'PUC', 'DEGREE', ...filtered.slice(idx + 1)];
+    }
+  }
+  return filtered;
+}
 
 export function uid(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
