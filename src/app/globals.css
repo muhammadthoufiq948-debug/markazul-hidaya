@@ -290,6 +290,61 @@ button {
   line-height: 1.75;
 }
 
+.control-card {
+  width: 100%;
+  margin-top: 20px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  text-align: left;
+  padding: 20px 24px;
+}
+
+.control-photo {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top center;
+  border: 2px solid rgba(31, 169, 113, 0.75);
+  flex-shrink: 0;
+}
+
+.control-info {
+  min-width: 0;
+}
+
+.control-tag {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--green);
+  margin-bottom: 4px;
+}
+
+.control-card h2 {
+  margin: 0 0 4px;
+  font-size: 1.15rem;
+  letter-spacing: 0.01em;
+}
+
+.control-card h2::before {
+  display: none;
+}
+
+@media (max-width: 560px) {
+  .control-card {
+    gap: 14px;
+    padding: 16px 18px;
+  }
+  .control-photo {
+    width: 64px;
+    height: 64px;
+  }
+}
+
 .foot {
   margin-top: 28px;
   font-size: 0.92rem;

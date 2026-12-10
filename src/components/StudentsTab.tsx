@@ -657,13 +657,13 @@ export function StudentsTab({
               />
             </div>
             <div style={{ flex: '1 1 170px' }}>
-              <small className="mut">Bus fee (₹)</small>
+              <small className="mut">Bus fee (Monthly, ₹)</small>
               <input
                 name="monthlyFee"
                 type="number"
                 min="0"
                 step="0.01"
-                placeholder="Enter bus fee"
+                placeholder="Enter monthly bus fee"
                 defaultValue={editingStudent ? String(editingStudent.monthlyFee ?? 0) : '0'}
                 required
               />

@@ -96,6 +96,19 @@ export function PublicHomeView({ branding }: PublicHomeViewProps) {
             </section>
           ))}
         </div>
+
+        <section className="glass control-card" aria-label="Control">
+          <img
+            src="/images/coordinator.jpg"
+            alt="Muhammad Salik Saquafi"
+            className="control-photo"
+          />
+          <div className="control-info">
+            <span className="control-tag">Control</span>
+            <h2>MUHAMMAD SALIK SAQUAFI</h2>
+            <p>Coordinator, Markazul Hidaya Group of Institutions</p>
+          </div>
+        </section>
       </div>
 
       <aside className="dev-credit" aria-label="Website developer">
