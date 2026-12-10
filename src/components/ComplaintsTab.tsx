@@ -32,14 +32,9 @@ export function ComplaintsTab({ db, me, onUpdateDB, onToast }: ComplaintsTabProp
 
   const studentOptions =
     me.role === 'student'
-      ? myStudent
-        ? [myStudent]
-        : []
+      ? []
       : activeStudents.filter((st) => {
           if (selectedCls !== 'All Classes' && st.cls !== selectedCls) return false;
-          if (me.role === 'teacher' && teacherClasses.length && !teacherClasses.includes(st.cls)) {
-            return false;
-          }
           return true;
         });
 
@@ -71,19 +66,17 @@ export function ComplaintsTab({ db, me, onUpdateDB, onToast }: ComplaintsTabProp
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (me.role === 'student') return;
     const cleanMsg = message.trim();
     if (!cleanMsg) {
       onToast('Enter complaint details');
       return;
     }
 
-    const clsValue =
-      me.role === 'student'
-        ? myStudent?.cls || 'All Classes'
-        : selectedCls || 'All Classes';
+    const clsValue = selectedCls || 'All Classes';
 
     const targetStudent = resolvedSid
-      ? activeStudents.find((s) => s.id === resolvedSid) || myStudent
+      ? activeStudents.find((s) => s.id === resolvedSid)
       : undefined;
 
     const item: ComplaintItem = {
@@ -133,63 +126,58 @@ export function ComplaintsTab({ db, me, onUpdateDB, onToast }: ComplaintsTabProp
     <>
       <h2 className="t">Complaint Box</h2>
       <p className="mut">
-        Select a class and optionally a student, then submit a complaint or feedback. Targeted
-        students (or all students in that class) will see it in their Complaint Box.
+        {me.role === 'student'
+          ? 'Complaints or notices posted for you or your class appear below.'
+          : 'Select a class and optionally a student, then submit a complaint or feedback. Targeted students (or all students in that class) will see it in their Complaint Box.'}
       </p>
 
-      <form className="fm" onSubmit={handleSubmit}>
-        <select
-          value={selectedCls}
-          onChange={(e) => {
-            setSelectedCls(e.target.value);
-            setSelectedSid('');
-          }}
-          disabled={me.role === 'student'}
-          aria-label="Class"
-        >
-          {me.role !== 'student' && <option value="All Classes">All Classes</option>}
-          {classOptions.map((cls) => (
-            <option key={cls} value={cls}>
-              {cls}
-            </option>
-          ))}
-          {me.role === 'student' && !classOptions.length && (
+      {me.role !== 'student' && (
+        <form className="fm" onSubmit={handleSubmit}>
+          <select
+            value={selectedCls}
+            onChange={(e) => {
+              setSelectedCls(e.target.value);
+              setSelectedSid('');
+            }}
+            aria-label="Class"
+          >
             <option value="All Classes">All Classes</option>
-          )}
-        </select>
-        <select
-          value={resolvedSid}
-          onChange={(e) => setSelectedSid(e.target.value)}
-          disabled={me.role === 'student'}
-          aria-label="Student name"
-        >
-          {me.role !== 'student' && <option value="">All Students</option>}
-          {studentOptions.map((st) => (
-            <option key={st.id} value={st.id}>
-              {st.name}
-              {st.cls ? ` (${st.cls})` : ''}
-            </option>
-          ))}
-          {me.role === 'student' && !studentOptions.length && (
-            <option value={me.id}>{me.name}</option>
-          )}
-        </select>
-        <input
-          value={subject}
-          onChange={(e) => setSubject(e.target.value)}
-          placeholder="Subject (optional)"
-        />
-        <input
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          placeholder="Write your complaint or feedback"
-          style={{ flex: '3 1 260px' }}
-          required
-        />
-        <button className="b" type="submit">
-          Submit Complaint
-        </button>
-      </form>
+            {classOptions.map((cls) => (
+              <option key={cls} value={cls}>
+                {cls}
+              </option>
+            ))}
+          </select>
+          <select
+            value={resolvedSid}
+            onChange={(e) => setSelectedSid(e.target.value)}
+            aria-label="Student name"
+          >
+            <option value="">All Students</option>
+            {studentOptions.map((st) => (
+              <option key={st.id} value={st.id}>
+                {st.name}
+                {st.cls ? ` (${st.cls})` : ''}
+              </option>
+            ))}
+          </select>
+          <input
+            value={subject}
+            onChange={(e) => setSubject(e.target.value)}
+            placeholder="Subject (optional)"
+          />
+          <input
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            placeholder="Write your complaint or feedback"
+            style={{ flex: '3 1 260px' }}
+            required
+          />
+          <button className="b" type="submit">
+            Submit Complaint
+          </button>
+        </form>
+      )}
 
       {visibleComplaints.length ? (
         <div className="tw">
