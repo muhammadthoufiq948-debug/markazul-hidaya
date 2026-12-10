@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
+    id: '/',
     name: 'MARKAZ PUBLIC SCHOOL',
     short_name: 'Markaz School',
     description:

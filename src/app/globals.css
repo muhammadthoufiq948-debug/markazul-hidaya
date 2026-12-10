@@ -1349,3 +1349,88 @@ td select {
     margin: 12mm;
   }
 }
+
+.pwa-install-wrap {
+  position: fixed;
+  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  left: 16px;
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  background: rgba(10, 26, 51, 0.9);
+  border: 1px solid rgba(31, 169, 113, 0.55);
+  backdrop-filter: blur(10px);
+  border-radius: 999px;
+  padding: 4px 6px 4px 4px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+}
+
+.pwa-install-btn {
+  background: var(--green);
+  color: #fff;
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pwa-install-btn:hover {
+  background: var(--green-d);
+}
+
+.pwa-install-close {
+  background: transparent;
+  border: 0;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 1.1rem;
+  line-height: 1;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+.pwa-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(6, 16, 36, 0.72);
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  padding: 18px;
+}
+
+.pwa-modal {
+  width: 100%;
+  max-width: 400px;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+}
+
+.pwa-modal h3 {
+  margin: 0 0 12px;
+  font-size: 1.1rem;
+}
+
+.pwa-modal ol {
+  margin: 0 0 16px;
+  padding-left: 20px;
+  line-height: 1.6;
+  font-size: 0.92rem;
+}
+
+.pwa-modal li + li {
+  margin-top: 6px;
+}
+
+@media print {
+  .pwa-install-wrap,
+  .pwa-modal-backdrop {
+    display: none !important;
+  }
+}
