@@ -202,17 +202,30 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
           <img
             src={logoSrc}
             alt=""
-            style={{
-              height: 34,
-              width: 34,
-              minWidth: 34,
-              flexShrink: 0,
-              aspectRatio: '1 / 1',
-              objectFit: 'cover',
-              borderRadius: '50%',
-              background: '#fff',
-              padding: 2,
-            }}
+            style={
+              me.portal === 'college'
+                ? {
+                    height: 34,
+                    width: 'auto',
+                    maxWidth: 96,
+                    flexShrink: 0,
+                    objectFit: 'contain',
+                    borderRadius: 6,
+                    background: '#fff',
+                    padding: '2px 4px',
+                  }
+                : {
+                    height: 34,
+                    width: 34,
+                    minWidth: 34,
+                    flexShrink: 0,
+                    aspectRatio: '1 / 1',
+                    objectFit: 'cover',
+                    borderRadius: '50%',
+                    background: '#fff',
+                    padding: 2,
+                  }
+            }
           />
           <span>{institutionName}</span>
         </div>
