@@ -377,6 +377,9 @@ export function MadrasaAttendanceTab({
     );
     const merged = new Set<string>(assignedFromMap);
     if (teacherRecord?.madrasaClass) merged.add(teacherRecord.madrasaClass);
+    (teacherRecord?.madrasaClasses || []).forEach((c) => {
+      if (c) merged.add(c);
+    });
     return allMadrasaClasses.filter((c) => merged.has(c));
   })();
   const [cls, setCls] = useState(availableClasses[0] || '');

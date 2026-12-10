@@ -568,6 +568,9 @@ export function StudentsTab({
     );
     const teacherRec = db.teachers.find((t) => t.id === me.id);
     if (teacherRec?.madrasaClass) assignedFromMap.push(teacherRec.madrasaClass);
+    (teacherRec?.madrasaClasses || []).forEach((c) => {
+      if (c) assignedFromMap.push(c);
+    });
     return Array.from(new Set(assignedFromMap));
   })();
   const list = db.students.filter((s) => {
