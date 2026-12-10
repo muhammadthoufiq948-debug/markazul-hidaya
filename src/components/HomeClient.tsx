@@ -75,7 +75,19 @@ export function HomeClient({ initialUser, initialName, initialLogo }: HomeClient
     if (savedToken) headers.Authorization = `Bearer ${savedToken}`;
 
     try {
-      const dataRes = await fetch(`/api/data?portal=${portal}`, { headers, cache: 'no-store' });
+      let dataRes = await fetch(`/api/data?portal=${portal}`, {
+        headers,
+        credentials: 'include',
+        cache: 'no-store',
+      });
+      if (dataRes.status === 401 && savedToken) {
+        clearClientSession(portal);
+        setToken('');
+        dataRes = await fetch(`/api/data?portal=${portal}`, {
+          credentials: 'include',
+          cache: 'no-store',
+        });
+      }
       if (dataRes.status === 401) {
         await handleLogout();
         return;
@@ -119,6 +131,7 @@ export function HomeClient({ initialUser, initialName, initialLogo }: HomeClient
         const res = await fetch(`/api/data?portal=${portal}`, {
           method: 'PUT',
           headers,
+          credentials: 'include',
           body: JSON.stringify({ data: next }),
         });
         const payload = (await res.json().catch(() => ({}))) as { error?: string };

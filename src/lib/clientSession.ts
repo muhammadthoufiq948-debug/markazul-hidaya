@@ -18,7 +18,7 @@ export function readClientToken(portal: PortalKind = 'school'): string {
     return (
       window.localStorage.getItem(tokenKey(portal)) ||
       window.sessionStorage.getItem(tokenKey(portal)) ||
-      (portal === 'school' ? window.sessionStorage.getItem('mh_token') || '' : '')
+      ''
     );
   } catch {
     return '';
