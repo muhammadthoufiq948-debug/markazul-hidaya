@@ -302,8 +302,8 @@ button {
 
 .dev-credit {
   position: absolute;
-  top: max(12px, env(safe-area-inset-top, 0px));
-  right: 14px;
+  top: max(8px, env(safe-area-inset-top, 0px));
+  right: 10px;
   z-index: 3;
   background: var(--glass);
   border: 1px solid var(--glass-b);
