@@ -202,7 +202,17 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
           <img
             src={logoSrc}
             alt=""
-            style={{ height: 34, width: 34, objectFit: 'contain', borderRadius: '50%' }}
+            style={{
+              height: 34,
+              width: 34,
+              minWidth: 34,
+              flexShrink: 0,
+              aspectRatio: '1 / 1',
+              objectFit: 'cover',
+              borderRadius: '50%',
+              background: '#fff',
+              padding: 2,
+            }}
           />
           <span>{institutionName}</span>
         </div>
