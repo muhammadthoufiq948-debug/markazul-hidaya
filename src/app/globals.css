@@ -300,6 +300,51 @@ button {
   padding: 12px 18px;
 }
 
+.dev-credit {
+  position: absolute;
+  top: max(18px, env(safe-area-inset-top, 0px));
+  right: 20px;
+  z-index: 3;
+  background: var(--glass);
+  border: 1px solid var(--glass-b);
+  backdrop-filter: blur(12px);
+  border-radius: 14px;
+  padding: 10px 16px;
+  text-align: right;
+  color: #fff;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.dev-credit small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+.dev-credit strong {
+  display: block;
+  font-weight: 700;
+}
+
+.dev-credit a {
+  color: var(--green);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.dev-credit a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 720px) {
+  .dev-credit {
+    position: static;
+    margin-top: 28px;
+    text-align: center;
+  }
+}
+
 .intro {
   animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
