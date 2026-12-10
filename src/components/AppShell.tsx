@@ -227,10 +227,19 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
             onViewStudentProfile={handleViewStudentProfile}
             onUpdateDB={onUpdateDB}
             onToast={onToast}
+            onAfterSave={() => handleSelectTab(tabs[0])}
           />
         );
       case 'Madrasa Attendance':
-        return <MadrasaAttendanceTab db={db} me={me} onUpdateDB={onUpdateDB} onToast={onToast} />;
+        return (
+          <MadrasaAttendanceTab
+            db={db}
+            me={me}
+            onUpdateDB={onUpdateDB}
+            onToast={onToast}
+            onAfterSave={() => handleSelectTab(tabs[0])}
+          />
+        );
       case 'Teacher Attendance':
         return <TeacherAttendanceTab db={db} me={me} onUpdateDB={onUpdateDB} onToast={onToast} />;
       case 'My attendance':

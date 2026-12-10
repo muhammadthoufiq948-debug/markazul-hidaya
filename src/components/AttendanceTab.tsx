@@ -21,6 +21,7 @@ interface AttendanceTabProps {
   onViewStudentProfile: (sid: string) => void;
   onUpdateDB: (updater: (prev: SchoolDB) => SchoolDB) => Promise<void>;
   onToast: (msg: string) => void;
+  onAfterSave?: () => void;
 }
 
 export function AttendanceTab({
@@ -31,6 +32,7 @@ export function AttendanceTab({
   onViewStudentProfile,
   onUpdateDB,
   onToast,
+  onAfterSave,
 }: AttendanceTabProps) {
   const [studentMonth, setStudentMonth] = useState(monthISO);
   const teacherAllowed = me.role === 'teacher' ? teacherAssignedClasses(db, me.id) : db.classes;
@@ -40,6 +42,7 @@ export function AttendanceTab({
   const [date, setDate] = useState(initialDate || todayISO());
   const [reportMonth, setReportMonth] = useState(monthISO);
   const [draft, setDraft] = useState<Record<string, AttendanceStatus>>({});
+  const [saving, setSaving] = useState(false);
 
   const activeCls = availableClasses.includes(cls) ? cls : availableClasses[0] || '';
   const attKey = `${activeCls}|${date}`;
@@ -209,11 +212,17 @@ export function AttendanceTab({
       const v = draft[s.id];
       record[s.id] = v === 'A' || v === 'L' ? v : 'P';
     }
-    await onUpdateDB((prev) => ({
-      ...prev,
-      att: { ...prev.att, [attKey]: record },
-    }));
-    onToast('Attendance saved');
+    setSaving(true);
+    try {
+      await onUpdateDB((prev) => ({
+        ...prev,
+        att: { ...prev.att, [attKey]: record },
+      }));
+      onToast('Attendance saved');
+      onAfterSave?.();
+    } finally {
+      setSaving(false);
+    }
   }
 
   if (holiday) {
@@ -289,8 +298,8 @@ export function AttendanceTab({
               );
             })}
           </div>
-          <button type="button" className="b" onClick={handleSaveAttendance}>
-            Save attendance
+          <button type="button" className="b" onClick={handleSaveAttendance} disabled={saving}>
+            {saving ? 'Saving...' : 'Save attendance'}
           </button>
         </>
       ) : (
@@ -361,11 +370,13 @@ export function MadrasaAttendanceTab({
   me,
   onUpdateDB,
   onToast,
+  onAfterSave,
 }: {
   db: SchoolDB;
   me?: SessionUser;
   onUpdateDB: (updater: (prev: SchoolDB) => SchoolDB) => Promise<void>;
   onToast: (msg: string) => void;
+  onAfterSave?: () => void;
 }) {
   const allMadrasaClasses = db.madrasaClasses || [];
   const teacherRecord =
@@ -387,6 +398,7 @@ export function MadrasaAttendanceTab({
   const activeCls = availableClasses.includes(cls) ? cls : availableClasses[0] || '';
   const k = `${activeCls}|${date}`;
   const [draft, setDraft] = useState<Record<string, 'P' | 'A'>>({});
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     const sv = db.madrasaAtt?.[k] || {};
@@ -419,20 +431,53 @@ export function MadrasaAttendanceTab({
     );
   }
 
+  const holiday = holOn(db, date);
+
   const students = db.students
     .filter((s) => s.status !== 'Archived' && s.madrasaCls === activeCls)
     .sort(byGenderThenRoll);
 
   async function handleSave() {
+    if (holiday) {
+      onToast('This day is a holiday');
+      return;
+    }
     const rec: Record<string, 'P' | 'A'> = {};
     students.forEach((s) => {
       rec[s.id] = draft[s.id] === 'A' ? 'A' : 'P';
     });
-    await onUpdateDB((prev) => ({
-      ...prev,
-      madrasaAtt: { ...prev.madrasaAtt, [k]: rec },
-    }));
-    onToast('Madrasa attendance saved');
+    setSaving(true);
+    try {
+      await onUpdateDB((prev) => ({
+        ...prev,
+        madrasaAtt: { ...prev.madrasaAtt, [k]: rec },
+      }));
+      onToast('Madrasa attendance saved');
+      onAfterSave?.();
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (holiday) {
+    return (
+      <>
+        <h2 className="t">Madrasa Attendance</h2>
+        <div className="fm">
+          <select value={activeCls} onChange={(e) => setCls(e.target.value)}>
+            {availableClasses.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value || todayISO())} />
+        </div>
+        <div className="demo">
+          {date} is a holiday: {holiday.r}. Attendance is not taken on holidays.
+        </div>
+      </>
+    );
   }
 
   return (
@@ -481,8 +526,8 @@ export function MadrasaAttendanceTab({
             })}
           </div>
           <div style={{ position: 'sticky', bottom: 16, zIndex: 10 }}>
-            <button type="button" className="b" onClick={handleSave}>
-              Save attendance
+            <button type="button" className="b" onClick={handleSave} disabled={saving}>
+              {saving ? 'Saving...' : 'Save attendance'}
             </button>
           </div>
         </>
