@@ -20,6 +20,7 @@ interface StudentsTabProps {
   db: SchoolDB;
   me: SessionUser;
   portal?: 'school' | 'madrasa';
+  initialCls?: string;
   viewStudentId: string | null;
   onSelectStudent: (id: string | null) => void;
   onUpdateDB: (updater: (prev: SchoolDB) => SchoolDB) => Promise<void>;
@@ -30,6 +31,7 @@ export function StudentsTab({
   db,
   me,
   portal = 'school',
+  initialCls,
   viewStudentId,
   onSelectStudent,
   onUpdateDB,
@@ -597,7 +599,11 @@ export function StudentsTab({
               Editing student: <b>{editingStudent.name}</b>
             </p>
           )}
-          <form key={editingStudent?.id || 'new'} className="fm" onSubmit={handleSaveStudent}>
+          <form
+            key={`${editingStudent?.id || 'new'}-${initialCls || ''}`}
+            className="fm"
+            onSubmit={handleSaveStudent}
+          >
             <div style={{ flex: '1 1 170px' }}>
               <small className="mut">Student name</small>
               <input name="name" defaultValue={editingStudent?.name || ''} required />
@@ -673,8 +679,10 @@ export function StudentsTab({
                 name="cls"
                 defaultValue={
                   isMadrasa
-                    ? editingStudent?.madrasaCls || classOptions[0] || ''
-                    : editingStudent?.cls || classOptions[0] || ''
+                    ? editingStudent?.madrasaCls ||
+                      (initialCls && classOptions.includes(initialCls) ? initialCls : classOptions[0] || '')
+                    : editingStudent?.cls ||
+                      (initialCls && classOptions.includes(initialCls) ? initialCls : classOptions[0] || '')
                 }
                 disabled={!classOptions.length}
               >

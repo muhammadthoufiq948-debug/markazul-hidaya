@@ -17,6 +17,7 @@ interface DashboardTabProps {
   me: SessionUser;
   initialStream?: 'all' | 'puc' | 'degree';
   onNavigateTab: (tab: string) => void;
+  onRegisterStudent?: (cls: string, portal: 'school' | 'madrasa') => void;
 }
 
 function NoticesSummary({ db }: { db: SchoolDB }) {
@@ -44,6 +45,7 @@ export function DashboardTab({
   me,
   initialStream = 'all',
   onNavigateTab,
+  onRegisterStudent,
 }: DashboardTabProps) {
   const [selectedCourse, setSelectedCourse] = useState<string>('ALL');
   const isCollege = me.portal === 'college';
@@ -275,11 +277,23 @@ export function DashboardTab({
               <tr>
                 <th>Class</th>
                 <th>Students</th>
+                {onRegisterStudent && <th>Action</th>}
               </tr>
               {visibleClasses.map((cls) => (
                 <tr key={cls}>
                   <td>{cls}</td>
                   <td>{visibleStudents.filter((st) => st.cls === cls).length}</td>
+                  {onRegisterStudent && (
+                    <td>
+                      <button
+                        type="button"
+                        className="b"
+                        onClick={() => onRegisterStudent(cls, 'school')}
+                      >
+                        Register student
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -287,6 +301,52 @@ export function DashboardTab({
         </div>
       ) : (
         <p className="mut">No classes created yet.</p>
+      )}
+      {!isCollege && (
+        <>
+          <h3>Madrasa students by class</h3>
+          {(db.madrasaClasses || []).length ? (
+            <div className="tw">
+              <table>
+                <tbody>
+                  <tr>
+                    <th>Madrasa Class</th>
+                    <th>Students</th>
+                    {onRegisterStudent && <th>Action</th>}
+                  </tr>
+                  {(db.madrasaClasses || []).map((cls) => (
+                    <tr key={cls}>
+                      <td>{cls}</td>
+                      <td>{activeStudents.filter((st) => st.madrasaCls === cls).length}</td>
+                      {onRegisterStudent && (
+                        <td>
+                          <button
+                            type="button"
+                            className="b"
+                            onClick={() => onRegisterStudent(cls, 'madrasa')}
+                          >
+                            Register student
+                          </button>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="mut">
+              No Madrasa classes created yet.{' '}
+              <button
+                type="button"
+                className="link"
+                onClick={() => onNavigateTab('Madrasa Classes')}
+              >
+                Add Madrasa classes
+              </button>
+            </p>
+          )}
+        </>
       )}
       <h3>Student details</h3>
       {recent.length ? (
@@ -318,6 +378,16 @@ export function DashboardTab({
         <button type="button" className="b" onClick={() => onNavigateTab('Classes and timetable')}>
           Manage classes
         </button>
+        {!isCollege && (
+          <>
+            <button type="button" className="b" onClick={() => onNavigateTab('Madrasa Students')}>
+              Manage Madrasa students
+            </button>
+            <button type="button" className="b" onClick={() => onNavigateTab('Madrasa Classes')}>
+              Manage Madrasa classes
+            </button>
+          </>
+        )}
       </div>
       <NoticesSummary db={db} />
     </>

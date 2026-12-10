@@ -45,6 +45,7 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
   const [activeTab, setActiveTab] = useState<string>(tabs[0] || 'Dashboard');
   const [menuOpen, setMenuOpen] = useState(false);
   const [viewStudentId, setViewStudentId] = useState<string | null>(null);
+  const [regPreselectCls, setRegPreselectCls] = useState<string>('');
   const [attPreselect, setAttPreselect] = useState<{
     cls?: string;
     date?: string;
@@ -104,10 +105,19 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
   function handleSelectTab(tab: string) {
     setActiveTab(tab);
     setViewStudentId(null);
+    setRegPreselectCls('');
     setMenuOpen(false);
     if (tab === 'Dashboard' || tab === 'My dashboard') {
       window.scrollTo(0, 0);
     }
+  }
+
+  function handleRegisterStudent(cls: string, targetPortal: 'school' | 'madrasa') {
+    setRegPreselectCls(cls);
+    setViewStudentId(null);
+    setMenuOpen(false);
+    setActiveTab(targetPortal === 'madrasa' ? 'Madrasa Students' : 'Students');
+    window.scrollTo(0, 0);
   }
 
   function handleViewStudentProfile(sid: string) {
@@ -127,17 +137,45 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
     switch (resolvedTab) {
       case 'Dashboard':
       case 'My dashboard':
-        return <DashboardTab key="all" initialStream="all" db={db} me={me} onNavigateTab={handleSelectTab} />;
+        return (
+          <DashboardTab
+            key="all"
+            initialStream="all"
+            db={db}
+            me={me}
+            onNavigateTab={handleSelectTab}
+            onRegisterStudent={me.role === 'admin' ? handleRegisterStudent : undefined}
+          />
+        );
       case 'PUC':
-        return <DashboardTab key="puc" initialStream="puc" db={db} me={me} onNavigateTab={handleSelectTab} />;
+        return (
+          <DashboardTab
+            key="puc"
+            initialStream="puc"
+            db={db}
+            me={me}
+            onNavigateTab={handleSelectTab}
+            onRegisterStudent={me.role === 'admin' ? handleRegisterStudent : undefined}
+          />
+        );
       case 'DEGREE':
-        return <DashboardTab key="degree" initialStream="degree" db={db} me={me} onNavigateTab={handleSelectTab} />;
+        return (
+          <DashboardTab
+            key="degree"
+            initialStream="degree"
+            db={db}
+            me={me}
+            onNavigateTab={handleSelectTab}
+            onRegisterStudent={me.role === 'admin' ? handleRegisterStudent : undefined}
+          />
+        );
       case 'Students':
         return (
           <StudentsTab
             key="school-students"
             db={db}
             me={me}
+            initialCls={regPreselectCls}
             viewStudentId={viewStudentId}
             onSelectStudent={setViewStudentId}
             onUpdateDB={onUpdateDB}
@@ -151,6 +189,7 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
             portal="madrasa"
             db={db}
             me={me}
+            initialCls={regPreselectCls}
             viewStudentId={viewStudentId}
             onSelectStudent={setViewStudentId}
             onUpdateDB={onUpdateDB}
