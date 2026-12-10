@@ -229,36 +229,38 @@ export function LoginView({
             <path d="M10 0L12 8L20 10L12 12L10 20L8 12L0 10L8 8z" />
           </svg>
         </div>
-        <div
-          className="crest"
-          aria-hidden="true"
-          style={
-            portal === 'college'
-              ? {
-                  borderRadius: 12,
-                  width: 'auto',
-                  maxWidth: 180,
-                  height: 68,
-                  padding: '6px 12px',
-                }
-              : undefined
-          }
-        >
-          <img
-            src={logoSrc}
-            alt=""
-            style={{
-              width: portal === 'college' ? 'auto' : '100%',
-              height: '100%',
-              maxWidth: '100%',
-              objectFit: 'contain',
-              borderRadius: portal === 'college' ? 6 : '50%',
-            }}
-          />
-        </div>
-        <div>
-          <h2>{institutionName}</h2>
-          <p>Knowledge, character and community, in one place.</p>
+        <div className="side-brand">
+          <div
+            className="crest"
+            aria-hidden="true"
+            style={
+              portal === 'college'
+                ? {
+                    borderRadius: 14,
+                    width: 'auto',
+                    maxWidth: 220,
+                    height: 84,
+                    padding: '8px 16px',
+                  }
+                : undefined
+            }
+          >
+            <img
+              src={logoSrc}
+              alt=""
+              style={{
+                width: portal === 'college' ? 'auto' : '100%',
+                height: '100%',
+                maxWidth: '100%',
+                objectFit: 'contain',
+                borderRadius: portal === 'college' ? 6 : '50%',
+              }}
+            />
+          </div>
+          <div>
+            <h2>{institutionName}</h2>
+            <p>Knowledge, character and community, in one place.</p>
+          </div>
         </div>
       </aside>
 
