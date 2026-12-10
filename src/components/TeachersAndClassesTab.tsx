@@ -63,7 +63,7 @@ export function TeachersTab({ db, portal = 'school', onUpdateDB, onToast }: Teac
   const visibleTeachers = (db.teachers || []).filter(
     (t) => (t.category || 'school') === portal
   );
-  const madrasaClasses = db.classes || [];
+  const madrasaClasses = db.madrasaClasses || [];
   const madrasaClassTeachers = db.madrasaClassTeachers || {};
   const [selectedMadrasaCls, setSelectedMadrasaCls] = useState(madrasaClasses[0] || '');
   const activeMadrasaCls = madrasaClasses.includes(selectedMadrasaCls)
@@ -595,7 +595,7 @@ export function TeachersTab({ db, portal = 'school', onUpdateDB, onToast }: Teac
                     const teacherName =
                       db.teachers.find((t) => t.id === assignedTid)?.name || '-';
                     const studentCount = db.students.filter(
-                      (s) => s.status !== 'Archived' && s.cls === c
+                      (s) => s.status !== 'Archived' && s.madrasaCls === c
                     ).length;
                     return (
                       <tr key={c}>
@@ -623,32 +623,47 @@ export function TeachersTab({ db, portal = 'school', onUpdateDB, onToast }: Teac
 
 interface ClassesTabProps {
   db: SchoolDB;
+  portal?: 'school' | 'madrasa';
   onUpdateDB: (updater: (prev: SchoolDB) => SchoolDB) => Promise<void>;
   onToast: (msg: string) => void;
 }
 
-export function ClassesTab({ db, onUpdateDB, onToast }: ClassesTabProps) {
-  const [selectedCls, setSelectedCls] = useState(db.classes[0] || '');
+export function ClassesTab({ db, portal = 'school', onUpdateDB, onToast }: ClassesTabProps) {
+  const isMadrasa = portal === 'madrasa';
+  const classList = isMadrasa ? db.madrasaClasses || [] : db.classes;
+  const madrasaTeachers = db.teachers.filter((t) => t.category === 'madrasa');
+  const teacherOptions = isMadrasa && madrasaTeachers.length ? madrasaTeachers : db.teachers;
+
+  const [selectedCls, setSelectedCls] = useState(classList[0] || '');
   const [newClassName, setNewClassName] = useState('');
   const [editingCls, setEditingCls] = useState<string | null>(null);
   const [editClassName, setEditClassName] = useState('');
   const [editTeacherId, setEditTeacherId] = useState('');
 
-  const activeCls = db.classes.includes(selectedCls) ? selectedCls : db.classes[0] || '';
+  const activeCls = classList.includes(selectedCls) ? selectedCls : classList[0] || '';
   const currentPeriod: PeriodEntry =
-    (activeCls && (db.periods?.[activeCls]?.[0] || dayPeriods(db, activeCls, 0)[0])) || {};
+    (!isMadrasa && activeCls && (db.periods?.[activeCls]?.[0] || dayPeriods(db, activeCls, 0)[0])) || {};
 
-  const [teacherId, setTeacherId] = useState(currentPeriod.t || '');
+  function getClassTeacherId(cls: string): string {
+    if (isMadrasa) {
+      return db.madrasaClassTeachers?.[cls] || '';
+    }
+    return db.periods?.[cls]?.[0]?.t || dayPeriods(db, cls, 0)[0]?.t || '';
+  }
+
+  const [teacherId, setTeacherId] = useState(
+    isMadrasa ? (activeCls && db.madrasaClassTeachers?.[activeCls]) || '' : currentPeriod.t || ''
+  );
 
   useEffect(() => {
+    if (isMadrasa) {
+      setTeacherId((activeCls && db.madrasaClassTeachers?.[activeCls]) || '');
+      return;
+    }
     const p =
       (activeCls && (db.periods?.[activeCls]?.[0] || dayPeriods(db, activeCls, 0)[0])) || {};
     setTeacherId(p.t || '');
-  }, [activeCls, db]);
-
-  function getClassTeacherId(cls: string): string {
-    return db.periods?.[cls]?.[0]?.t || dayPeriods(db, cls, 0)[0]?.t || '';
-  }
+  }, [activeCls, db, isMadrasa]);
 
   function buildClassTeacherSchedule(tid: string) {
     const entry: PeriodEntry = tid ? { t: tid } : {};
@@ -673,20 +688,36 @@ export function ClassesTab({ db, onUpdateDB, onToast }: ClassesTabProps) {
       onToast('Enter a class name');
       return;
     }
-    if (db.classes.some((c) => c.toLowerCase() === cn.toLowerCase())) {
+    if (classList.some((c) => c.toLowerCase() === cn.toLowerCase())) {
       onToast('Class already exists');
       return;
     }
-    await onUpdateDB((prev) => ({ ...prev, classes: [...prev.classes, cn] }));
+    await onUpdateDB((prev) =>
+      isMadrasa
+        ? { ...prev, madrasaClasses: [...(prev.madrasaClasses || []), cn] }
+        : { ...prev, classes: [...prev.classes, cn] }
+    );
     setSelectedCls(cn);
     setNewClassName('');
-    onToast('Class added');
+    onToast(isMadrasa ? 'Madrasa class added' : 'Class added');
   }
 
   async function handleSaveClassTeacher(e: FormEvent) {
     e.preventDefault();
     if (!activeCls) {
       onToast('Add a class first');
+      return;
+    }
+    if (isMadrasa) {
+      await onUpdateDB((prev) => ({
+        ...prev,
+        ...assignTeacherMadrasaClass(prev, teacherId, activeCls),
+      }));
+      onToast(
+        teacherId
+          ? `Madrasa class teacher saved for ${activeCls}`
+          : `Madrasa class teacher cleared for ${activeCls}`
+      );
       return;
     }
     const { periodList, allDays } = buildClassTeacherSchedule(teacherId);
@@ -715,14 +746,48 @@ export function ClassesTab({ db, onUpdateDB, onToast }: ClassesTabProps) {
     }
     if (
       nextCls.toLowerCase() !== oldCls.toLowerCase() &&
-      db.classes.some((c) => c !== oldCls && c.toLowerCase() === nextCls.toLowerCase())
+      classList.some((c) => c !== oldCls && c.toLowerCase() === nextCls.toLowerCase())
     ) {
       onToast('Class already exists');
       return;
     }
 
-    const { periodList, allDays } = buildClassTeacherSchedule(editTeacherId);
     const renamed = nextCls !== oldCls;
+
+    if (isMadrasa) {
+      await onUpdateDB((prev) => {
+        const nextMap = { ...(prev.madrasaClassTeachers || {}) };
+        if (renamed) delete nextMap[oldCls];
+        const withClass: SchoolDB = {
+          ...prev,
+          madrasaClasses: (prev.madrasaClasses || []).map((c) => (c === oldCls ? nextCls : c)),
+          madrasaClassTeachers: nextMap,
+          students: renamed
+            ? prev.students.map((st) =>
+                st.madrasaCls === oldCls ? { ...st, madrasaCls: nextCls } : st
+              )
+            : prev.students,
+          teachers: renamed
+            ? prev.teachers.map((t) =>
+                t.madrasaClass === oldCls ? { ...t, madrasaClass: nextCls } : t
+              )
+            : prev.teachers,
+          madrasaAtt: renamed
+            ? renameAttendanceKeys(prev.madrasaAtt, oldCls, nextCls)
+            : prev.madrasaAtt,
+        };
+        return {
+          ...withClass,
+          ...assignTeacherMadrasaClass(withClass, editTeacherId, nextCls),
+        };
+      });
+      if (activeCls === oldCls) setSelectedCls(nextCls);
+      setEditingCls(null);
+      onToast('Madrasa class updated');
+      return;
+    }
+
+    const { periodList, allDays } = buildClassTeacherSchedule(editTeacherId);
 
     await onUpdateDB((prev) => {
       const nextPeriods = { ...prev.periods };
@@ -768,6 +833,30 @@ export function ClassesTab({ db, onUpdateDB, onToast }: ClassesTabProps) {
   }
 
   async function handleRemoveClass(cls: string) {
+    if (isMadrasa) {
+      if (db.students.some((s) => s.madrasaCls === cls)) {
+        onToast('Move or remove the Madrasa students of this class first');
+        return;
+      }
+      if (!window.confirm(`Remove Madrasa class ${cls}?`)) return;
+      await onUpdateDB((prev) => {
+        const nextMap = { ...(prev.madrasaClassTeachers || {}) };
+        delete nextMap[cls];
+        return {
+          ...prev,
+          madrasaClasses: (prev.madrasaClasses || []).filter((c) => c !== cls),
+          madrasaClassTeachers: nextMap,
+          teachers: prev.teachers.map((t) =>
+            t.madrasaClass === cls ? { ...t, madrasaClass: '' } : t
+          ),
+        };
+      });
+      if (activeCls === cls) {
+        setSelectedCls(classList.find((c) => c !== cls) || '');
+      }
+      return;
+    }
+
     if (db.students.some((s) => s.cls === cls)) {
       onToast('Move or remove the students of this class first');
       return;
@@ -801,27 +890,31 @@ export function ClassesTab({ db, onUpdateDB, onToast }: ClassesTabProps) {
 
   return (
     <>
-      <h2 className="t">Classes</h2>
+      <h2 className="t">{isMadrasa ? 'Madrasa Classes' : 'Classes'}</h2>
       <form className="fm" onSubmit={handleAddClass}>
         <input
           value={newClassName}
           onChange={(e) => setNewClassName(e.target.value)}
-          placeholder="Enter new class name (e.g. LKG A)"
+          placeholder={
+            isMadrasa
+              ? 'Enter new Madrasa class name (e.g. Class 1)'
+              : 'Enter new class name (e.g. LKG A)'
+          }
           required
         />
-        <button className="b">Add class</button>
+        <button className="b">{isMadrasa ? 'Add Madrasa class' : 'Add class'}</button>
       </form>
 
-      <h3>Assign Class Teacher</h3>
+      <h3>{isMadrasa ? 'Assign Madrasa Class Teacher' : 'Assign Class Teacher'}</h3>
       <form className="fm" onSubmit={handleSaveClassTeacher}>
         <select
           value={activeCls}
           onChange={(e) => setSelectedCls(e.target.value)}
-          disabled={!db.classes.length}
+          disabled={!classList.length}
           aria-label="Class"
         >
-          {db.classes.length ? (
-            db.classes.map((c) => (
+          {classList.length ? (
+            classList.map((c) => (
               <option key={c} value={c}>
                 {c}
               </option>
@@ -833,22 +926,22 @@ export function ClassesTab({ db, onUpdateDB, onToast }: ClassesTabProps) {
         <select
           value={teacherId}
           onChange={(e) => setTeacherId(e.target.value)}
-          disabled={!db.classes.length}
+          disabled={!classList.length}
           aria-label="Class teacher"
         >
           <option value="">Select Class Teacher</option>
-          {db.teachers.map((t) => (
+          {teacherOptions.map((t) => (
             <option key={t.id} value={t.id}>
               {t.name}
             </option>
           ))}
         </select>
-        <button type="submit" className="b" disabled={!db.classes.length}>
+        <button type="submit" className="b" disabled={!classList.length}>
           Save Class Teacher
         </button>
       </form>
 
-      <h3>Classes overview</h3>
+      <h3>{isMadrasa ? 'Madrasa Classes overview' : 'Classes overview'}</h3>
       <div className="tw">
         <table>
           <tbody>
@@ -858,8 +951,8 @@ export function ClassesTab({ db, onUpdateDB, onToast }: ClassesTabProps) {
               <th>Students</th>
               <th />
             </tr>
-            {db.classes.length ? (
-              db.classes.map((c) => {
+            {classList.length ? (
+              classList.map((c) => {
                 const isEditing = editingCls === c;
                 return (
                   <tr key={c}>
@@ -882,7 +975,7 @@ export function ClassesTab({ db, onUpdateDB, onToast }: ClassesTabProps) {
                           aria-label="Edit class teacher"
                         >
                           <option value="">Select Class Teacher</option>
-                          {db.teachers.map((t) => (
+                          {teacherOptions.map((t) => (
                             <option key={t.id} value={t.id}>
                               {t.name}
                             </option>
@@ -892,7 +985,9 @@ export function ClassesTab({ db, onUpdateDB, onToast }: ClassesTabProps) {
                         classTeacherName(c)
                       )}
                     </td>
-                    <td>{db.students.filter((x) => x.cls === c).length}</td>
+                    <td>
+                      {db.students.filter((x) => (isMadrasa ? x.madrasaCls === c : x.cls === c)).length}
+                    </td>
                     <td style={{ whiteSpace: 'nowrap' }}>
                       {isEditing ? (
                         <>

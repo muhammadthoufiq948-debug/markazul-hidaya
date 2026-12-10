@@ -135,6 +135,20 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
       case 'Students':
         return (
           <StudentsTab
+            key="school-students"
+            db={db}
+            me={me}
+            viewStudentId={viewStudentId}
+            onSelectStudent={setViewStudentId}
+            onUpdateDB={onUpdateDB}
+            onToast={onToast}
+          />
+        );
+      case 'Madrasa Students':
+        return (
+          <StudentsTab
+            key="madrasa-students"
+            portal="madrasa"
             db={db}
             me={me}
             viewStudentId={viewStudentId}
@@ -148,7 +162,17 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
       case 'Madrasa Teachers':
         return <TeachersTab db={db} portal="madrasa" onUpdateDB={onUpdateDB} onToast={onToast} />;
       case 'Classes':
-        return <ClassesTab db={db} onUpdateDB={onUpdateDB} onToast={onToast} />;
+        return <ClassesTab key="school-classes" db={db} onUpdateDB={onUpdateDB} onToast={onToast} />;
+      case 'Madrasa Classes':
+        return (
+          <ClassesTab
+            key="madrasa-classes"
+            portal="madrasa"
+            db={db}
+            onUpdateDB={onUpdateDB}
+            onToast={onToast}
+          />
+        );
       case 'Classes and timetable':
         return <ClassesTimetableReadOnly db={db} me={me} />;
       case 'My timetable':

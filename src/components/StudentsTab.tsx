@@ -19,6 +19,7 @@ import { AttendanceChart } from './AttendanceChart';
 interface StudentsTabProps {
   db: SchoolDB;
   me: SessionUser;
+  portal?: 'school' | 'madrasa';
   viewStudentId: string | null;
   onSelectStudent: (id: string | null) => void;
   onUpdateDB: (updater: (prev: SchoolDB) => SchoolDB) => Promise<void>;
@@ -28,11 +29,14 @@ interface StudentsTabProps {
 export function StudentsTab({
   db,
   me,
+  portal = 'school',
   viewStudentId,
   onSelectStudent,
   onUpdateDB,
   onToast,
 }: StudentsTabProps) {
+  const isMadrasa = portal === 'madrasa';
+  const classOptions = isMadrasa ? db.madrasaClasses || [] : db.classes;
   const isAdmin = me.role === 'admin';
   const [search, setSearch] = useState('');
   const [profileMonth, setProfileMonth] = useState('');
@@ -89,6 +93,11 @@ export function StudentsTab({
       }
     }
 
+    if (isMadrasa && !classOptions.length) {
+      onToast('Add a Madrasa class in Madrasa Classes first');
+      return;
+    }
+
     if (editingStudent) {
       const updated: Student = {
         ...editingStudent,
@@ -106,7 +115,12 @@ export function StudentsTab({
         motherPhone: getStr('motherPhone'),
         guardian: getStr('fatherName'),
         gphone: getStr('fatherPhone'),
-        cls: getStr('cls') || editingStudent.cls || db.classes[0] || '',
+        cls: isMadrasa
+          ? editingStudent.cls || ''
+          : getStr('cls') || editingStudent.cls || db.classes[0] || '',
+        madrasaCls: isMadrasa
+          ? getStr('cls') || editingStudent.madrasaCls || classOptions[0] || ''
+          : editingStudent.madrasaCls,
         adm2: getStr('adm2'),
         feeTotal: Math.max(0, Number(getStr('feeTotal')) || 0),
         monthlyFee: Math.max(0, Number(getStr('monthlyFee')) || 0),
@@ -119,7 +133,7 @@ export function StudentsTab({
         students: prev.students.map((s) => (s.id === editingStudent.id ? updated : s)),
       }));
       setEditingStudentId(null);
-      onToast('Student updated');
+      onToast(isMadrasa ? 'Madrasa student updated' : 'Student updated');
       return;
     }
 
@@ -139,7 +153,8 @@ export function StudentsTab({
       motherPhone: getStr('motherPhone'),
       guardian: getStr('fatherName'),
       gphone: getStr('fatherPhone'),
-      cls: getStr('cls') || db.classes[0] || '',
+      cls: isMadrasa ? '' : getStr('cls') || db.classes[0] || '',
+      madrasaCls: isMadrasa ? getStr('cls') || classOptions[0] || '' : undefined,
       batch: '',
       adm2: getStr('adm2'),
       feeTotal: Math.max(0, Number(getStr('feeTotal')) || 0),
@@ -151,7 +166,7 @@ export function StudentsTab({
 
     await onUpdateDB((prev) => ({ ...prev, students: [...prev.students, student] }));
     form.reset();
-    onToast('Student registered');
+    onToast(isMadrasa ? 'Madrasa student registered' : 'Student registered');
   }
 
   async function handleDeleteStudent(student: Student) {
@@ -231,15 +246,17 @@ export function StudentsTab({
       return null;
     }
 
-    const ks = Object.keys(db.att || {})
-      .filter((k) => k.split('|')[0] === s.cls && db.att[k][s.id])
+    const studentCls = isMadrasa ? s.madrasaCls || '' : s.cls;
+    const attSource = isMadrasa ? db.madrasaAtt || {} : db.att || {};
+    const ks = Object.keys(attSource)
+      .filter((k) => k.split('|')[0] === studentCls && attSource[k][s.id])
       .sort()
       .reverse();
     const mo: Record<string, [number, number, number]> = {};
     ks.forEach((k) => {
       const m = (k.split('|')[1] || '').slice(0, 7);
       if (!m) return;
-      const v = db.att[k][s.id];
+      const v = attSource[k][s.id];
       mo[m] = mo[m] || [0, 0, 0];
       if (v === 'A') mo[m][1]++;
       else if (v === 'L') mo[m][2]++;
@@ -543,16 +560,33 @@ export function StudentsTab({
   }
 
   const q = search.trim().toLowerCase();
-  const teacherAllowed = me.role === 'teacher' ? teacherAssignedClasses(db, me.id) : null;
-  const list = db.students.filter(
-    (s) =>
-      (me.role !== 'teacher' || (teacherAllowed && teacherAllowed.includes(s.cls))) &&
-      (!q || [s.name, s.adm, s.phone, s.cls].join(' ').toLowerCase().includes(q))
-  );
+  const teacherAllowed = (() => {
+    if (me.role !== 'teacher') return null;
+    if (!isMadrasa) return teacherAssignedClasses(db, me.id);
+    const assignedFromMap = Object.keys(db.madrasaClassTeachers || {}).filter(
+      (c) => db.madrasaClassTeachers?.[c] === me.id
+    );
+    const teacherRec = db.teachers.find((t) => t.id === me.id);
+    if (teacherRec?.madrasaClass) assignedFromMap.push(teacherRec.madrasaClass);
+    return Array.from(new Set(assignedFromMap));
+  })();
+  const list = db.students.filter((s) => {
+    const studentCls = isMadrasa ? s.madrasaCls || '' : s.cls || '';
+    if (!studentCls) return false;
+    if (me.role === 'teacher' && (!teacherAllowed || !teacherAllowed.includes(studentCls))) {
+      return false;
+    }
+    return !q || [s.name, s.adm, s.phone, studentCls].join(' ').toLowerCase().includes(q);
+  });
 
   return (
     <>
-      <h2 className="t">Students</h2>
+      <h2 className="t">{isMadrasa ? 'Madrasa Students' : 'Students'}</h2>
+      {isAdmin && isMadrasa && !classOptions.length && (
+        <p className="mut" style={{ marginBottom: 12 }}>
+          No Madrasa classes added yet. Please add classes in <b>Madrasa Classes</b> first.
+        </p>
+      )}
       {isAdmin && (
         <>
           {editingStudent && (
@@ -631,13 +665,25 @@ export function StudentsTab({
               />
             </div>
             <div style={{ flex: '1 1 170px' }}>
-              <small className="mut">Class</small>
-              <select name="cls" defaultValue={editingStudent?.cls || db.classes[0] || ''}>
-                {db.classes.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
+              <small className="mut">{isMadrasa ? 'Madrasa Class' : 'Class'}</small>
+              <select
+                name="cls"
+                defaultValue={
+                  isMadrasa
+                    ? editingStudent?.madrasaCls || classOptions[0] || ''
+                    : editingStudent?.cls || classOptions[0] || ''
+                }
+                disabled={!classOptions.length}
+              >
+                {classOptions.length ? (
+                  classOptions.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))
+                ) : (
+                  <option value="">No classes added yet</option>
+                )}
               </select>
             </div>
             <div style={{ flex: '1 1 170px' }}>
@@ -730,7 +776,7 @@ export function StudentsTab({
                   <td>{s.name}</td>
                   <td>{s.adm || '-'}</td>
                   <td>{s.phone}</td>
-                  <td>{s.cls}</td>
+                  <td>{isMadrasa ? s.madrasaCls || '-' : s.cls || '-'}</td>
                   <td>{s.status || 'Active'}</td>
                   <td>
                     <button type="button" className="b" onClick={() => onSelectStudent(s.id)}>

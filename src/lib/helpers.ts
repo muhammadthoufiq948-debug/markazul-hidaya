@@ -14,9 +14,11 @@ export const TABS_BY_ROLE: Record<UserRole, string[]> = {
   admin: [
     'Dashboard',
     'Students',
+    'Madrasa Students',
     'Teachers',
     'Madrasa Teachers',
     'Classes',
+    'Madrasa Classes',
     'Attendance',
     'Teacher Attendance',
     'Madrasa Attendance',
@@ -37,6 +39,7 @@ export const TABS_BY_ROLE: Record<UserRole, string[]> = {
   teacher: [
     'Dashboard',
     'Students',
+    'Madrasa Students',
     'Attendance',
     'My attendance',
     'Madrasa Attendance',
@@ -74,7 +77,11 @@ export function getTabsForUser(role: UserRole, portal?: PortalKind): string[] {
   const base = TABS_BY_ROLE[role] || [];
   if (portal !== 'college') return base;
   const filtered = base.filter(
-    (tab) => tab !== 'Madrasa Teachers' && tab !== 'Madrasa Attendance'
+    (tab) =>
+      tab !== 'Madrasa Students' &&
+      tab !== 'Madrasa Classes' &&
+      tab !== 'Madrasa Teachers' &&
+      tab !== 'Madrasa Attendance'
   );
   if (role === 'admin' || role === 'teacher') {
     const idx = filtered.indexOf('Dashboard');

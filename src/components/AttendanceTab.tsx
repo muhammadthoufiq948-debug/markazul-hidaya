@@ -367,7 +367,7 @@ export function MadrasaAttendanceTab({
   onUpdateDB: (updater: (prev: SchoolDB) => SchoolDB) => Promise<void>;
   onToast: (msg: string) => void;
 }) {
-  const allMadrasaClasses = db.classes || [];
+  const allMadrasaClasses = db.madrasaClasses || [];
   const teacherRecord =
     me?.role === 'teacher' ? db.teachers.find((t) => t.id === me.id) : undefined;
   const availableClasses = (() => {
@@ -405,8 +405,19 @@ export function MadrasaAttendanceTab({
     );
   }
 
+  if (!allMadrasaClasses.length) {
+    return (
+      <>
+        <h2 className="t">Madrasa Attendance</h2>
+        <p className="mut">
+          No Madrasa classes added yet. Please add classes in <b>Madrasa Classes</b> first.
+        </p>
+      </>
+    );
+  }
+
   const students = db.students.filter(
-    (s) => s.status !== 'Archived' && s.cls === activeCls
+    (s) => s.status !== 'Archived' && s.madrasaCls === activeCls
   );
 
   async function handleSave() {
