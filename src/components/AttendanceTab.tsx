@@ -280,46 +280,71 @@ export function AttendanceTab({
           {visibleStudents.length ? (
             <div className="wl">
               {visibleStudents.map((s) => {
-              const st = draft[s.id] || 'P';
-              const clsName = st === 'A' ? ' ab' : st === 'L' ? ' lv' : '';
-              const label = st === 'A' ? 'Absent' : st === 'L' ? 'Leave' : 'Present';
-              return (
-                <div
-                  key={s.id}
-                  className={`wa${clsName}`}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => toggleStudent(s.id)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      toggleStudent(s.id);
-                    }
-                  }}
-                >
-                  <span className="rn">{s.roll || '-'}</span>
-                  <span
-                    className="av"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onViewStudentProfile(s.id);
+                const st = draft[s.id] || 'P';
+                const clsName = st === 'A' ? ' ab' : st === 'L' ? ' lv' : '';
+                const label = st === 'A' ? 'Absent' : st === 'L' ? 'Leave' : 'Present';
+                return (
+                  <div
+                    key={s.id}
+                    className={`wa${clsName}`}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => toggleStudent(s.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        toggleStudent(s.id);
+                      }
                     }}
-                    title="View profile"
                   >
-                    {s.photo ? <img src={s.photo} alt="" /> : s.name.charAt(0)}
-                  </span>
-                  <b>{s.name}</b>
-                  <small>{label}</small>
-                </div>
-              );
-            })}
+                    <span className="rn">{s.roll || '-'}</span>
+                    <span
+                      className="av"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onViewStudentProfile(s.id);
+                      }}
+                      title="View profile"
+                    >
+                      {s.photo ? <img src={s.photo} alt="" /> : s.name.charAt(0)}
+                    </span>
+                    <b>{s.name}</b>
+                    <small>{label}</small>
+                  </div>
+                );
+              })}
             </div>
           ) : (
             <p className="mut">No matching students found.</p>
           )}
-          <button type="button" className="b" onClick={handleSaveAttendance} disabled={saving}>
-            {saving ? 'Saving...' : 'Save attendance'}
-          </button>
+          <div
+            style={{
+              position: 'sticky',
+              bottom: 0,
+              zIndex: 10,
+              background: 'var(--card)',
+              border: '1px solid var(--line)',
+              borderRadius: 14,
+              padding: '12px 16px',
+              marginTop: 12,
+              marginBottom: 16,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              boxShadow: '0 -4px 18px rgba(0, 0, 0, 0.22)',
+            }}
+          >
+            <span className="mut" style={{ fontSize: '0.9rem' }}>
+              Present: <b>{classStudents.filter((s) => (draft[s.id] || 'P') === 'P').length}</b> · Absent:{' '}
+              <b style={{ color: 'var(--red)' }}>
+                {classStudents.filter((s) => draft[s.id] === 'A').length}
+              </b>
+            </span>
+            <button type="button" className="b" onClick={handleSaveAttendance} disabled={saving}>
+              {saving ? 'Saving...' : 'Save attendance'}
+            </button>
+          </div>
         </>
       ) : (
         <p className="mut">No students in this class yet.</p>
@@ -575,7 +600,29 @@ export function MadrasaAttendanceTab({
           ) : (
             <p className="mut">No matching students found.</p>
           )}
-          <div style={{ position: 'sticky', bottom: 16, zIndex: 10 }}>
+          <div
+            style={{
+              position: 'sticky',
+              bottom: 0,
+              zIndex: 10,
+              background: 'var(--card)',
+              border: '1px solid var(--line)',
+              borderRadius: 14,
+              padding: '12px 16px',
+              marginTop: 12,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              boxShadow: '0 -4px 18px rgba(0, 0, 0, 0.22)',
+            }}
+          >
+            <span className="mut" style={{ fontSize: '0.9rem' }}>
+              Present: <b>{students.filter((s) => draft[s.id] !== 'A').length}</b> · Absent:{' '}
+              <b style={{ color: 'var(--red)' }}>
+                {students.filter((s) => draft[s.id] === 'A').length}
+              </b>
+            </span>
             <button type="button" className="b" onClick={handleSave} disabled={saving}>
               {saving ? 'Saving...' : 'Save attendance'}
             </button>
