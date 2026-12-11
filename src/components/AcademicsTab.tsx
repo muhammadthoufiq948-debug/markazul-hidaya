@@ -557,6 +557,7 @@ export function MarksTab({
 }) {
   const isMadrasa = portal === 'madrasa';
   const canEdit = me.role === 'admin' || me.role === 'teacher';
+  const [formClass, setFormClass] = useState('');
   const [markClass, setMarkClass] = useState('');
   const [examFilter, setExamFilter] = useState<'ALL' | 'FA1' | 'FA2' | 'FA3'>('ALL');
   const [editId, setEditId] = useState('');
@@ -564,14 +565,18 @@ export function MarksTab({
   const allMarks: ExamMark[] = isMadrasa ? db.madrasaExamMarks || [] : db.examMarks || [];
   const classList = isMadrasa ? db.madrasaClasses || [] : db.classes || [];
 
-  const students = db.students
+  const allPortalStudents = db.students
     .filter((s) => s.status !== 'Archived' && (!isMadrasa || Boolean(s.madrasaCls)))
     .slice()
     .sort((a, b) => String(a.name).localeCompare(String(b.name)));
 
+  const students = formClass
+    ? allPortalStudents.filter((s) => (isMadrasa ? s.madrasaCls : s.cls) === formClass)
+    : [];
+
   const editItem = editId ? allMarks.find((x) => x.id === editId) || null : null;
 
-  const [sid, setSid] = useState(editItem?.sid || students[0]?.id || '');
+  const [sid, setSid] = useState(editItem?.sid || '');
   const [subject, setSubject] = useState(
     editItem?.subject || (isMadrasa ? MADRASA_SUBJECTS[0] : '')
   );
@@ -583,6 +588,10 @@ export function MarksTab({
   const [maximum, setMaximum] = useState(editItem ? String(editItem.maximum) : '100');
 
   function startEdit(item: ExamMark) {
+    const st = db.students.find((s) => s.id === item.sid);
+    if (st) {
+      setFormClass((isMadrasa ? st.madrasaCls : st.cls) || '');
+    }
     setEditId(item.id);
     setSid(item.sid);
     if (isMadrasa && !MADRASA_SUBJECTS.includes(item.subject as (typeof MADRASA_SUBJECTS)[number])) {
@@ -702,20 +711,45 @@ export function MarksTab({
       {canEdit && (
         <>
           <h3>{editId ? 'Edit marks' : isMadrasa ? 'Add madrasa marks' : 'Add student marks'}</h3>
-          {students.length ? (
+          {allPortalStudents.length ? (
             <form className="fm" onSubmit={handleSubmit}>
+              <div style={{ flex: '1 1 160px' }}>
+                <small className="mut">Class</small>
+                <select
+                  value={formClass}
+                  onChange={(e) => {
+                    setFormClass(e.target.value);
+                    setSid('');
+                  }}
+                  required
+                >
+                  <option value="">Select Class</option>
+                  {classList.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
               <div style={{ flex: '1 1 190px' }}>
                 <small className="mut">Student</small>
                 <select
                   value={students.some((s) => s.id === sid) ? sid : students[0]?.id || ''}
                   onChange={(e) => setSid(e.target.value)}
                   required
+                  disabled={!formClass || !students.length}
                 >
-                  {students.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name} ({isMadrasa ? s.madrasaCls : s.cls})
-                    </option>
-                  ))}
+                  {!formClass ? (
+                    <option value="">Select class first</option>
+                  ) : students.length ? (
+                    students.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name} ({isMadrasa ? s.madrasaCls : s.cls})
+                      </option>
+                    ))
+                  ) : (
+                    <option value="">No students in this class</option>
+                  )}
                 </select>
               </div>
               <div style={{ flex: '1 1 170px' }}>
