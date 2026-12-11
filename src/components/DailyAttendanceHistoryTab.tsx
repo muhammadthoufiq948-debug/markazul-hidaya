@@ -226,26 +226,13 @@ export function DailyAttendanceHistoryTab({
 
   const histHoliday = holOn(db, histDate);
 
-  const recentDateSet = new Set<string>();
   const monthWorkingDateSet = new Set<string>();
   for (const row of classRows) {
     const dates = getMonthWorkingDates(db, row.cls, row.portal, histMonth);
     for (const d of dates) {
       monthWorkingDateSet.add(d);
-      recentDateSet.add(d);
     }
   }
-  // Also include recent dates from earlier months if current month has fewer than 7
-  for (const row of classRows) {
-    const source = row.portal === 'Madrasa' ? db.madrasaAtt || {} : db.att || {};
-    for (const k of Object.keys(source)) {
-      const [c, d] = k.split('|');
-      if ((c || '').trim() === row.cls.trim() && d && Object.keys(source[k] || {}).length) {
-        recentDateSet.add(d);
-      }
-    }
-  }
-  const recentDates = Array.from(recentDateSet).sort().reverse().slice(0, 7);
 
   const dailySummaries = classRows.map((row) => {
     const clsStudents = activeStudents
@@ -774,16 +761,6 @@ export function DailyAttendanceHistoryTab({
           aria-label="Attendance history date"
           style={{ flex: '0 1 200px' }}
         />
-        {recentDates.map((d) => (
-          <button
-            key={d}
-            type="button"
-            className={histDate === d ? 'b' : 'out'}
-            onClick={() => setHistDate(d)}
-          >
-            {d}
-          </button>
-        ))}
       </div>
 
       {histHoliday ? (
