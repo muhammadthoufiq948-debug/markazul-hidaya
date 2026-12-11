@@ -2,7 +2,11 @@
 
 import { useState } from 'react';
 import { byGenderThenRoll, holOn, teacherAssignedClasses, todayISO } from '@/lib/helpers';
-import { buildStudentAttendanceDetailHTML, openHtmlWindow } from '@/lib/printables';
+import {
+  buildClassMonthlyRegisterHTML,
+  buildStudentAttendanceDetailHTML,
+  openHtmlWindow,
+} from '@/lib/printables';
 import type { AttendanceStatus, SchoolDB, SessionUser } from '@/types/school';
 
 interface DailyAttendanceHistoryTabProps {
@@ -497,6 +501,29 @@ export function DailyAttendanceHistoryTab({
     }
   }
 
+  function handlePrintClassRegisterPDF(row: ClassRow, month: string) {
+    const monthDates = getMonthWorkingDates(db, row.cls, row.portal, month).sort();
+    const clsStudents = activeStudents
+      .filter((st) => (row.portal === 'Madrasa' ? st.madrasaCls === row.cls : st.cls === row.cls))
+      .sort(byGenderThenRoll);
+    const recordsByDate: Record<string, Record<string, AttendanceStatus> | undefined> = {};
+    for (const d of monthDates) {
+      recordsByDate[d] = getRecordForDate(db, row.cls, row.portal, d);
+    }
+    const html = buildClassMonthlyRegisterHTML(
+      db,
+      row.cls,
+      row.portal,
+      month,
+      monthDates,
+      clsStudents,
+      recordsByDate
+    );
+    if (!openHtmlWindow(html, true)) {
+      onToast?.('Please allow pop-ups to print or save PDF');
+    }
+  }
+
   return (
     <>
       <div
@@ -570,6 +597,15 @@ export function DailyAttendanceHistoryTab({
               aria-label="Select month for student attendance"
               style={{ width: 'auto' }}
             />
+            {activeLookupClassKey !== 'ALL' && lookupClassRows[0] && (
+              <button
+                type="button"
+                className="b"
+                onClick={() => handlePrintClassRegisterPDF(lookupClassRows[0], activeLookupMonth)}
+              >
+                Class Register PDF
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -791,6 +827,7 @@ export function DailyAttendanceHistoryTab({
                       <th>Absent</th>
                       <th>Percentage</th>
                       <th>Status</th>
+                      <th>Register PDF</th>
                       {canEdit && <th>Action</th>}
                     </tr>
                     {dailySummaries.map((sum) => (
@@ -805,6 +842,20 @@ export function DailyAttendanceHistoryTab({
                         <td>{sum.marked ? sum.absent : '-'}</td>
                         <td>{sum.marked ? `${sum.pct}%` : '-'}</td>
                         <td>{sum.marked ? 'Marked' : 'Not marked'}</td>
+                        <td>
+                          <button
+                            type="button"
+                            className="out"
+                            onClick={() =>
+                              handlePrintClassRegisterPDF(
+                                { key: sum.key, cls: sum.cls, portal: sum.portal },
+                                histMonth
+                              )
+                            }
+                          >
+                            Print Sheet
+                          </button>
+                        </td>
                         {canEdit && (
                           <td>
                             <button

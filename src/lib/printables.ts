@@ -1,4 +1,11 @@
-import type { FinanceEntry, SchoolDB, Student, TeacherSubmission, TeacherSubmissionTask } from '@/types/school';
+import type {
+  AttendanceStatus,
+  FinanceEntry,
+  SchoolDB,
+  Student,
+  TeacherSubmission,
+  TeacherSubmissionTask,
+} from '@/types/school';
 import { feePaid, feeTotal, money, shortReceiptDate, todayISO, uid } from './helpers';
 
 function esc(v: unknown): string {
@@ -43,6 +50,72 @@ export function downloadHtmlFile(html: string, filename: string) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+export function buildClassMonthlyRegisterHTML(
+  db: SchoolDB,
+  cls: string,
+  portal: 'School' | 'Madrasa',
+  month: string,
+  dates: string[],
+  students: Student[],
+  recordsByDate: Record<string, Record<string, AttendanceStatus> | undefined>
+): string {
+  const sortedDates = [...dates].sort();
+  const dateHeaders = sortedDates.map((d) => `<th>${esc(d.slice(8, 10))}</th>`).join('');
+  const bodyRows = students
+    .map((st) => {
+      let p = 0;
+      let a = 0;
+      const cells = sortedDates
+        .map((d) => {
+          const v = recordsByDate[d]?.[st.id];
+          if (v === 'P') {
+            p++;
+            return '<td class="p">P</td>';
+          }
+          if (v === 'A') {
+            a++;
+            return '<td class="a">A</td>';
+          }
+          if (v === 'L') {
+            return '<td class="l">L</td>';
+          }
+          return '<td class="m">-</td>';
+        })
+        .join('');
+      const tot = p + a;
+      const pct = tot > 0 ? Math.round((p / tot) * 100) : 0;
+      return `<tr><td>${esc(st.roll || '-')}</td><td class="nm">${esc(st.name)}</td>${cells}<td class="p">${p}</td><td class="a">${a}</td><td><b>${pct}%</b></td></tr>`;
+    })
+    .join('');
+
+  const classLabel = `${cls}${portal === 'Madrasa' ? ' (Madrasa)' : ''}`;
+  return (
+    '<!doctype html><html><head><meta charset="utf-8"><title>Attendance Register - ' +
+    esc(classLabel) +
+    ' (' +
+    esc(month) +
+    ')</title><style>' +
+    '*{box-sizing:border-box}body{font-family:Arial,sans-serif;padding:16px;color:#17243a}h1,h2{text-align:center;margin:2px}p{text-align:center;color:#526079;margin:4px 0 12px;font-size:12px}table{width:100%;border-collapse:collapse;font-size:11px}th,td{border:1px solid #cbd5e1;padding:5px 4px;text-align:center;white-space:nowrap}th{background:#eef2f7;font-weight:700}td.nm{text-align:left;padding:5px 7px;white-space:normal;min-width:130px}td.p{color:#14805a;font-weight:700}td.a{color:#d93a3a;font-weight:700;background:#fdecec}td.l{color:#b7791f;font-weight:700}td.m{color:#94a3b8}.legend{margin-top:10px;font-size:11px;color:#526079;display:flex;justify-content:space-between}.print{display:block;margin:14px auto 0;border:0;border-radius:7px;background:#17365d;color:#fff;padding:10px 22px;font-weight:700;cursor:pointer}@page{size:A4 landscape;margin:8mm}@media print{body{padding:0}.print{display:none}}' +
+    '</style></head><body><h1>' +
+    esc((db.settings && db.settings.name) || 'Markazul Hidaya') +
+    '</h1><h2>Monthly Class Attendance Register</h2><p>Class: <b>' +
+    esc(classLabel) +
+    '</b> · Month: <b>' +
+    esc(month) +
+    '</b> · Working Days: <b>' +
+    sortedDates.length +
+    '</b> · Students: <b>' +
+    students.length +
+    '</b></p><table><thead><tr><th>Roll</th><th>Student Name</th>' +
+    dateHeaders +
+    '<th>P</th><th>A</th><th>%</th></tr></thead><tbody>' +
+    (bodyRows || `<tr><td colspan="${sortedDates.length + 5}">No students or attendance records for this month.</td></tr>`) +
+    '</tbody></table><div class="legend"><span>P = Present · A = Absent · L = Leave</span><span>Generated on ' +
+    esc(todayISO()) +
+    '</span></div><button class="print" onclick="window.print()">Print / Save as PDF</button></body></html>'
+  );
 }
 
 export function buildStudentAttendanceDetailHTML(
