@@ -319,6 +319,8 @@ export function DailyAttendanceHistoryTab({
 
   const dailyDetails = detailsSummaries.flatMap((sum) => {
     if (!sum.rec) return [];
+    const monthDates = getMonthWorkingDates(db, sum.cls, sum.portal, histMonth);
+    const monthRecords = monthDates.map((d) => getRecordForDate(db, sum.cls, sum.portal, d));
     return sum.clsStudents
       .filter((st) => {
         const status = sum.rec?.[st.id];
@@ -327,13 +329,24 @@ export function DailyAttendanceHistoryTab({
         if (statusFilter === 'P') return status === 'P';
         return true;
       })
-      .map((st) => ({
-        id: `${sum.key}-${st.id}`,
-        roll: st.roll || '-',
-        name: st.name,
-        cls: sum.cls,
-        status: sum.rec?.[st.id] as AttendanceStatus,
-      }));
+      .map((st) => {
+        let monthPresent = 0;
+        let monthAbsent = 0;
+        for (const rec of monthRecords) {
+          const v = rec?.[st.id];
+          if (v === 'P') monthPresent++;
+          else if (v === 'A') monthAbsent++;
+        }
+        return {
+          id: `${sum.key}-${st.id}`,
+          roll: st.roll || '-',
+          name: st.name,
+          cls: sum.cls,
+          status: sum.rec?.[st.id] as AttendanceStatus,
+          monthPresent,
+          monthAbsent,
+        };
+      });
   });
 
   return (
@@ -547,6 +560,8 @@ export function DailyAttendanceHistoryTab({
                       <th>Student</th>
                       <th>Class</th>
                       <th>Status</th>
+                      <th>Present ({histMonth})</th>
+                      <th>Absent ({histMonth})</th>
                     </tr>
                     {dailyDetails.length ? (
                       dailyDetails.map((d) => (
@@ -562,11 +577,22 @@ export function DailyAttendanceHistoryTab({
                           >
                             {d.status === 'A' ? 'Absent' : 'Present'}
                           </td>
+                          <td style={{ color: 'var(--green)', fontWeight: 600 }}>
+                            {d.monthPresent}
+                          </td>
+                          <td
+                            style={{
+                              color: d.monthAbsent > 0 ? 'var(--red)' : undefined,
+                              fontWeight: 600,
+                            }}
+                          >
+                            {d.monthAbsent}
+                          </td>
                         </tr>
                       ))
                     ) : (
                       <tr>
-                        <td colSpan={4} className="mut">
+                        <td colSpan={6} className="mut">
                           No students match this filter.
                         </td>
                       </tr>
