@@ -540,11 +540,12 @@ export function DailyAttendanceHistoryTab({
               onChange={(e) => {
                 setLookupClassKey(e.target.value);
                 setLookupStudentId('');
+                if (e.target.value === 'ALL') setLookupQuery('');
               }}
               aria-label="Select class for student attendance lookup"
               style={{ width: 'auto', minWidth: '150px' }}
             >
-              <option value="ALL">All Classes</option>
+              <option value="ALL">{me.role === 'admin' ? 'Select Class' : 'All Classes'}</option>
               {classRows.map((row) => (
                 <option key={row.key} value={row.key}>
                   {row.cls}
@@ -552,38 +553,42 @@ export function DailyAttendanceHistoryTab({
                 </option>
               ))}
             </select>
-            <input
-              type="text"
-              value={lookupQuery}
-              onChange={(e) => {
-                setLookupQuery(e.target.value);
-                setLookupStudentId('');
-              }}
-              placeholder="Search student name..."
-              aria-label="Search student by name or roll"
-              style={{ width: 'auto', minWidth: '170px' }}
-            />
-            <select
-              value={selectedLookupStudent?.id || ''}
-              onChange={(e) => setLookupStudentId(e.target.value)}
-              aria-label="Select student for attendance summary"
-              style={{ width: 'auto', minWidth: '190px' }}
-            >
-              <option value="">Select Student ({lookupStudents.length})</option>
-              {lookupStudents.map((st) => (
-                <option key={st.id} value={st.id}>
-                  {st.roll ? `${st.roll} · ` : ''}
-                  {st.name}
-                </option>
-              ))}
-            </select>
-            <input
-              type="month"
-              value={activeLookupMonth}
-              onChange={(e) => setLookupMonth(e.target.value || histMonth)}
-              aria-label="Select month for student attendance"
-              style={{ width: 'auto' }}
-            />
+            {(me.role !== 'admin' || activeLookupClassKey !== 'ALL') && (
+              <>
+                <input
+                  type="text"
+                  value={lookupQuery}
+                  onChange={(e) => {
+                    setLookupQuery(e.target.value);
+                    setLookupStudentId('');
+                  }}
+                  placeholder="Search student name..."
+                  aria-label="Search student by name or roll"
+                  style={{ width: 'auto', minWidth: '170px' }}
+                />
+                <select
+                  value={selectedLookupStudent?.id || ''}
+                  onChange={(e) => setLookupStudentId(e.target.value)}
+                  aria-label="Select student for attendance summary"
+                  style={{ width: 'auto', minWidth: '190px' }}
+                >
+                  <option value="">Select Student ({lookupStudents.length})</option>
+                  {lookupStudents.map((st) => (
+                    <option key={st.id} value={st.id}>
+                      {st.roll ? `${st.roll} · ` : ''}
+                      {st.name}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="month"
+                  value={activeLookupMonth}
+                  onChange={(e) => setLookupMonth(e.target.value || histMonth)}
+                  aria-label="Select month for student attendance"
+                  style={{ width: 'auto' }}
+                />
+              </>
+            )}
             {activeLookupClassKey !== 'ALL' && lookupClassRows[0] && (
               <button
                 type="button"
