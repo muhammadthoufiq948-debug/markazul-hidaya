@@ -275,6 +275,7 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
             db={db}
             me={me}
             onUpdateAttendance={handleUpdateAttendanceFromHistory}
+            onToast={onToast}
           />
         );
       case 'Teacher Attendance':

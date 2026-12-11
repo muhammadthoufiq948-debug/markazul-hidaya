@@ -45,6 +45,58 @@ export function downloadHtmlFile(html: string, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
+export function buildStudentAttendanceDetailHTML(
+  db: SchoolDB,
+  st: Student,
+  month: string,
+  entries: { date: string; classLabel: string; status: 'Present' | 'Absent' | 'Leave' }[]
+): string {
+  const sorted = [...entries].sort(
+    (a, b) => a.date.localeCompare(b.date) || a.classLabel.localeCompare(b.classLabel)
+  );
+  const present = sorted.filter((x) => x.status === 'Present').length;
+  const absent = sorted.filter((x) => x.status === 'Absent').length;
+  const total = present + absent;
+  const pct = total > 0 ? Math.round((present / total) * 100) : 0;
+  const classText = [
+    st.cls ? `School: ${st.cls}` : '',
+    st.madrasaCls ? `Madrasa: ${st.madrasaCls}` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const rows = sorted
+    .map((x) => {
+      const color = x.status === 'Absent' ? '#d93a3a' : x.status === 'Leave' ? '#b7791f' : '#14805a';
+      return `<tr><td>${esc(x.date)}</td><td>${esc(x.classLabel)}</td><td style="color:${color};font-weight:700">${esc(x.status)}</td></tr>`;
+    })
+    .join('');
+
+  return (
+    '<!doctype html><html><head><meta charset="utf-8"><title>Student Attendance - ' +
+    esc(st.name) +
+    ' (' +
+    esc(month) +
+    ')</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#17243a}h1,h2{text-align:center;margin:4px}p{text-align:center;color:#526079}.summary{display:flex;justify-content:center;flex-wrap:wrap;gap:24px;margin:20px 0;padding:12px;background:#f4f7fb;border:1px solid #cbd5e1;border-radius:8px}table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #cbd5e1;padding:9px;text-align:left}th{background:#eef2f7}@page{size:A4 portrait;margin:14mm}@media print{body{padding:0}}</style></head><body><h1>' +
+    esc((db.settings && db.settings.name) || 'Markazul Hidaya') +
+    '</h1><h2>Student Attendance Report (' +
+    esc(month) +
+    ')</h2><p>' +
+    esc((st.roll ? `${st.roll} · ` : '') + st.name) +
+    (classText ? ' · ' + esc(classText) : '') +
+    '</p><div class="summary"><span>Working Days: <b>' +
+    sorted.length +
+    '</b></span><span>Present: <b style="color:#14805a">' +
+    present +
+    '</b></span><span>Absent: <b style="color:#d93a3a">' +
+    absent +
+    '</b></span><span>Attendance: <b>' +
+    pct +
+    '%</b></span></div><table><thead><tr><th>Date</th><th>Class</th><th>Status</th></tr></thead><tbody>' +
+    (rows || '<tr><td colspan="3">No attendance records for this month.</td></tr>') +
+    '</tbody></table></body></html>'
+  );
+}
+
 export function buildMonthlyAttendanceHTML(db: SchoolDB, st: Student, month: string): string {
   const entries = Object.keys(db.att || {})
     .filter((k) => {

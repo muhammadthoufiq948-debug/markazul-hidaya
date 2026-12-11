@@ -2,12 +2,14 @@
 
 import { useState } from 'react';
 import { byGenderThenRoll, holOn, teacherAssignedClasses, todayISO } from '@/lib/helpers';
+import { buildStudentAttendanceDetailHTML, openHtmlWindow } from '@/lib/printables';
 import type { AttendanceStatus, SchoolDB, SessionUser } from '@/types/school';
 
 interface DailyAttendanceHistoryTabProps {
   db: SchoolDB;
   me: SessionUser;
   onUpdateAttendance: (cls: string, date: string, portal: 'school' | 'madrasa') => void;
+  onToast?: (msg: string) => void;
 }
 
 interface ClassRow {
@@ -53,6 +55,7 @@ export function DailyAttendanceHistoryTab({
   db,
   me,
   onUpdateAttendance,
+  onToast,
 }: DailyAttendanceHistoryTabProps) {
   const [histDate, setHistDate] = useState<string>(todayISO);
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'A' | 'P'>('ALL');
@@ -422,6 +425,7 @@ export function DailyAttendanceHistoryTab({
               const mTotal = mp + ma;
               return {
                 key: `${row.key}-${m}`,
+                rowKey: row.key,
                 month: m,
                 cls: row.cls,
                 portal: row.portal,
@@ -451,6 +455,47 @@ export function DailyAttendanceHistoryTab({
   const lookupMonthBreakdown = studentLookupRows
     .flatMap((r) => r.monthBreakdown)
     .sort((a, b) => (a.month < b.month ? 1 : a.month > b.month ? -1 : a.cls.localeCompare(b.cls)));
+
+  function getStudentDateEntries(month: string, filterRowKey?: string) {
+    if (!selectedLookupStudent) return [];
+    const targetRows = filterRowKey
+      ? lookupClassRows.filter((r) => r.key === filterRowKey)
+      : lookupClassRows.filter((row) =>
+          row.portal === 'Madrasa'
+            ? selectedLookupStudent.madrasaCls === row.cls
+            : selectedLookupStudent.cls === row.cls
+        );
+    const entries: { date: string; classLabel: string; status: 'Present' | 'Absent' | 'Leave' }[] =
+      [];
+    for (const row of targetRows) {
+      const mDates = getMonthWorkingDates(db, row.cls, row.portal, month);
+      for (const d of mDates) {
+        const rec = getRecordForDate(db, row.cls, row.portal, d);
+        const v = rec?.[selectedLookupStudent.id];
+        if (v === 'P' || v === 'A' || v === 'L') {
+          entries.push({
+            date: d,
+            classLabel: `${row.cls}${row.portal === 'Madrasa' ? ' (Madrasa)' : ''}`,
+            status: v === 'A' ? 'Absent' : v === 'L' ? 'Leave' : 'Present',
+          });
+        }
+      }
+    }
+    return entries.sort(
+      (a, b) => a.date.localeCompare(b.date) || a.classLabel.localeCompare(b.classLabel)
+    );
+  }
+
+  const lookupDateEntries = getStudentDateEntries(activeLookupMonth);
+
+  function handlePrintStudentPDF(month: string, filterRowKey?: string) {
+    if (!selectedLookupStudent) return;
+    const entries = getStudentDateEntries(month, filterRowKey);
+    const html = buildStudentAttendanceDetailHTML(db, selectedLookupStudent, month, entries);
+    if (!openHtmlWindow(html, true)) {
+      onToast?.('Please allow pop-ups to print or save PDF');
+    }
+  }
 
   return (
     <>
@@ -564,16 +609,25 @@ export function DailyAttendanceHistoryTab({
                   .join(' · ')}
               </div>
             </div>
-            <button
-              type="button"
-              className="out"
-              onClick={() => {
-                setLookupStudentId('');
-                setLookupQuery('');
-              }}
-            >
-              Clear
-            </button>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="b"
+                onClick={() => handlePrintStudentPDF(activeLookupMonth)}
+              >
+                Print / Save as PDF
+              </button>
+              <button
+                type="button"
+                className="out"
+                onClick={() => {
+                  setLookupStudentId('');
+                  setLookupQuery('');
+                }}
+              >
+                Clear
+              </button>
+            </div>
           </div>
 
           <div className="stats" style={{ marginBottom: '12px' }}>
@@ -596,7 +650,7 @@ export function DailyAttendanceHistoryTab({
           </div>
 
           {lookupMonthBreakdown.length > 0 && (
-            <div className="tw">
+            <div className="tw" style={{ marginBottom: '12px' }}>
               <table>
                 <tbody>
                   <tr>
@@ -606,6 +660,7 @@ export function DailyAttendanceHistoryTab({
                     <th>Present</th>
                     <th>Absent</th>
                     <th>Percentage</th>
+                    <th>PDF</th>
                   </tr>
                   {lookupMonthBreakdown.map((m) => (
                     <tr key={m.key}>
@@ -625,6 +680,48 @@ export function DailyAttendanceHistoryTab({
                         {m.absent}
                       </td>
                       <td>{m.pct}%</td>
+                      <td>
+                        <button
+                          type="button"
+                          className="b"
+                          onClick={() => handlePrintStudentPDF(m.month, m.rowKey)}
+                        >
+                          Print PDF
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {lookupDateEntries.length > 0 && (
+            <div className="tw">
+              <table>
+                <tbody>
+                  <tr>
+                    <th>Date ({activeLookupMonth})</th>
+                    <th>Class</th>
+                    <th>Status</th>
+                  </tr>
+                  {lookupDateEntries.map((entry, idx) => (
+                    <tr key={`${entry.date}-${entry.classLabel}-${idx}`}>
+                      <td>{entry.date}</td>
+                      <td>{entry.classLabel}</td>
+                      <td
+                        style={{
+                          color:
+                            entry.status === 'Absent'
+                              ? 'var(--red)'
+                              : entry.status === 'Leave'
+                                ? '#b7791f'
+                                : 'var(--green)',
+                          fontWeight: 600,
+                        }}
+                      >
+                        {entry.status}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
