@@ -59,7 +59,14 @@ export function PublicHomeView({ branding }: PublicHomeViewProps) {
           <img
             src={logoSrc}
             alt=""
-            style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: '50%' }}
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'contain',
+              objectPosition: 'center',
+              borderRadius: '50%',
+              display: 'block',
+            }}
           />
         </div>
         <h1 className="intro">{institutionName}</h1>
