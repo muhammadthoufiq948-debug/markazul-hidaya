@@ -18,10 +18,41 @@ interface AttendanceTabProps {
   initialCls?: string;
   initialDate?: string;
   initialPer?: string;
+  initialEdit?: boolean;
   onViewStudentProfile: (sid: string) => void;
   onUpdateDB: (updater: (prev: SchoolDB) => SchoolDB) => Promise<void>;
   onToast: (msg: string) => void;
   onAfterSave?: () => void;
+}
+
+function AlreadyMarkedNotice({
+  cls,
+  date,
+  onUpdate,
+}: {
+  cls: string;
+  date: string;
+  onUpdate: () => void;
+}) {
+  return (
+    <div
+      className="demo"
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        flexWrap: 'wrap',
+        gap: 12,
+      }}
+    >
+      <span>
+        Attendance for <b>{cls}</b> on <b>{date}</b> has already been marked.
+      </span>
+      <button type="button" className="b" onClick={onUpdate}>
+        Update Attendance
+      </button>
+    </div>
+  );
 }
 
 export function AttendanceTab({
@@ -29,6 +60,7 @@ export function AttendanceTab({
   me,
   initialCls,
   initialDate,
+  initialEdit,
   onViewStudentProfile,
   onUpdateDB,
   onToast,
@@ -44,9 +76,16 @@ export function AttendanceTab({
   const [draft, setDraft] = useState<Record<string, AttendanceStatus>>({});
   const [search, setSearch] = useState('');
   const [saving, setSaving] = useState(false);
+  const [editingMarked, setEditingMarked] = useState(Boolean(initialEdit));
 
   const activeCls = availableClasses.includes(cls) ? cls : availableClasses[0] || '';
   const attKey = `${activeCls}|${date}`;
+  const savedRecord = db.att?.[attKey] || db.att?.[`${attKey}|p0`];
+  const isAlreadyMarked = Boolean(savedRecord && Object.keys(savedRecord).length > 0);
+
+  useEffect(() => {
+    setEditingMarked(Boolean(initialEdit));
+  }, [attKey, initialEdit]);
 
   useEffect(() => {
     const saved = db.att?.[attKey] || db.att?.[`${attKey}|p0`] || {};
@@ -227,6 +266,7 @@ export function AttendanceTab({
         att: { ...prev.att, [attKey]: record },
       }));
       onToast('Attendance saved');
+      setEditingMarked(false);
       onAfterSave?.();
     } finally {
       setSaving(false);
@@ -268,7 +308,13 @@ export function AttendanceTab({
         <input type="date" value={date} onChange={(e) => setDate(e.target.value || todayISO())} />
       </div>
 
-      {classStudents.length ? (
+      {isAlreadyMarked && !editingMarked ? (
+        <AlreadyMarkedNotice
+          cls={activeCls}
+          date={date}
+          onUpdate={() => setEditingMarked(true)}
+        />
+      ) : classStudents.length ? (
         <>
           <div className="fm">
             <input
@@ -414,6 +460,7 @@ export function MadrasaAttendanceTab({
   me,
   initialCls,
   initialDate,
+  initialEdit,
   onUpdateDB,
   onToast,
   onAfterSave,
@@ -422,6 +469,7 @@ export function MadrasaAttendanceTab({
   me?: SessionUser;
   initialCls?: string;
   initialDate?: string;
+  initialEdit?: boolean;
   onUpdateDB: (updater: (prev: SchoolDB) => SchoolDB) => Promise<void>;
   onToast: (msg: string) => void;
   onAfterSave?: () => void;
@@ -448,6 +496,13 @@ export function MadrasaAttendanceTab({
   const [draft, setDraft] = useState<Record<string, 'P' | 'A'>>({});
   const [search, setSearch] = useState('');
   const [saving, setSaving] = useState(false);
+  const [editingMarked, setEditingMarked] = useState(Boolean(initialEdit));
+  const savedRecord = db.madrasaAtt?.[k];
+  const isAlreadyMarked = Boolean(savedRecord && Object.keys(savedRecord).length > 0);
+
+  useEffect(() => {
+    setEditingMarked(Boolean(initialEdit));
+  }, [k, initialEdit]);
 
   useEffect(() => {
     if (initialCls && availableClasses.includes(initialCls)) setCls(initialCls);
@@ -517,6 +572,7 @@ export function MadrasaAttendanceTab({
         madrasaAtt: { ...prev.madrasaAtt, [k]: rec },
       }));
       onToast('Madrasa attendance saved');
+      setEditingMarked(false);
       onAfterSave?.();
     } finally {
       setSaving(false);
@@ -557,7 +613,13 @@ export function MadrasaAttendanceTab({
         </select>
         <input type="date" value={date} onChange={(e) => setDate(e.target.value || todayISO())} />
       </div>
-      {students.length ? (
+      {isAlreadyMarked && !editingMarked ? (
+        <AlreadyMarkedNotice
+          cls={activeCls}
+          date={date}
+          onUpdate={() => setEditingMarked(true)}
+        />
+      ) : students.length ? (
         <>
           <div className="fm">
             <input

@@ -51,10 +51,12 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
     cls?: string;
     date?: string;
     per?: string;
+    edit?: boolean;
   }>({});
   const [madrasaAttPreselect, setMadrasaAttPreselect] = useState<{
     cls?: string;
     date?: string;
+    edit?: boolean;
   }>({});
   const [collegeDarkMode, setCollegeDarkMode] = useState(false);
 
@@ -111,6 +113,8 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
     setActiveTab(tab);
     setViewStudentId(null);
     setRegPreselectCls('');
+    setAttPreselect({});
+    setMadrasaAttPreselect({});
     setMenuOpen(false);
     if (tab === 'Dashboard' || tab === 'My dashboard') {
       window.scrollTo(0, 0);
@@ -144,10 +148,10 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
     portal: 'school' | 'madrasa'
   ) {
     if (portal === 'madrasa') {
-      setMadrasaAttPreselect({ cls, date });
+      setMadrasaAttPreselect({ cls, date, edit: true });
       setActiveTab('Madrasa Attendance');
     } else {
-      setAttPreselect({ cls, date });
+      setAttPreselect({ cls, date, edit: true });
       setActiveTab('Attendance');
     }
     setViewStudentId(null);
@@ -245,6 +249,7 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
             initialCls={attPreselect.cls}
             initialDate={attPreselect.date}
             initialPer={attPreselect.per}
+            initialEdit={attPreselect.edit}
             onViewStudentProfile={handleViewStudentProfile}
             onUpdateDB={onUpdateDB}
             onToast={onToast}
@@ -258,6 +263,7 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
             me={me}
             initialCls={madrasaAttPreselect.cls}
             initialDate={madrasaAttPreselect.date}
+            initialEdit={madrasaAttPreselect.edit}
             onUpdateDB={onUpdateDB}
             onToast={onToast}
             onAfterSave={() => handleSelectTab(tabs[0])}
