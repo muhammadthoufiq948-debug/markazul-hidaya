@@ -84,6 +84,7 @@ export function normalizeDB(
     fin: Array.isArray(raw?.fin) ? raw.fin : [],
     marks: Array.isArray(raw?.marks) ? raw.marks : [],
     examMarks: Array.isArray(raw?.examMarks) ? raw.examMarks : [],
+    madrasaExamMarks: Array.isArray(raw?.madrasaExamMarks) ? raw.madrasaExamMarks : [],
     notices: Array.isArray(raw?.notices) ? raw.notices : [],
     leaves: Array.isArray(raw?.leaves) ? raw.leaves : [],
     hol: Array.isArray(raw?.hol) ? raw.hol : [],

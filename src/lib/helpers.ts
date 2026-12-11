@@ -32,6 +32,7 @@ export const TABS_BY_ROLE: Record<UserRole, string[]> = {
     'Settings',
     'My profile',
     'Marks',
+    'Madrasa Marks',
     'Classes and timetable',
     'Profile Requests',
     'Homework',
@@ -50,6 +51,7 @@ export const TABS_BY_ROLE: Record<UserRole, string[]> = {
     'Leave',
     'My profile',
     'Marks',
+    'Madrasa Marks',
     'Holidays',
     'Rankings',
     'Classes and timetable',
@@ -63,6 +65,7 @@ export const TABS_BY_ROLE: Record<UserRole, string[]> = {
     'Notices',
     'Leave',
     'Marks',
+    'Madrasa Marks',
     'Holidays',
     'Attendance',
     'Daily Attendance History & Update',
@@ -84,7 +87,8 @@ export function getTabsForUser(role: UserRole, portal?: PortalKind): string[] {
       tab !== 'Madrasa Students' &&
       tab !== 'Madrasa Classes' &&
       tab !== 'Madrasa Teachers' &&
-      tab !== 'Madrasa Attendance'
+      tab !== 'Madrasa Attendance' &&
+      tab !== 'Madrasa Marks'
   );
   if (role === 'admin' || role === 'teacher') {
     const idx = filtered.indexOf('Dashboard');

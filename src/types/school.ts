@@ -253,6 +253,7 @@ export interface SchoolDB {
   fin: FinanceEntry[];
   marks: MonthlyMark[];
   examMarks: ExamMark[];
+  madrasaExamMarks?: ExamMark[];
   notices: Notice[];
   leaves: LeaveRequest[];
   hol: Holiday[];

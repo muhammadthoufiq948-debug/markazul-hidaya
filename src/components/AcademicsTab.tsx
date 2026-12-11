@@ -524,31 +524,60 @@ export function RankingsTab({
   );
 }
 
+const MADRASA_SUBJECTS = [
+  "Qira'ath Raudha",
+  'Nilav',
+  'Poonilav',
+  'Thadreeb Thilava',
+  'Kithabath',
+  'Thenilav',
+  'Uloomuddeen',
+  'Ahkamuthajveed',
+  'Masailul Fiqh',
+  'Quran Hifz',
+  'Duroosu Islam',
+  'Al Fiqh Islam',
+  'Thazkiyathu Vildan',
+] as const;
+
+const STANDARD_EXAMS = ['FA1', 'FA2', 'FA3'] as const;
+
 export function MarksTab({
   db,
   me,
+  portal = 'school',
   onUpdateDB,
   onToast,
 }: {
   db: SchoolDB;
   me: SessionUser;
+  portal?: 'school' | 'madrasa';
   onUpdateDB: (updater: (prev: SchoolDB) => SchoolDB) => Promise<void>;
   onToast: (msg: string) => void;
 }) {
+  const isMadrasa = portal === 'madrasa';
   const canEdit = me.role === 'admin' || me.role === 'teacher';
   const [markClass, setMarkClass] = useState('');
+  const [examFilter, setExamFilter] = useState<'ALL' | 'FA1' | 'FA2' | 'FA3'>('ALL');
   const [editId, setEditId] = useState('');
 
+  const allMarks: ExamMark[] = isMadrasa ? db.madrasaExamMarks || [] : db.examMarks || [];
+  const classList = isMadrasa ? db.madrasaClasses || [] : db.classes || [];
+
   const students = db.students
-    .filter((s) => s.status !== 'Archived')
+    .filter((s) => s.status !== 'Archived' && (!isMadrasa || Boolean(s.madrasaCls)))
     .slice()
     .sort((a, b) => String(a.name).localeCompare(String(b.name)));
 
-  const editItem = editId ? (db.examMarks || []).find((x) => x.id === editId) || null : null;
+  const editItem = editId ? allMarks.find((x) => x.id === editId) || null : null;
 
   const [sid, setSid] = useState(editItem?.sid || students[0]?.id || '');
-  const [subject, setSubject] = useState(editItem?.subject || '');
-  const [exam, setExam] = useState(editItem?.exam || '');
+  const [subject, setSubject] = useState(
+    editItem?.subject || (isMadrasa ? MADRASA_SUBJECTS[0] : '')
+  );
+  const [customSubject, setCustomSubject] = useState('');
+  const [exam, setExam] = useState(editItem?.exam || 'FA1');
+  const [customExam, setCustomExam] = useState('');
   const [date, setDate] = useState(editItem?.date || todayISO());
   const [obtained, setObtained] = useState(editItem ? String(editItem.obtained) : '');
   const [maximum, setMaximum] = useState(editItem ? String(editItem.maximum) : '100');
@@ -556,8 +585,20 @@ export function MarksTab({
   function startEdit(item: ExamMark) {
     setEditId(item.id);
     setSid(item.sid);
-    setSubject(item.subject);
-    setExam(item.exam);
+    if (isMadrasa && !MADRASA_SUBJECTS.includes(item.subject as (typeof MADRASA_SUBJECTS)[number])) {
+      setSubject('__OTHER__');
+      setCustomSubject(item.subject);
+    } else {
+      setSubject(item.subject);
+      setCustomSubject('');
+    }
+    if (!STANDARD_EXAMS.includes(item.exam as (typeof STANDARD_EXAMS)[number])) {
+      setExam('__OTHER__');
+      setCustomExam(item.exam);
+    } else {
+      setExam(item.exam);
+      setCustomExam('');
+    }
     setDate(item.date);
     setObtained(String(item.obtained));
     setMaximum(String(item.maximum));
@@ -565,8 +606,10 @@ export function MarksTab({
 
   function resetForm() {
     setEditId('');
-    setSubject('');
-    setExam('');
+    setSubject(isMadrasa ? MADRASA_SUBJECTS[0] : '');
+    setCustomSubject('');
+    setExam('FA1');
+    setCustomExam('');
     setDate(todayISO());
     setObtained('');
     setMaximum('100');
@@ -579,6 +622,9 @@ export function MarksTab({
       return;
     }
     const chosenSid = students.some((s) => s.id === sid) ? sid : students[0]?.id || '';
+    const resolvedSubject =
+      isMadrasa && subject === '__OTHER__' ? customSubject.trim() : subject.trim();
+    const resolvedExam = exam === '__OTHER__' ? customExam.trim() : exam.trim();
     const obt = Number(obtained);
     const max = Number(maximum);
     if (!chosenSid) {
@@ -586,8 +632,8 @@ export function MarksTab({
       return;
     }
     if (
-      !subject.trim() ||
-      !exam.trim() ||
+      !resolvedSubject ||
+      !resolvedExam ||
       !date ||
       !isFinite(obt) ||
       !isFinite(max) ||
@@ -602,8 +648,8 @@ export function MarksTab({
     const entry: ExamMark = {
       id: editId || uid(),
       sid: chosenSid,
-      subject: subject.trim(),
-      exam: exam.trim(),
+      subject: resolvedSubject,
+      exam: resolvedExam,
       date,
       obtained: obt,
       maximum: max,
@@ -611,11 +657,12 @@ export function MarksTab({
     };
 
     await onUpdateDB((prev) => {
-      const list = prev.examMarks || [];
-      if (editId && list.some((x) => x.id === editId)) {
-        return { ...prev, examMarks: list.map((x) => (x.id === editId ? entry : x)) };
-      }
-      return { ...prev, examMarks: [...list, entry] };
+      const list = (isMadrasa ? prev.madrasaExamMarks : prev.examMarks) || [];
+      const nextList =
+        editId && list.some((x) => x.id === editId)
+          ? list.map((x) => (x.id === editId ? entry : x))
+          : [...list, entry];
+      return isMadrasa ? { ...prev, madrasaExamMarks: nextList } : { ...prev, examMarks: nextList };
     });
 
     onToast(editId ? 'Marks updated' : 'Marks saved');
@@ -624,31 +671,37 @@ export function MarksTab({
 
   async function handleDelete(id: string) {
     if (!window.confirm('Delete this marks entry?')) return;
-    await onUpdateDB((prev) => ({
-      ...prev,
-      examMarks: (prev.examMarks || []).filter((x) => x.id !== id),
-    }));
+    await onUpdateDB((prev) => {
+      const nextList = ((isMadrasa ? prev.madrasaExamMarks : prev.examMarks) || []).filter(
+        (x) => x.id !== id
+      );
+      return isMadrasa ? { ...prev, madrasaExamMarks: nextList } : { ...prev, examMarks: nextList };
+    });
     onToast('Marks deleted');
   }
 
-  const filtered = (db.examMarks || [])
+  const filtered = allMarks
     .filter((x) => {
       const st = db.students.find((s) => s.id === x.sid);
-      return !markClass || (st && st.cls === markClass);
+      const stCls = st ? (isMadrasa ? st.madrasaCls : st.cls) : '';
+      const matchesClass = !markClass || stCls === markClass;
+      const matchesExam =
+        examFilter === 'ALL' || x.exam.trim().toUpperCase() === examFilter;
+      return matchesClass && matchesExam;
     })
     .slice()
     .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 
   return (
     <>
-      <h2 className="t">Student Marks</h2>
+      <h2 className="t">{isMadrasa ? 'Madrasa Marks' : 'Student Marks'}</h2>
       <p className="mut">
         Marks are visible to all signed-in users. Only Admin and Teachers can add, edit or delete marks.
       </p>
 
       {canEdit && (
         <>
-          <h3>{editId ? 'Edit marks' : 'Add student marks'}</h3>
+          <h3>{editId ? 'Edit marks' : isMadrasa ? 'Add madrasa marks' : 'Add student marks'}</h3>
           {students.length ? (
             <form className="fm" onSubmit={handleSubmit}>
               <div style={{ flex: '1 1 190px' }}>
@@ -660,28 +713,65 @@ export function MarksTab({
                 >
                   {students.map((s) => (
                     <option key={s.id} value={s.id}>
-                      {s.name} ({s.cls})
+                      {s.name} ({isMadrasa ? s.madrasaCls : s.cls})
                     </option>
                   ))}
                 </select>
               </div>
-              <div style={{ flex: '1 1 150px' }}>
+              <div style={{ flex: '1 1 170px' }}>
                 <small className="mut">Subject</small>
-                <input
-                  value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
-                  required
-                  placeholder="e.g. English"
-                />
+                {isMadrasa ? (
+                  <>
+                    <select
+                      value={subject}
+                      onChange={(e) => setSubject(e.target.value)}
+                      required
+                    >
+                      {MADRASA_SUBJECTS.map((subj) => (
+                        <option key={subj} value={subj}>
+                          {subj}
+                        </option>
+                      ))}
+                      <option value="__OTHER__">Other (Custom)</option>
+                    </select>
+                    {subject === '__OTHER__' && (
+                      <input
+                        value={customSubject}
+                        onChange={(e) => setCustomSubject(e.target.value)}
+                        required
+                        placeholder="Enter subject name"
+                        style={{ marginTop: '6px' }}
+                      />
+                    )}
+                  </>
+                ) : (
+                  <input
+                    value={subject}
+                    onChange={(e) => setSubject(e.target.value)}
+                    required
+                    placeholder="e.g. English"
+                  />
+                )}
               </div>
               <div style={{ flex: '1 1 150px' }}>
-                <small className="mut">Exam name</small>
-                <input
-                  value={exam}
-                  onChange={(e) => setExam(e.target.value)}
-                  required
-                  placeholder="e.g. Monthly Test"
-                />
+                <small className="mut">Exam</small>
+                <select value={exam} onChange={(e) => setExam(e.target.value)} required>
+                  {STANDARD_EXAMS.map((ex) => (
+                    <option key={ex} value={ex}>
+                      {ex}
+                    </option>
+                  ))}
+                  <option value="__OTHER__">Other (Custom)</option>
+                </select>
+                {exam === '__OTHER__' && (
+                  <input
+                    value={customExam}
+                    onChange={(e) => setCustomExam(e.target.value)}
+                    required
+                    placeholder="e.g. Monthly Test"
+                    style={{ marginTop: '6px' }}
+                  />
+                )}
               </div>
               <div style={{ flex: '1 1 145px' }}>
                 <small className="mut">Exam date</small>
@@ -725,21 +815,39 @@ export function MarksTab({
               )}
             </form>
           ) : (
-            <p className="mut">Register students first to add marks.</p>
+            <p className="mut">
+              {isMadrasa
+                ? 'Register Madrasa students first to add marks.'
+                : 'Register students first to add marks.'}
+            </p>
           )}
         </>
       )}
 
-      <h3>All student marks</h3>
-      <div className="fm">
-        <select value={markClass} onChange={(e) => setMarkClass(e.target.value)}>
+      <h3>{isMadrasa ? 'All madrasa marks' : 'All student marks'}</h3>
+      <div className="fm" style={{ alignItems: 'center' }}>
+        <select
+          value={markClass}
+          onChange={(e) => setMarkClass(e.target.value)}
+          style={{ flex: '1 1 200px' }}
+        >
           <option value="">All classes</option>
-          {db.classes.map((c) => (
+          {classList.map((c) => (
             <option key={c} value={c}>
               {c}
             </option>
           ))}
         </select>
+        {(['ALL', ...STANDARD_EXAMS] as const).map((ex) => (
+          <button
+            key={ex}
+            type="button"
+            className={examFilter === ex ? 'b' : 'out'}
+            onClick={() => setExamFilter(ex)}
+          >
+            {ex === 'ALL' ? 'All Exams' : ex}
+          </button>
+        ))}
       </div>
       <div className="tw">
         <table>
@@ -757,11 +865,12 @@ export function MarksTab({
             {filtered.length ? (
               filtered.map((x) => {
                 const st = db.students.find((s) => s.id === x.sid);
+                const stCls = st ? (isMadrasa ? st.madrasaCls || '-' : st.cls || '-') : '-';
                 const pct = x.maximum > 0 ? (Number(x.obtained) / Number(x.maximum)) * 100 : 0;
                 return (
                   <tr key={x.id}>
                     <td>{st ? st.name : '(removed student)'}</td>
-                    <td>{st ? st.cls : '-'}</td>
+                    <td>{stCls}</td>
                     <td>{x.subject}</td>
                     <td>{x.exam}</td>
                     <td>

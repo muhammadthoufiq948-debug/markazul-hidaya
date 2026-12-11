@@ -306,6 +306,16 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
             onToast={onToast}
           />
         );
+      case 'Madrasa Marks':
+        return (
+          <AcademicsTabProxy
+            mode="madrasa-marks"
+            db={db}
+            me={me}
+            onUpdateDB={onUpdateDB}
+            onToast={onToast}
+          />
+        );
       case 'Notices':
         return <NoticesTab db={db} me={me} onUpdateDB={onUpdateDB} onToast={onToast} />;
       case 'Leave':
