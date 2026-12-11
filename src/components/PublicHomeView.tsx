@@ -95,15 +95,13 @@ export function PublicHomeView({ branding }: PublicHomeViewProps) {
               B.A, B.COM, B.CA, B.Sc &amp; PUC: ARTS, COMMERCE, SCIENCE), open the College Portal
               below.
             </p>
-            <a
-              href="/college"
-              target="_blank"
-              rel="noopener noreferrer"
+            <Link
+              href="/login?portal=college"
               className="btn p"
               style={{ padding: '10px 24px' }}
             >
               Open College Portal
-            </a>
+            </Link>
           </div>
         )}
 
