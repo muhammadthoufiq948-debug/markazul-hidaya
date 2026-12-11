@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
 import type { PublicBranding } from '@/types/school';
 
@@ -36,8 +35,6 @@ interface PublicHomeViewProps {
 }
 
 export function PublicHomeView({ branding }: PublicHomeViewProps) {
-  const [showApplyNote, setShowApplyNote] = useState(false);
-
   const bgSrc = branding?.bg || '/images/campus-bg.jpg';
   const logoSrc = branding?.logo || '/images/logo.png';
   const institutionName = branding?.name || 'Markazul Hidaya Kottampadi';
@@ -78,32 +75,10 @@ export function PublicHomeView({ branding }: PublicHomeViewProps) {
           <Link href="/login" className="btn p">
             Login
           </Link>
-          <button
-            type="button"
-            className="btn o"
-            id="apply"
-            onClick={() => setShowApplyNote((prev) => !prev)}
-          >
+          <button type="button" className="btn o" id="apply">
             Apply now
           </button>
         </div>
-
-        {showApplyNote && (
-          <div className="foot" id="applyNote" role="status">
-            <p style={{ margin: '0 0 12px' }}>
-              To apply for School, please contact the college office. For <b>College</b> (DEGREE:
-              B.A, B.COM, B.CA, B.Sc &amp; PUC: ARTS, COMMERCE, SCIENCE), open the College Portal
-              below.
-            </p>
-            <Link
-              href="/login?portal=college"
-              className="btn p"
-              style={{ padding: '10px 24px' }}
-            >
-              Open College Portal
-            </Link>
-          </div>
-        )}
 
         <section className="glass control-card" aria-label="Control">
           <img
