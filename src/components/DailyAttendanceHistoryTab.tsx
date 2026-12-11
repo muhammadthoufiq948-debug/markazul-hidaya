@@ -57,7 +57,12 @@ export function DailyAttendanceHistoryTab({
   const [histDate, setHistDate] = useState<string>(todayISO);
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'A' | 'P'>('ALL');
   const [classFilter, setClassFilter] = useState<string>('ALL');
+  const [lookupClassKey, setLookupClassKey] = useState<string>('ALL');
+  const [lookupQuery, setLookupQuery] = useState<string>('');
+  const [lookupStudentId, setLookupStudentId] = useState<string>('');
+  const [lookupMonth, setLookupMonth] = useState<string>('');
   const histMonth = histDate.slice(0, 7);
+  const activeLookupMonth = lookupMonth || histMonth;
 
   const activeStudents = (db.students || []).filter((st) => st.status !== 'Archived');
   const canEdit = me.role === 'admin' || me.role === 'teacher';
@@ -349,9 +354,285 @@ export function DailyAttendanceHistoryTab({
       });
   });
 
+  const activeLookupClassKey = classRows.some((r) => r.key === lookupClassKey)
+    ? lookupClassKey
+    : 'ALL';
+  const lookupClassRows =
+    activeLookupClassKey === 'ALL'
+      ? classRows
+      : classRows.filter((r) => r.key === activeLookupClassKey);
+
+  const lookupPoolMap = new Map<string, (typeof activeStudents)[number]>();
+  for (const row of lookupClassRows) {
+    for (const st of activeStudents) {
+      const matches = row.portal === 'Madrasa' ? st.madrasaCls === row.cls : st.cls === row.cls;
+      if (matches && !lookupPoolMap.has(st.id)) {
+        lookupPoolMap.set(st.id, st);
+      }
+    }
+  }
+  const lq = lookupQuery.trim().toLowerCase();
+  const lookupStudents = Array.from(lookupPoolMap.values())
+    .sort(byGenderThenRoll)
+    .filter((st) =>
+      lq ? st.name.toLowerCase().includes(lq) || (st.roll || '').toLowerCase().includes(lq) : true
+    );
+  const selectedLookupStudent =
+    lookupStudents.find((st) => st.id === lookupStudentId) ||
+    (lq && lookupStudents.length === 1 ? lookupStudents[0] : undefined);
+
+  const studentLookupRows = selectedLookupStudent
+    ? lookupClassRows
+        .filter((row) =>
+          row.portal === 'Madrasa'
+            ? selectedLookupStudent.madrasaCls === row.cls
+            : selectedLookupStudent.cls === row.cls
+        )
+        .map((row) => {
+          const monthDates = getMonthWorkingDates(db, row.cls, row.portal, activeLookupMonth);
+          let present = 0;
+          let absent = 0;
+          for (const d of monthDates) {
+            const rec = getRecordForDate(db, row.cls, row.portal, d);
+            const v = rec?.[selectedLookupStudent.id];
+            if (v === 'P') present++;
+            else if (v === 'A') absent++;
+          }
+          const source = row.portal === 'Madrasa' ? db.madrasaAtt || {} : db.att || {};
+          const allMonthsSet = new Set<string>();
+          for (const k of Object.keys(source)) {
+            const [c, d] = k.split('|');
+            if ((c || '').trim() === row.cls.trim() && d && Object.keys(source[k] || {}).length) {
+              allMonthsSet.add(d.slice(0, 7));
+            }
+          }
+          const monthBreakdown = Array.from(allMonthsSet)
+            .sort()
+            .reverse()
+            .map((m) => {
+              const mDates = getMonthWorkingDates(db, row.cls, row.portal, m);
+              let mp = 0;
+              let ma = 0;
+              for (const d of mDates) {
+                const rec = getRecordForDate(db, row.cls, row.portal, d);
+                const v = rec?.[selectedLookupStudent.id];
+                if (v === 'P') mp++;
+                else if (v === 'A') ma++;
+              }
+              const mTotal = mp + ma;
+              return {
+                key: `${row.key}-${m}`,
+                month: m,
+                cls: row.cls,
+                portal: row.portal,
+                workingDays: mDates.length,
+                present: mp,
+                absent: ma,
+                pct: mTotal > 0 ? Math.round((mp / mTotal) * 100) : 0,
+              };
+            });
+          return {
+            key: row.key,
+            cls: row.cls,
+            portal: row.portal,
+            workingDays: monthDates.length,
+            present,
+            absent,
+            monthBreakdown,
+          };
+        })
+    : [];
+
+  const lookupWorkingDays = studentLookupRows.reduce((acc, r) => acc + r.workingDays, 0);
+  const lookupPresent = studentLookupRows.reduce((acc, r) => acc + r.present, 0);
+  const lookupAbsent = studentLookupRows.reduce((acc, r) => acc + r.absent, 0);
+  const lookupMarked = lookupPresent + lookupAbsent;
+  const lookupPct = lookupMarked > 0 ? Math.round((lookupPresent / lookupMarked) * 100) : 0;
+  const lookupMonthBreakdown = studentLookupRows
+    .flatMap((r) => r.monthBreakdown)
+    .sort((a, b) => (a.month < b.month ? 1 : a.month > b.month ? -1 : a.cls.localeCompare(b.cls)));
+
   return (
     <>
-      <h2 className="t">Daily Attendance History &amp; Update</h2>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '12px',
+          marginBottom: '12px',
+        }}
+      >
+        <h2 className="t" style={{ margin: 0 }}>
+          Daily Attendance History &amp; Update
+        </h2>
+        {classRows.length > 0 && (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '8px',
+            }}
+          >
+            <select
+              value={activeLookupClassKey}
+              onChange={(e) => {
+                setLookupClassKey(e.target.value);
+                setLookupStudentId('');
+              }}
+              aria-label="Select class for student attendance lookup"
+              style={{ width: 'auto', minWidth: '150px' }}
+            >
+              <option value="ALL">All Classes</option>
+              {classRows.map((row) => (
+                <option key={row.key} value={row.key}>
+                  {row.cls}
+                  {row.portal === 'Madrasa' ? ' (Madrasa)' : ''}
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              value={lookupQuery}
+              onChange={(e) => {
+                setLookupQuery(e.target.value);
+                setLookupStudentId('');
+              }}
+              placeholder="Search student name..."
+              aria-label="Search student by name or roll"
+              style={{ width: 'auto', minWidth: '170px' }}
+            />
+            <select
+              value={selectedLookupStudent?.id || ''}
+              onChange={(e) => setLookupStudentId(e.target.value)}
+              aria-label="Select student for attendance summary"
+              style={{ width: 'auto', minWidth: '190px' }}
+            >
+              <option value="">Select Student ({lookupStudents.length})</option>
+              {lookupStudents.map((st) => (
+                <option key={st.id} value={st.id}>
+                  {st.roll ? `${st.roll} · ` : ''}
+                  {st.name}
+                </option>
+              ))}
+            </select>
+            <input
+              type="month"
+              value={activeLookupMonth}
+              onChange={(e) => setLookupMonth(e.target.value || histMonth)}
+              aria-label="Select month for student attendance"
+              style={{ width: 'auto' }}
+            />
+          </div>
+        )}
+      </div>
+
+      {selectedLookupStudent && (
+        <div
+          className="tw"
+          style={{
+            padding: '16px',
+            marginBottom: '18px',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '10px',
+              marginBottom: '12px',
+            }}
+          >
+            <div>
+              <b style={{ fontSize: '1.05rem' }}>
+                {selectedLookupStudent.roll ? `${selectedLookupStudent.roll} · ` : ''}
+                {selectedLookupStudent.name}
+              </b>
+              <div className="mut" style={{ fontSize: '0.88rem' }}>
+                {[
+                  selectedLookupStudent.cls ? `School: ${selectedLookupStudent.cls}` : '',
+                  selectedLookupStudent.madrasaCls
+                    ? `Madrasa: ${selectedLookupStudent.madrasaCls}`
+                    : '',
+                  `Month: ${activeLookupMonth}`,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </div>
+            </div>
+            <button
+              type="button"
+              className="out"
+              onClick={() => {
+                setLookupStudentId('');
+                setLookupQuery('');
+              }}
+            >
+              Clear
+            </button>
+          </div>
+
+          <div className="stats" style={{ marginBottom: '12px' }}>
+            <div className="stat">
+              <b>{lookupWorkingDays}</b>
+              <small>Working days ({activeLookupMonth})</small>
+            </div>
+            <div className="stat">
+              <b style={{ color: 'var(--green)' }}>{lookupPresent}</b>
+              <small>Present</small>
+            </div>
+            <div className="stat">
+              <b style={{ color: 'var(--red)' }}>{lookupAbsent}</b>
+              <small>Absent</small>
+            </div>
+            <div className="stat">
+              <b>{lookupPct}%</b>
+              <small>Attendance %</small>
+            </div>
+          </div>
+
+          {lookupMonthBreakdown.length > 0 && (
+            <div className="tw">
+              <table>
+                <tbody>
+                  <tr>
+                    <th>Month</th>
+                    <th>Class</th>
+                    <th>Working days</th>
+                    <th>Present</th>
+                    <th>Absent</th>
+                    <th>Percentage</th>
+                  </tr>
+                  {lookupMonthBreakdown.map((m) => (
+                    <tr key={m.key}>
+                      <td>{m.month}</td>
+                      <td>
+                        {m.cls}
+                        {m.portal === 'Madrasa' ? ' (Madrasa)' : ''}
+                      </td>
+                      <td>{m.workingDays}</td>
+                      <td style={{ color: 'var(--green)', fontWeight: 600 }}>{m.present}</td>
+                      <td
+                        style={{
+                          color: m.absent > 0 ? 'var(--red)' : undefined,
+                          fontWeight: 600,
+                        }}
+                      >
+                        {m.absent}
+                      </td>
+                      <td>{m.pct}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
       <div className="fm" style={{ alignItems: 'center' }}>
         <input
           type="date"
