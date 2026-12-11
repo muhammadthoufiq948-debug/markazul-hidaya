@@ -56,6 +56,7 @@ export function DailyAttendanceHistoryTab({
 }: DailyAttendanceHistoryTabProps) {
   const [histDate, setHistDate] = useState<string>(todayISO);
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'A' | 'P'>('ALL');
+  const [classFilter, setClassFilter] = useState<string>('ALL');
   const histMonth = histDate.slice(0, 7);
 
   const activeStudents = (db.students || []).filter((st) => st.status !== 'Archived');
@@ -307,7 +308,16 @@ export function DailyAttendanceHistoryTab({
     })
     .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.cls.localeCompare(b.cls)));
 
-  const dailyDetails = dailySummaries.flatMap((sum) => {
+  const activeClassFilter = classRows.some((r) => r.key === classFilter) ? classFilter : 'ALL';
+  const detailsSummaries =
+    activeClassFilter === 'ALL'
+      ? dailySummaries
+      : dailySummaries.filter((sum) => sum.key === activeClassFilter);
+  const detailsPresent = detailsSummaries.reduce((acc, s) => acc + s.present, 0);
+  const detailsAbsent = detailsSummaries.reduce((acc, s) => acc + s.absent, 0);
+  const detailsMarkedAll = detailsPresent + detailsAbsent;
+
+  const dailyDetails = detailsSummaries.flatMap((sum) => {
     if (!sum.rec) return [];
     return sum.clsStudents
       .filter((st) => {
@@ -480,28 +490,53 @@ export function DailyAttendanceHistoryTab({
 
           {!histHoliday && totalMarkedAll > 0 && (
             <>
-              <h3>Student Attendance Details ({histDate})</h3>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '10px',
+                  margin: '18px 0 8px',
+                }}
+              >
+                <h3 style={{ margin: 0 }}>Student Attendance Details ({histDate})</h3>
+                <select
+                  value={activeClassFilter}
+                  onChange={(e) => setClassFilter(e.target.value)}
+                  aria-label="Filter student attendance details by class"
+                  style={{ width: 'auto', minWidth: '180px' }}
+                >
+                  <option value="ALL">All Classes</option>
+                  {classRows.map((row) => (
+                    <option key={row.key} value={row.key}>
+                      {row.cls}
+                      {row.portal === 'Madrasa' ? ' (Madrasa)' : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
               <div className="fm">
                 <button
                   type="button"
                   className={statusFilter === 'ALL' ? 'b' : 'out'}
                   onClick={() => setStatusFilter('ALL')}
                 >
-                  All ({totalMarkedAll})
+                  All ({detailsMarkedAll})
                 </button>
                 <button
                   type="button"
                   className={statusFilter === 'A' ? 'b' : 'out'}
                   onClick={() => setStatusFilter('A')}
                 >
-                  Absent ({totalAbsent})
+                  Absent ({detailsAbsent})
                 </button>
                 <button
                   type="button"
                   className={statusFilter === 'P' ? 'b' : 'out'}
                   onClick={() => setStatusFilter('P')}
                 >
-                  Present ({totalPresent})
+                  Present ({detailsPresent})
                 </button>
               </div>
               <div className="tw">
