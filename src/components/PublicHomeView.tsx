@@ -363,7 +363,7 @@ export function PublicHomeView({ branding }: PublicHomeViewProps) {
           aria-label="Web Created By"
           style={{ marginTop: '28px' }}
         >
-          <img src="/images/developer.png" alt="Muhammad Thoufiq" className="control-photo" />
+          <img src="/images/developer.jpg" alt="Muhammad Thoufiq" className="control-photo" />
           <div className="control-info">
             <span className="control-tag">Web Created By</span>
             <h2>MUHAMMAD THOUFIQ</h2>
