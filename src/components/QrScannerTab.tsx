@@ -65,7 +65,20 @@ export function QrScannerTab({ db, portal, onToast }: QrScannerTabProps) {
     }
   }, []);
 
-  const targetUrl = `${origin}${targetPath}`;
+  const pathOptions =
+    portal === 'college'
+      ? [{ value: '/college', label: `College Portal (${origin}/college)` }]
+      : portal === 'school'
+        ? [{ value: '/school', label: `School Portal (${origin}/school)` }]
+        : [
+            { value: '/', label: `Main Website (${origin}/)` },
+            { value: '/login', label: `Login Page (${origin}/login)` },
+          ];
+
+  const activePath = pathOptions.some((o) => o.value === targetPath)
+    ? targetPath
+    : pathOptions[0].value;
+  const targetUrl = `${origin}${activePath}`;
   const institutionName = db.settings.name || 'MARKAZ PUBLIC SCHOOL';
   const logoSrc = db.settings.logo || '/images/logo.png';
 
@@ -263,14 +276,15 @@ export function QrScannerTab({ db, portal, onToast }: QrScannerTabProps) {
 
       <div className="fm" style={{ alignItems: 'center' }}>
         <select
-          value={targetPath}
+          value={activePath}
           onChange={(e) => setTargetPath(e.target.value)}
           aria-label="Website destination for QR code"
         >
-          <option value="/">Main Website ({origin}/)</option>
-          <option value="/school">School Portal ({origin}/school)</option>
-          <option value="/college">College Portal ({origin}/college)</option>
-          <option value="/login">Login Page ({origin}/login)</option>
+          {pathOptions.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
         </select>
         <button type="button" className="b" onClick={handleDownloadQr} disabled={!qrDataUrl}>
           Download QR
