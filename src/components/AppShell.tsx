@@ -23,6 +23,7 @@ import { DashboardTab } from './DashboardTab';
 import { DailyAttendanceHistoryTab } from './DailyAttendanceHistoryTab';
 import { ComplaintsTab } from './ComplaintsTab';
 import { FeesTab } from './FeesTab';
+import { QrScannerTab } from './QrScannerTab';
 import { ReceiptsTab } from './ReceiptsTab';
 import { StudentsTab } from './StudentsTab';
 import {
@@ -330,6 +331,8 @@ export function AppShell({ db, me, saving, onUpdateDB, onLogout, onToast }: AppS
         return <HomeworkTab db={db} me={me} onUpdateDB={onUpdateDB} onToast={onToast} />;
       case 'Complaint Box':
         return <ComplaintsTab db={db} me={me} onUpdateDB={onUpdateDB} onToast={onToast} />;
+      case 'QR Code & Scanner':
+        return <QrScannerTab db={db} portal={me.portal} onToast={onToast} />;
       case 'Settings':
         return <SettingsTab db={db} me={me} onUpdateDB={onUpdateDB} onToast={onToast} />;
       default:
