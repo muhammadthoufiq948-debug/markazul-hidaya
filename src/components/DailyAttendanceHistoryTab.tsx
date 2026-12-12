@@ -545,7 +545,7 @@ export function DailyAttendanceHistoryTab({
               aria-label="Select class for student attendance lookup"
               style={{ width: 'auto', minWidth: '150px' }}
             >
-              <option value="ALL">{me.role === 'admin' ? 'Select Class' : 'All Classes'}</option>
+              <option value="ALL">Select Class</option>
               {classRows.map((row) => (
                 <option key={row.key} value={row.key}>
                   {row.cls}
@@ -553,7 +553,7 @@ export function DailyAttendanceHistoryTab({
                 </option>
               ))}
             </select>
-            {(me.role !== 'admin' || activeLookupClassKey !== 'ALL') && (
+            {activeLookupClassKey !== 'ALL' && (
               <>
                 <input
                   type="text"
