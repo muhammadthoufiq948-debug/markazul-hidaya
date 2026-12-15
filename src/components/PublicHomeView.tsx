@@ -4,8 +4,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import Link from 'next/link';
 import QRCode from 'qrcode';
 import { openHtmlWindow } from '@/lib/printables';
-import { readClientToken, readClientUser } from '@/lib/clientSession';
-import type { PublicBranding, SessionUser } from '@/types/school';
+import type { PublicBranding } from '@/types/school';
 
 const ABOUT_CARDS = [
   {
@@ -36,7 +35,6 @@ const ABOUT_CARDS = [
 
 interface PublicHomeViewProps {
   branding?: PublicBranding;
-  initialSessionUser?: SessionUser | null;
 }
 
 interface DetectedBarcode {
@@ -74,25 +72,14 @@ function resolveNavigableUrl(raw: string): string | null {
   return null;
 }
 
-export function PublicHomeView({ branding, initialSessionUser = null }: PublicHomeViewProps) {
+export function PublicHomeView({ branding }: PublicHomeViewProps) {
   const bgSrc = branding?.bg || '/images/campus-bg.jpg';
   const logoSrc = branding?.logo || '/images/logo.png';
   const institutionName = branding?.name || 'Markazul Hidaya Kottampadi';
   const customVisionMission = [branding?.vision, branding?.mission].filter(Boolean).join(' ');
 
-  const [sessionUser, setSessionUser] = useState<SessionUser | null>(initialSessionUser);
-
   const [qrOpen, setQrOpen] = useState(false);
   const [siteOrigin, setSiteOrigin] = useState('https://markazul-hidayaattendance.vercel.app');
-
-  useEffect(() => {
-    if (sessionUser) return;
-    const localToken = readClientToken('school');
-    const localUser = readClientUser('school');
-    if (localToken && localUser) {
-      setSessionUser(localUser);
-    }
-  }, [sessionUser]);
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState('');
@@ -340,28 +327,8 @@ export function PublicHomeView({ branding, initialSessionUser = null }: PublicHo
           tomorrow’s leaders.
         </p>
         <div className="btns intro">
-          {sessionUser ? (
-            <Link
-              href="/school"
-              className="btn p"
-              onClick={async (e) => {
-                const localToken = readClientToken('school');
-                if (localToken) {
-                  e.preventDefault();
-                  await fetch('/api/auth?portal=school', {
-                    headers: { Authorization: `Bearer ${localToken}` },
-                    credentials: 'include',
-                    cache: 'no-store',
-                  }).catch(() => {});
-                  window.location.href = '/school';
-                }
-              }}
-            >
-              Open Dashboard ({sessionUser.name})
-            </Link>
-          ) : null}
-          <Link href="/login" className={sessionUser ? 'btn o' : 'btn p'}>
-            {sessionUser ? 'Switch Account' : 'Login'}
+          <Link href="/login" className="btn p">
+            Login
           </Link>
           <button type="button" className="btn o" id="apply">
             Apply now
