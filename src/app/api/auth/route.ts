@@ -15,7 +15,14 @@ export async function GET(req: NextRequest) {
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
     }
-    return NextResponse.json({ user }, { status: 200, headers: { 'Cache-Control': 'no-store' } });
+    const res = NextResponse.json({ user }, { status: 200, headers: { 'Cache-Control': 'no-store' } });
+    // Keep persistent cookie synced (e.g. when restored from client localStorage token)
+    const header = String(req.headers.get('authorization') || '');
+    const bearerToken = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+    if (bearerToken) {
+      setSessionCookie(res, bearerToken, req, user.portal === 'college' ? 'college' : 'school');
+    }
+    return res;
   } catch (err) {
     const status = err instanceof MongoConfigError ? err.statusCode : 500;
     const message = err instanceof Error ? err.message : 'Session check failed.';

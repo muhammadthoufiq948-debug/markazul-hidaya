@@ -27,6 +27,7 @@ export function setSessionCookie(
     secure: isSecureRequest(req),
     path: '/',
     maxAge: SESSION_MAX_AGE,
+    expires: new Date(Date.now() + SESSION_MAX_AGE * 1000),
   });
 }
 
