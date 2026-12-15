@@ -16,8 +16,8 @@ function userKey(portal: PortalKind = 'school'): string {
 export function readClientToken(portal: PortalKind = 'school'): string {
   try {
     return (
-      window.localStorage.getItem(tokenKey(portal)) ||
       window.sessionStorage.getItem(tokenKey(portal)) ||
+      window.localStorage.getItem(tokenKey(portal)) ||
       ''
     );
   } catch {
@@ -28,6 +28,8 @@ export function readClientToken(portal: PortalKind = 'school'): string {
 export function saveClientSession(token: string, user: SessionUser, migrated?: boolean): void {
   const portal: PortalKind = user.portal === 'college' ? 'college' : 'school';
   try {
+    window.sessionStorage.setItem(tokenKey(portal), token);
+    window.sessionStorage.setItem(userKey(portal), JSON.stringify(user));
     window.localStorage.setItem(tokenKey(portal), token);
     window.localStorage.setItem(userKey(portal), JSON.stringify(user));
     if (migrated) {
