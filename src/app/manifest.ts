@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: 'Markaz School',
     description:
       'Markaz Public School attendance, fees, timetable, and portal application.',
-    start_url: '/',
+    start_url: '/school',
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',

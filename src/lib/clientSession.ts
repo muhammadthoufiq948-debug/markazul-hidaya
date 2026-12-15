@@ -25,6 +25,17 @@ export function readClientToken(portal: PortalKind = 'school'): string {
   }
 }
 
+export function readClientUser(portal: PortalKind = 'school'): SessionUser | null {
+  try {
+    const raw =
+      window.sessionStorage.getItem(userKey(portal)) ||
+      window.localStorage.getItem(userKey(portal));
+    return raw ? (JSON.parse(raw) as SessionUser) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function saveClientSession(token: string, user: SessionUser, migrated?: boolean): void {
   const portal: PortalKind = user.portal === 'college' ? 'college' : 'school';
   try {
